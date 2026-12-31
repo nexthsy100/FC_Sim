@@ -12,8 +12,8 @@
 //! why they were sequential regions of one function rather than anything
 //! shareable.
 
-use super::LoanRefusal;
-use super::observation::{LoanCheck, LoanLook, LoanRoute};
+use super::observation::{LoanCheck, LoanLook, LoanReview, LoanRoute};
+use super::{LoanRefusal, LoanSupport};
 use crate::club::board::mandate::ProspectDestination;
 use crate::club::player::statistics::RecruitmentExperience;
 use crate::club::player::statistics::RecruitmentObservation;
@@ -29,6 +29,7 @@ use crate::transfers::view::player::PlayerView;
 use chrono::{Duration, NaiveDate};
 use log::debug;
 
+use super::StartBonus;
 use crate::club::player::behaviour_config::HappinessConfig;
 use crate::club::player::mind::CareerPlanView;
 use crate::club::player::transfer::MarketResignation;
@@ -36,11 +37,13 @@ use crate::club::staff::coach::projection::ArrivalCandidate;
 use crate::club::staff::perception::PotentialEstimator;
 use crate::shared::{Currency, CurrencyValue};
 use crate::transfers::ScoutingRegion;
-use crate::transfers::deal::offer::{ArrivalTerm, TransferClause, TransferOffer};
+use crate::transfers::deal::offer::{
+    ArrivalTerm, PersonalTermsOffer, TransferClause, TransferOffer,
+};
 use crate::transfers::deal::reason::TransferReason;
-use crate::transfers::gate::fit::{ForeignSlotCount, SquadFitSnapshot, SquadRegistrationLimits};
+use crate::transfers::gate::fit::{SquadFitSnapshot, SquadRegistrationLimits};
 use crate::transfers::loan::interest::{DestinationAppeal, InterestDraw, LoanApproachMemory};
-use crate::transfers::market::{TransferListingStatus, TransferListingType};
+use crate::transfers::market::TransferListingType;
 use crate::transfers::pipeline::{
     AvailabilityBroadcast, LoanDestinationPreference, TransferRequestStatus,
 };
@@ -68,27 +71,7 @@ struct LoanPushParent<'a> {
 struct LoanPushMarket<'a> {
     mid_season_window: bool,
     domestic_region: ScoutingRegion,
-    /// Each club's position under its league's foreigner quota, and the
-    /// slots its in-flight approaches have already spent. Counted once per
-    /// club rather than once per (broadcast, club): the quota is a squad
-    /// fact and the squad does not change between two broadcasts.
-    slots: &'a FxHashMap<u32, ForeignSlotCount>,
-    pending_foreign: &'a FxHashMap<u32, u32>,
     active_pairs: &'a FxHashSet<(u32, u32)>,
-}
-
-impl LoanPushMarket<'_> {
-    fn slot_room(&self, club_id: u32, candidate_country_id: u32) -> f32 {
-        self.slots
-            .get(&club_id)
-            .map(|slots| {
-                slots.room_after(
-                    candidate_country_id,
-                    self.pending_foreign.get(&club_id).copied().unwrap_or(0),
-                )
-            })
-            .unwrap_or(1.0)
-    }
 }
 
 /// One club as every broadcast in the pass reads it. Nothing here depends on
@@ -200,6 +183,7 @@ struct Broadcastable {
     willingness: ParentWillingness,
     plan: CareerPlanView,
     parent_subsidy: f32,
+    support: LoanSupport,
     salary: u32,
 }
 
@@ -211,7 +195,7 @@ struct Sellable {
     group: PlayerFieldPositionGroup,
     ability: u8,
     /// His passport. A responding club at its foreigner quota has no
-    /// registration slot for him, loan or purchase alike.
+    /// registration slot for a permanent signing.
     nationality_country_id: u32,
     /// Age and observable ceiling, carried so a responding club can
     /// run its own squad-fit maths on the candidate. The ceiling is
@@ -224,6 +208,8 @@ struct Sellable {
 
 /// A loan a parent club is offering around, and to whom.
 struct LoanPushAction {
+    bonus: Option<StartBonus>,
+    terms: Option<Box<PersonalTermsOffer>>,
     evidence: Option<RecruitmentObservation>,
     borrower_id: u32,
     player_id: u32,
@@ -264,12 +250,16 @@ impl ListingBroadcast {
         borrower_id: u32,
         player: &PlayerSummary,
         fee: f64,
+        bonus: Option<StartBonus>,
+        terms: Box<PersonalTermsOffer>,
     ) {
         Self::loan_open(
             country,
             date,
             LoanRoute::Invitation,
             vec![LoanPushAction {
+                bonus,
+                terms: Some(terms),
                 evidence: player.experience.sample().cloned(),
                 borrower_id,
                 player_id: player.player_id,
@@ -298,7 +288,7 @@ impl ListingBroadcast {
             .transfer_market
             .negotiations
             .values()
-            .filter(|n| n.status.is_active())
+            .filter(|n| n.registration_fee.is_some() || n.delivery_pending())
             .map(|n| n.player_id)
             .collect();
         let pending_loans = LoanPipeline::pending_incoming_loans_by_club(country, date);
@@ -337,8 +327,8 @@ impl ListingBroadcast {
         // the parent's own tier, contradicting the preserved-entry
         // contract documented above.
         let mut keep_ids: Vec<u32> = Vec::new();
-        for listing in &country.transfer_market.listings {
-            if listing.listing_type != TransferListingType::Loan || !listing.status.is_open() {
+        for listing in country.transfer_market.listings.open() {
+            if listing.listing_type != TransferListingType::Loan {
                 continue;
             }
             // Never broadcast a synthetic row: the parent did not list this
@@ -362,9 +352,7 @@ impl ListingBroadcast {
                 continue;
             }
             keep_ids.push(listing.player_id);
-            if listing.status != TransferListingStatus::Available {
-                continue;
-            }
+
             let group = player.position().position_group();
             let guard = LoanPipeline::loan_guard_for(country, parent_club, player, date);
             let parent_best_in_group = guard.as_ref().map_or(0, |g| g.parent_standard());
@@ -415,6 +403,7 @@ impl ListingBroadcast {
                 willingness: terms.willingness,
                 plan: terms.plan,
                 parent_subsidy: terms.parent_subsidy,
+                support: player.loan_support(date),
                 salary: player
                     .contract
                     .as_ref()
@@ -503,13 +492,6 @@ impl ListingBroadcast {
     ) -> Vec<LoanPushAction> {
         let mid_season_window = MarketCadence::is_mid_season_window_for(&country.code, date);
         let domestic_region = ScoutingRegion::from_country(country.continent_id, &country.code);
-        let pending_foreign = LoanPipeline::pending_foreign_registrations_by_club(country);
-        let registration = SquadRegistrationLimits::new(country.id, &country.regulations);
-        let slots: FxHashMap<u32, ForeignSlotCount> = country
-            .clubs
-            .iter()
-            .map(|club| (club.id, registration.count(club)))
-            .collect();
         let active_counts = country.transfer_market.active_negotiation_counts();
         let active_pairs = country.transfer_market.active_negotiation_pairs();
         let borrowers: Vec<LoanPushBorrower<'_>> = country
@@ -522,8 +504,6 @@ impl ListingBroadcast {
         let market = LoanPushMarket {
             mid_season_window,
             domestic_region,
-            slots: &slots,
-            pending_foreign: &pending_foreign,
             active_pairs: &active_pairs,
         };
 
@@ -547,12 +527,18 @@ impl ListingBroadcast {
                 .collect();
             if let Some(borrower_id) = InterestDraw::pick(&destinations) {
                 actions.push(LoanPushAction {
+                    bonus: None,
+                    terms: None,
                     evidence: b.experience.sample().cloned(),
                     borrower_id,
                     player_id: b.player_id,
                     is_development: b.is_development,
                     selling_club_id: b.parent_club_id,
-                    offer_amount: FormattingUtils::round_fee(b.asking * 0.8),
+                    offer_amount: b.support.quote(
+                        borrower_id,
+                        FormattingUtils::round_fee(b.asking * 0.8),
+                        LoanPipeline::season_end(country, borrower_id, date),
+                    ),
                 });
                 claimed_loans.insert((borrower_id, b.group));
             }
@@ -680,7 +666,7 @@ impl ListingBroadcast {
         // gate out: a loan fee the club can't fund (the scan's
         // 20%-of-balance / 50k affordability bar) — a broke Regional
         // club was being handed 300k+ fees here.
-        if b.asking * 0.8 > borrower.max_loan_fee {
+        if borrower.football.quote(b.support, b.asking) * 0.8 > borrower.max_loan_fee {
             return None;
         }
         if market.active_pairs.contains(&(b.player_id, club.id)) {
@@ -740,17 +726,20 @@ impl ListingBroadcast {
         market: &LoanPushMarket<'_>,
         look: LoanLook,
     ) -> Option<f32> {
-        if !LoanAgreement::needs_projection(&b.willingness, b.player_id, look)
-            || !borrower.football.can_fund(
-                look,
-                b.nationality_country_id,
-                FormattingUtils::round_fee(b.asking * 0.8),
-                b.salary,
-                b.parent_subsidy,
-            )
-        {
+        if !LoanAgreement::needs_projection(&b.willingness, b.player_id, look) {
             return None;
         }
+        let fee = borrower
+            .football
+            .quote(b.support, FormattingUtils::round_fee(b.asking * 0.8));
+        let pay = borrower.football.funding(
+            look,
+            b.nationality_country_id,
+            fee,
+            b.salary,
+            b.parent_subsidy,
+            b.support,
+        )?;
         let team = borrower.team;
         let depth = &borrower.depth;
         let borrower_league_rep = borrower.league_rep;
@@ -763,17 +752,27 @@ impl ListingBroadcast {
             .guard
             .as_ref()
             .zip(borrower_profile.as_ref())
-            .map(|(g, p)| g.assess(p, b.willingness.score, b.parent_subsidy));
+            .map(|(g, p)| g.assess_offer(p, b.willingness.score, b.parent_subsidy, Some(pay.wage)));
         let candidate = borrower.football.assess(b.candidate, None, None, look)?;
+        let minutes = borrower.football.opportunity(
+            candidate,
+            b.is_development,
+            b.home_share,
+            b.placement,
+            look,
+        )?;
+        pay.check(minutes.away, minutes.home, look)?;
+        let mut appeal = 1.0;
+        if b.placement.is_some() {
+            let cost = borrower.football.expected_cost(fee, pay, minutes.away);
+            let budget = borrower.max_loan_fee.max(1.0);
+            appeal = (budget / (budget + cost)) as f32;
+        }
         LoanAgreement::price(
             &AgreementInputs {
-                minutes: borrower.football.opportunity(
-                    candidate,
-                    b.is_development,
-                    b.home_share,
-                    b.placement,
-                    look,
-                )?,
+                options: b.guard.as_ref().map(|g| g.options).unwrap_or_default(),
+                foreign: false,
+                minutes,
                 parent: b.willingness,
                 parent_rep: b.parent_rep,
                 parent_league_rep: b.parent_league_rep,
@@ -786,15 +785,22 @@ impl ListingBroadcast {
                 count: depth.headcount(b.group),
                 best_here: borrower_best_here,
                 clearly_better_ahead: depth.clearly_better_ahead(b.group, candidate.level),
-                need: Self::borrower_need(borrower.club, depth, b),
-                slot_room: market.slot_room(borrower.club.id, b.nationality_country_id),
+                need: pay.interest(Self::borrower_need(borrower.club, depth, b), minutes.away),
                 mid_season_window: market.mid_season_window,
                 candidate: candidate.level,
                 is_development: b.is_development,
                 stage: b.stage,
                 club_band_target: b.band_target,
                 plan: b.plan,
-                below_floor: verdict.map(|v| v.below_floor).unwrap_or(0.0),
+                below_floor: b.guard.as_ref().map_or(0., |g| {
+                    minutes.below(
+                        g.level_floor(),
+                        b.placement,
+                        borrower_league_rep,
+                        g.options,
+                        g.listing_resignation(),
+                    )
+                }),
                 resignation: b
                     .guard
                     .as_ref()
@@ -812,6 +818,7 @@ impl ListingBroadcast {
             },
             look,
         )
+        .map(|agreement| agreement * appeal)
     }
 
     /// How much this destination appeals to the parent beyond the agreement
@@ -923,7 +930,11 @@ impl ListingBroadcast {
     /// worth to the parent, relative to one inside it.
     const OFF_CASCADE: f32 = 0.35;
 
-    fn loan_offer(country: &Country, date: NaiveDate, action: &LoanPushAction) -> TransferOffer {
+    fn loan_offer(
+        country: &Country,
+        date: NaiveDate,
+        action: &mut LoanPushAction,
+    ) -> TransferOffer {
         let mut clauses = Vec::new();
         if let Some(option_fee) = LoanPipeline::loan_option_fee(country, action, date) {
             clauses.push(TransferClause::LoanOptionToBuy(CurrencyValue {
@@ -941,15 +952,17 @@ impl ListingBroadcast {
             clauses,
             contract_length_years: None,
             loan_duration_months: Some(TransferOffer::remaining_loan_months(date, end)),
-            personal_terms: LoanPromise::domestic(
-                country,
-                action.borrower_id,
-                action.selling_club_id,
-                action.player_id,
-                action.is_development,
-                end,
-                date,
-            ),
+            personal_terms: action.terms.take().map(|t| *t).or_else(|| {
+                LoanPromise::domestic(
+                    country,
+                    action.borrower_id,
+                    action.selling_club_id,
+                    action.player_id,
+                    action.is_development,
+                    end,
+                    date,
+                )
+            }),
             offering_club_id: action.borrower_id,
             offered_date: date,
         }
@@ -965,13 +978,16 @@ impl ListingBroadcast {
         // ── Pass 4 (mut market): open the loan negotiations ─────────────
         // The interested club's "response". The player already carries an
         // Available loan listing, so `start_negotiation` has its anchor.
-        for action in actions {
+        for mut action in actions {
             let selling_rep = ClubView::get_club_reputation(country, action.selling_club_id);
             let buying_rep = ClubView::get_club_reputation(country, action.borrower_id);
             let (p_age, p_ambition) =
                 PlayerView::get_player_negotiation_data(country, action.player_id, date);
 
-            let offer = Self::loan_offer(country, date, &action);
+            let mut offer = Self::loan_offer(country, date, &mut action);
+            if let Some(terms) = &mut offer.personal_terms {
+                terms.loan_start_bonus = action.bonus;
+            }
             let look = LoanLook::new(
                 date,
                 route,
@@ -979,21 +995,29 @@ impl ListingBroadcast {
                 action.selling_club_id,
                 action.borrower_id,
             );
-            if !look.offer(offer.personal_terms.is_some(), || {
-                ClubView::can_reserve_arrival_during(
-                    country,
-                    action.borrower_id,
-                    action.player_id,
-                    None,
-                    action.offer_amount,
-                    ArrivalTerm::offer(&offer, true, date),
-                )
-            }) {
+            if !look.offer(
+                offer.personal_terms.is_some()
+                    && LoanRefusal::permits(country, look.parent, look.player, &offer, date),
+                || {
+                    ClubView::can_fund_loan(
+                        country,
+                        action.borrower_id,
+                        action.player_id,
+                        action.offer_amount,
+                        offer
+                            .personal_terms
+                            .as_ref()
+                            .and_then(|terms| terms.borrower_wage)
+                            .unwrap_or(0),
+                        ArrivalTerm::offer(&offer, true, date),
+                    )
+                },
+            ) {
                 continue;
             }
 
             if let Some(neg_id) = country.transfer_market.start_for_parent(
-                Some(action.selling_club_id),
+                Some((action.selling_club_id, true)),
                 action.player_id,
                 action.borrower_id,
                 offer,
@@ -1027,6 +1051,7 @@ impl ListingBroadcast {
                     negotiation.player_name = p_name;
                     negotiation.selling_club_name = sc_name;
                 }
+                LoanReview::offer(country, neg_id, date);
                 // Remember where this went. Read back by `DestinationAppeal`
                 // as crowding, so the parent spreads its loanees around
                 // instead of re-offering to whoever topped the ranking last
@@ -1058,7 +1083,7 @@ impl ListingBroadcast {
             .transfer_market
             .negotiations
             .values()
-            .filter(|n| n.status.is_active())
+            .filter(|n| n.registration_fee.is_some() || n.delivery_pending())
             .map(|n| n.player_id)
             .collect();
 
@@ -1088,10 +1113,9 @@ impl ListingBroadcast {
         // every failed bid restarted the tier walk at the seller's own
         // level (contradicting the resume-where-it-left-off contract).
         let mut keep_ids: Vec<u32> = Vec::new();
-        for listing in &country.transfer_market.listings {
+        for listing in country.transfer_market.listings.open() {
             if listing.listing_type != TransferListingType::Transfer
                 || !listing.origin.is_genuine_sale()
-                || !listing.status.is_open()
             {
                 continue;
             }
@@ -1113,9 +1137,7 @@ impl ListingBroadcast {
                 continue;
             }
             keep_ids.push(listing.player_id);
-            if listing.status != TransferListingStatus::Available {
-                continue;
-            }
+
             sellable.push(Sellable {
                 player_id: listing.player_id,
                 parent_club_id: listing.club_id,
@@ -1234,6 +1256,9 @@ impl ListingBroadcast {
         sellable: &[Sellable],
         in_negotiation: &FxHashSet<u32>,
     ) -> Vec<TransferPushAction> {
+        if sellable.is_empty() {
+            return Vec::new();
+        }
         let mut actions: Vec<TransferPushAction> = Vec::new();
         // One buyer must not be handed two same-group purchases in a
         // single broadcast tick — the actions aren't negotiations yet, so
@@ -1247,19 +1272,17 @@ impl ListingBroadcast {
         // move him straight back out. Built once here (the tier walk
         // below re-reads the same clubs for every listing) and keyed by
         // club id so the borrow stays read-only.
-        let broadcast_groups: FxHashSet<PlayerFieldPositionGroup> =
-            sellable.iter().map(|s| s.group).collect();
-        let mut fit_by_club_group: FxHashMap<(u32, PlayerFieldPositionGroup), SquadFitSnapshot> =
-            FxHashMap::default();
         let registration = SquadRegistrationLimits::new(country.id, &country.regulations);
-        for club in &country.clubs {
-            for &group in &broadcast_groups {
-                fit_by_club_group.insert(
-                    (club.id, group),
-                    SquadFitSnapshot::build(club, group, date, registration),
-                );
-            }
-        }
+        let fit_by_club: FxHashMap<_, _> = country
+            .clubs
+            .par_iter()
+            .map(|club| {
+                (
+                    club.id,
+                    SquadFitSnapshot::by_group(club, date, registration),
+                )
+            })
+            .collect();
         for s in sellable {
             if in_negotiation.contains(&s.player_id) {
                 continue;
@@ -1363,16 +1386,12 @@ impl ListingBroadcast {
                 // squad with room for him: the release pass reads the
                 // depth cap and the squad average, and if those already
                 // say "surplus" then signing him only books the churn.
-                if fit_by_club_group
-                    .get(&(club.id, s.group))
-                    .is_some_and(|fit| {
-                        fit.would_be_surplus(s.ability, s.observable_ceiling, s.age)
-                        // A loanee occupies a registration slot exactly like
-                        // a signing. A club at its foreigner quota has no
-                        // room for one, whoever holds the registration.
+                if fit_by_club.get(&club.id).is_some_and(|fit| {
+                    let fit = fit[s.group.index()];
+                    fit.would_be_surplus(s.ability, s.observable_ceiling, s.age)
+                        // A permanent signing still needs a registration slot.
                         || fit.would_be_unregistrable(s.nationality_country_id)
-                    })
-                {
+                }) {
                     continue;
                 }
                 let rep = team.reputation.world;

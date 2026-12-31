@@ -57,7 +57,10 @@ impl Clone for Continent {
 impl Continent {
     /// Drop the countries across the pool, the counterpart of the copy.
     pub(crate) fn release(self) {
-        self.countries.into_par_iter().for_each(drop);
+        self.countries
+            .into_par_iter()
+            .flat_map(|country| country.clubs)
+            .for_each(drop);
     }
 }
 
@@ -349,7 +352,7 @@ impl Continent {
     pub fn country_work<'a, 'gc>(
         &'a mut self,
         state: ContinentBuildState<'gc>,
-        results: Vec<MatchResult>,
+        results: impl IntoIterator<Item = MatchResult>,
     ) -> Vec<CountryWork<'a, 'gc>> {
         let mut played = results.into_iter();
         self.countries

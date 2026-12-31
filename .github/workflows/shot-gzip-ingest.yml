@@ -1,0 +1,78 @@
+name: FC_Sim Shot Decision Gzip Ingest
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - upgrade/open-football-2.0.0
+    paths:
+      - "Log/shot_player_decision_inputs.jsonl.gz"
+      - "Log/shot_player_decision_opportunities.csv.gz"
+      - "tools/analyze_shot_gzip_artifacts.py"
+      - ".github/workflows/shot-gzip-ingest.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shot-gzip-ingest-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  expand-validate-summarize:
+    name: Expand, validate and summarize shot-decision data
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Expand gzip files and validate source data
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "[0/4] FC_SIM_SHOT_GZIP_INGEST"
+          echo "BRANCH=${GITHUB_REF_NAME}"
+          echo "MATCH_SIMULATION=NOT_RUN"
+          echo "GAME_SAVE_MUTATION=NONE"
+          python tools/analyze_shot_gzip_artifacts.py --expanded-dir "$RUNNER_TEMP/shot-gzip-expanded"
+
+      - name: Upload expanded source files and compact reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shot-decision-gzip-expanded-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/shot-gzip-expanded/
+            Log/shot_gzip_verification.json
+            Log/shot_gzip_file_summary.csv
+            Log/shot_gzip_profile_summary.csv
+            Log/shot_gzip_position_summary.csv
+            Log/shot_gzip_player_summary.csv
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 0
+
+      - name: Commit compact analysis reports to the same branch
+        if: success()
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Add verified shot gzip analysis summaries"
+          branch: ${{ github.ref_name }}
+          file_pattern: |
+            Log/shot_gzip_verification.json
+            Log/shot_gzip_file_summary.csv
+            Log/shot_gzip_profile_summary.csv
+            Log/shot_gzip_position_summary.csv
+            Log/shot_gzip_player_summary.csv
+          commit_user_name: github-actions[bot]
+          commit_user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>

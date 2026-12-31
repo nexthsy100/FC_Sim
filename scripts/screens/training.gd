@@ -17,13 +17,11 @@ const TRAINING_CATALOG: Array[Dictionary] = [
 @onready var used_label: Label = $SafeArea/RootLayout/SummaryPanel/SummaryColumn/UsedLabel
 @onready var player_label: Label = $SafeArea/RootLayout/PlayerLabel
 @onready var training_list: VBoxContainer = $SafeArea/RootLayout/TrainingScroll/TrainingList
-@onready var back_button: Button = $SafeArea/RootLayout/Header/BackButton
 @onready var settings_button: Button = $SafeArea/RootLayout/Header/SettingsButton
 @onready var message_dialog: AcceptDialog = $TrainingMessageDialog
 @onready var settings_dialog: AcceptDialog = $SettingsDialog
 
 func _ready() -> void:
-	back_button.pressed.connect(_go_back)
 	settings_button.pressed.connect(_show_settings)
 	_build_screen()
 	print("[TrainingUI] SCENE_DRIVEN_LAYOUT_READY cards=", TRAINING_CATALOG.size(),

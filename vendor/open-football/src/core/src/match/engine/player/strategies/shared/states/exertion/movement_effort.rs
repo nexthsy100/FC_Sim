@@ -208,7 +208,7 @@ impl MovementEffort {
         trailing: bool,
     ) -> f32 {
         let mut mult = 1.0;
-        if !Self::wr_effort_off() && !matches!(intensity, ActivityIntensity::VeryHigh) {
+        if !matches!(intensity, ActivityIntensity::VeryHigh) && !Self::wr_effort_off() {
             let wr01 = (player.skills.mental.work_rate / 20.0).clamp(0.0, 1.0);
             // 0.84..1.12. The first dose (0.88..1.08, ±10%) moved the
             // 6:18 pin from +0.28 to −0.15 — right direction, still
@@ -218,7 +218,7 @@ impl MovementEffort {
             // sweep memory for the re-run). Mean (~11.8) still ×1.005.
             mult *= 0.84 + wr01 * 0.28;
         }
-        if !Self::det_late_off() && (minute >= 70 || (trailing && minute >= 55)) {
+        if (minute >= 70 || (trailing && minute >= 55)) && !Self::det_late_off() {
             let det01 = (player.skills.mental.determination / 20.0).clamp(0.0, 1.0);
             mult *= 0.90 + det01 * 0.17;
         }
@@ -349,26 +349,64 @@ impl MovementEffort {
         athletic_ceiling: f32,
         grip: f32,
     ) -> Vector3<f32> {
-        let desired = Self::cap(desired, effort_ceiling);
+        // A cap changes the vector through rounded arithmetic. Reuse its
+        // squared speed only when no scaling was necessary.
+        let requested_sq = desired.norm_squared();
+        let (desired, desired_sq) = if requested_sq > effort_ceiling * effort_ceiling {
+            let capped = desired * (effort_ceiling / requested_sq.sqrt());
+            (capped, capped.norm_squared())
+        } else {
+            (desired, requested_sq)
+        };
         let current = player.velocity;
         let delta = desired - current;
         let delta_sq = delta.norm_squared();
-        if delta_sq <= 1e-12 {
-            return Self::cap(desired, athletic_ceiling);
+        // Even the slowest start can make this correction in one tick.
+        // Braking has a larger floor and is independent of pitch grip.
+        let floor = ACCEL_PEAK_FLOOR_MS2 * MS2_TO_DV * grip.clamp(0.0, 1.0);
+        if delta_sq <= floor * floor || delta_sq <= 1e-12 {
+            return Self::cap(desired, desired_sq, athletic_ceiling);
         }
 
-        let speeding_up = desired.norm_squared() > current.norm_squared();
+        let speeding_up = desired_sq > current.norm_squared();
         // Mud and snow take the bite out of a start; braking is the
         // man's, not the surface's.
         let budget =
             Self::accel_budget(player, minute, speeding_up) * if speeding_up { grip } else { 1.0 };
 
-        let ramped = if delta_sq > budget * budget {
-            current + delta * (budget / delta_sq.sqrt())
+        Self::ramp_velocity(current, desired, budget, athletic_ceiling)
+    }
+
+    /// Applies one bounded velocity step. Kept separate so the same
+    /// integrator used by live matches can be exercised with deterministic
+    /// acceleration/agility A/B inputs without constructing a full match.
+    fn ramp_velocity(
+        current: Vector3<f32>,
+        desired: Vector3<f32>,
+        budget: f32,
+        athletic_ceiling: f32,
+    ) -> Vector3<f32> {
+        let delta = desired - current;
+        let delta_sq = delta.norm_squared();
+        if delta_sq > budget * budget && delta_sq > 0.0 {
+            let ramped = current + delta * (budget / delta_sq.sqrt());
+            Self::cap(ramped, ramped.norm_squared(), athletic_ceiling)
         } else {
-            desired
-        };
-        Self::cap(ramped, athletic_ceiling)
+            Self::cap(desired, desired.norm_squared(), athletic_ceiling)
+        }
+    }
+
+    /// Converts fatigue-adjusted acceleration and raw agility into the
+    /// exact per-AI-tick velocity budget used by the live integrator.
+    fn budget_from_attributes(accel_eff: f32, agility: f32, speeding_up: bool) -> f32 {
+        let accel01 = (accel_eff / 20.0).clamp(0.0, 1.0);
+        let peak_ms2 = ACCEL_PEAK_FLOOR_MS2 + accel01 * ACCEL_PEAK_SPAN_MS2;
+        if speeding_up {
+            peak_ms2 * MS2_TO_DV
+        } else {
+            let agility01 = (agility / 20.0).clamp(0.0, 1.0);
+            peak_ms2 * (BRAKE_BASE + agility01 * BRAKE_AGILITY_SPAN) * MS2_TO_DV
+        }
     }
 
     /// The per-AI-tick velocity-change budget behind [`Self::sprint_ramp`],
@@ -381,14 +419,11 @@ impl MovementEffort {
             player.skills.physical.acceleration,
             ActionContext::explosive(minute),
         );
-        let accel01 = (accel_eff / 20.0).clamp(0.0, 1.0);
-        let peak_ms2 = ACCEL_PEAK_FLOOR_MS2 + accel01 * ACCEL_PEAK_SPAN_MS2;
-        if speeding_up {
-            peak_ms2 * MS2_TO_DV
-        } else {
-            let agility01 = (player.skills.physical.agility / 20.0).clamp(0.0, 1.0);
-            peak_ms2 * (BRAKE_BASE + agility01 * BRAKE_AGILITY_SPAN) * MS2_TO_DV
-        }
+        Self::budget_from_attributes(
+            accel_eff,
+            player.skills.physical.agility,
+            speeding_up,
+        )
     }
 
     /// `OF_RAMP_LEGACY=1` reverts the velocity integrator to the
@@ -402,9 +437,8 @@ impl MovementEffort {
     }
 
     #[inline]
-    fn cap(v: Vector3<f32>, max: f32) -> Vector3<f32> {
-        let n_sq = v.norm_squared();
-        if n_sq > max * max && n_sq > 0.0 {
+    fn cap(v: Vector3<f32>, n_sq: f32, max: f32) -> Vector3<f32> {
+        if n_sq > max * max {
             v * (max / n_sq.sqrt())
         } else {
             v
@@ -466,4 +500,61 @@ impl MovementEffort {
     /// the knee just inside the first half, where real legs start being
     /// chosen between rather than spent freely.
     const PACING_KNEE: f32 = 80.0;
+}
+
+#[cfg(test)]
+mod body_movement_tests {
+    use super::MovementEffort;
+    use nalgebra::Vector3;
+
+    #[test]
+    fn body_acceleration_ab_changes_standing_start_distance() {
+        let low_budget = MovementEffort::budget_from_attributes(6.0, 12.0, true);
+        let high_budget = MovementEffort::budget_from_attributes(18.0, 12.0, true);
+        assert!(high_budget > low_budget, "18 acceleration must produce a larger live ramp budget");
+
+        let target = Vector3::new(0.8, 0.0, 0.0);
+        let mut low_velocity = Vector3::zeros();
+        let mut high_velocity = Vector3::zeros();
+        let mut low_distance = 0.0;
+        let mut high_distance = 0.0;
+
+        for _ in 0..50 {
+            low_velocity = MovementEffort::ramp_velocity(low_velocity, target, low_budget, 1.0);
+            high_velocity = MovementEffort::ramp_velocity(high_velocity, target, high_budget, 1.0);
+            low_distance += low_velocity.x;
+            high_distance += high_velocity.x;
+        }
+
+        assert!(
+            high_distance > low_distance + 1.0,
+            "18 acceleration should cover materially more ground in the first second: low={low_distance:.4}, high={high_distance:.4}"
+        );
+    }
+
+    #[test]
+    fn body_agility_ab_changes_braking_and_direction_change() {
+        let low_agility_budget = MovementEffort::budget_from_attributes(12.0, 6.0, false);
+        let high_agility_budget = MovementEffort::budget_from_attributes(12.0, 18.0, false);
+        assert!(
+            high_agility_budget > low_agility_budget,
+            "18 agility must produce a larger braking/turning budget"
+        );
+
+        let current = Vector3::new(0.5, 0.0, 0.0);
+        let desired = Vector3::new(0.0, 0.5, 0.0);
+        let low_result =
+            MovementEffort::ramp_velocity(current, desired, low_agility_budget, 1.0);
+        let high_result =
+            MovementEffort::ramp_velocity(current, desired, high_agility_budget, 1.0);
+
+        assert!(
+            high_result.y > low_result.y && high_result.x < low_result.x,
+            "18 agility should redirect velocity further toward the new heading: low=({:.4},{:.4}), high=({:.4},{:.4})",
+            low_result.x,
+            low_result.y,
+            high_result.x,
+            high_result.y
+        );
+    }
 }

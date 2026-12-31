@@ -194,3 +194,138 @@ At the next pathway or utilisation review the club SHALL revisit a developing pl
 - **WHEN** a club has no other eligible team and cannot find a credible borrower, or the player declines the move
 - **THEN** the player keeps a lawful interim placement with a dated review and the club reconsiders him when an opening appears
 - **AND** the same decision applies at a smaller club without a specialist goalkeeping coach
+
+### Requirement: Protect a viable place in the team
+
+The club SHALL judge a home trial against the competitive football delivered before expiry, consider a new opportunity after a failed search, and weigh existing routes to first-team football before automatic recruitment.
+
+#### Scenario: An outside signing would block the last opening
+
+- **WHEN** a club can already field the required players and has adequate cover and a reserve ready to compete
+- **THEN** an automatic depth signing requires a sporting reason, while manual moves remain available
+
+#### Scenario: A trial reaches its deadline
+
+- **WHEN** the player has already delivered the agreed starts in the position
+- **THEN** the review recognises his work even on the first review after expiry
+
+### Requirement: A full season without first-team use requires an owner decision
+
+At the first squad review after the owner's main-team campaign closes, the club SHALL account once for each player it owned continuously from the first through the last competitive fixture. It SHALL distinguish first-team use at home and on loan from other senior, reserve and youth football. The review SHALL count confirmed starts and entries as a substitute in first-team league, domestic cup and continental club games, across changes of squad and registration. It SHALL distinguish incomplete coverage and a season of enforced absence from an observed season without use. Existing earlier reviews SHALL continue.
+
+For a player without a first-team appearance at either club the owner SHALL obtain the player's view and open or revise an active senior loan search by the next available registration opportunity when he is available, receptive, can be spared and has sufficient contract. A decision to defer SHALL identify the specific obstacle or better opportunity, who will act and a next review. Staff SHALL revisit that decision when circumstances change or the review falls due. An existing advertisement alone SHALL NOT count as action.
+
+#### Scenario: An idle reserve and a youth regular
+
+- **WHEN** a manually acquired U20 keeper with one youth game and an automatically acquired winger with 25 youth appearances have been available for a full campaign, neither made a first-team appearance, both want games and the club can lend them
+- **THEN** staff start or revise a search for each by the first viable window even if the keeper has no league row and the winger has no formal transfer request
+- **AND** crossing the statistics reset, republishing a listing or repeating the review creates no duplicate case or permission
+
+#### Scenario: The substitute comes on in stoppage time
+
+- **WHEN** a reserve makes one confirmed first-team substitute appearance in a domestic or continental cup with zero completed minutes and is later reassigned
+- **THEN** the season has one first-team appearance even if the result is applied twice and ordinary reviews of his lack of minutes continue
+- **AND** a friendly start, an international cap and an unused senior bench place alone would leave the count at zero
+
+#### Scenario: A different calendar and incomplete coverage
+
+- **WHEN** a club plays a calendar-year campaign, one player joined before the first competitive fixture, another signed halfway through and a third has an uncertain registration history
+- **THEN** the full-season decision runs for the first player on the local calendar and records partial and unknown coverage for the others without inventing a season of exclusion
+- **AND** a player injured or otherwise ineligible throughout receives a recovery or eligibility review while the club's own choice to keep a fit player in the reserves cannot excuse a missed review
+
+#### Scenario: The owner can offer something better
+
+- **WHEN** the staff offer a fit prospect a specific senior trial with fixtures before its deadline, or he already plays regularly for a B side in a senior league at a better standard than the available loans
+- **THEN** the club can retain him on those stated grounds with a dated check on actual play, keeping the B side's appearances distinct
+- **AND** if the trial produces no play while available and the other conditions for lending hold, staff resume the search at the next eligible review without repeating the unchanged trial
+
+#### Scenario: Cover and a loan in progress
+
+- **WHEN** the club needs its only credible deputy until a replacement recovers and another owned player is away on an active loan
+- **THEN** the owner records the cover need and revisits it on recovery, and uses the existing spell review for the loanee
+- **AND** neither keeper protection nor loan status erases the review and the borrower cannot arrange an onward loan
+
+### Requirement: A home trial has a real opportunity and a timely outcome
+
+Before a trial can postpone a search for first-team minutes, the owner SHALL identify an attainable position, a suitable upcoming competitive opportunity and a date to review the outcome. The club SHALL take account of simultaneous claims across its teams and the remaining time to pursue another route. The trial SHALL be reconsidered when the opening disappears, at the end of the relevant fixtures or on the due date. A short appearance SHALL remain recorded separately from delivery of the agreed trial and evidence of a continuing job.
+
+#### Scenario: Two players compete for the same trial
+- **WHEN** only one place can be made available to two reserves targeting the same fixture and position
+- **THEN** the club cannot justify holding both out of the market on the strength of the same single opportunity
+- **AND** the player without the place receives a decision on another route
+
+#### Scenario: The fixture is cancelled near a deadline
+- **WHEN** the sole suitable fixture vanishes and a pending review would fall after the last realistic date to pursue an alternative
+- **THEN** the club reconsiders the plan at the next actionable review while time remains
+- **AND** no missed match is charged to the player and the vanished fixture cannot justify another hold
+
+#### Scenario: A short appearance without a continuing role
+- **WHEN** an outfielder earns five minutes at the end of a game and the coach cannot offer further football
+- **THEN** the appearance counts once in his record and the unmet trial leads to a decision on his next opportunity
+
+#### Scenario: The trial succeeded before the review
+- **WHEN** an outfielder delivered the agreed trial on its last eligible day and the owner next meets after expiry
+- **THEN** the club credits the trial and considers the resulting role before opening an unnecessary search
+
+#### Scenario: A blocked young keeper
+- **WHEN** an academy keeper has no active programme and the senior first choice and deputy still have real duties
+- **THEN** staff may consider eligible development football with his consent without manufacturing an adult grievance, a transfer request or a promised senior start
+
+### Requirement: An outstanding youth performance reaches the senior coach
+
+The next weekly squad review SHALL bring a verified hat-trick or better in a competitive youth fixture to the senior coach, including for a guest or a player who has since moved to another squad within the club. The coach SHALL weigh the actual duty, opposition, age group, minutes and other evidence and record a follow-up or a reason to maintain the current plan. One such match SHALL be sufficient to trigger consideration before a season of form exists.
+
+#### Scenario: An age limit moves a four-goal scorer to a squad without games
+
+- **WHEN** a right midfielder has one senior substitute appearance, scores four in his only U18 league start, and moves to an inactive U20 team three days later
+- **THEN** the coach sees the four goals and U18 level when deciding on a senior assessment, a regular playing side or a placement at the next review
+- **AND** the goals remain in the youth record, the senior follow-up stays open and the age restriction still applies
+
+#### Scenario: The coach has evidence against immediate promotion
+
+- **WHEN** the player dominated much younger opposition but has yet to perform his intended duty in first-team training
+- **THEN** the coach can arrange a further assessment or record why another playing route is preferable without making a selection promise
+
+### Requirement: The owner follows up an isolated first-team appearance
+
+At the next weekly review after a player's first competitive first-team appearance for this owner, the club SHALL identify his next realistic opportunity, the evidence for it and when to review it. The review SHALL cover manual and automatic arrivals, academy players and guests from other squads. It SHALL retain the first appearance in the record even when it lasted less than a minute. It SHALL distinguish a continuing senior role from a single appearance, including one outside a formal trial.
+
+When the player has no continuing role, the club SHALL reconsider his route by the next review after three further eligible first-team fixtures without a start or meaningful use, earlier if his opportunity disappears or waiting would cost a viable window. Another brief substitute appearance alone SHALL NOT restart the wait. The club SHALL compare actual minutes, duties and upcoming fixtures with a credible trial, regular development football and a permitted placement. It SHALL retain a decision and a due date across squad changes and season boundaries.
+
+#### Scenario: An emergency substitute returns to the reserves
+
+- **WHEN** a new winger plays five minutes as cover, returns to the U20s and misses the next three eligible senior fixtures while the regular winger is fit
+- **THEN** the club records one appearance and five minutes, and decides whether he can compete for a particular upcoming fixture or needs another route
+- **AND** if there is no suitable home role and he and the owner agree to seek a loan, staff pursue it in time for the next viable registration opportunity, even though he had an appearance this season
+
+#### Scenario: A second brief entry and a change of season
+
+- **WHEN** a player without an established role makes another stoppage-time appearance and a season ends before his follow-up is resolved
+- **THEN** both appearances count, the player remains outside the zero-appearance cohort and his outstanding review survives the reset
+- **AND** the same result processed twice adds no appearance or second review
+
+#### Scenario: The player has earned a role
+
+- **WHEN** a player follows his debut with the agreed starts in his position and the club can continue to field him
+- **THEN** the coach updates his role from that evidence and closes the outstanding follow-up without staging an unnecessary loan
+
+#### Scenario: Some dates were unavailable
+
+- **WHEN** injury, suspension, international duty or a binding registration restriction prevents participation
+- **THEN** the affected fixtures do not consume eligible chances and the club reviews the route on recovery or a change in eligibility
+- **AND** leaving a fit, eligible player off the matchday list counts as a missed opportunity
+
+### Requirement: An occasional guest game leaves a missing programme visible
+
+A club SHALL distinguish its player's regular programme from occasional guest use. At each due review it SHALL test whether the next available competitive fixtures actually offer the player a sustainable role. A lone guest appearance SHALL NOT defer action for an otherwise idle player until that appearance expires from recent history. A confirmed absence of fixtures SHALL prompt a decision even without an eligible omission. The owner SHALL consider the player's age, development, permission, actual cover needs and available matches across all squads.
+
+#### Scenario: Four goalkeepers share a squad without fixtures
+
+- **WHEN** one keeper played once as a guest, another is required for senior cover, the regular squad has no league or fixtures and there is only one credible development place
+- **THEN** the club allocates that place at most once, records the specific cover obligation and decides separately how to find games for each remaining keeper
+- **AND** a willing, releasable keeper can be offered for a suitable competitive loan while remaining available for eligible matches at home
+
+#### Scenario: A younger player already has a working route
+
+- **WHEN** a young midfielder is playing regularly for a suitable academy team or his registered league is waiting to publish its fixtures
+- **THEN** staff can continue the development plan or recheck the calendar on a stated date, without inventing a senior grievance, a missing competition or compulsory loan

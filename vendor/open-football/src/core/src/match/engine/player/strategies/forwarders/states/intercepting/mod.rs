@@ -1,6 +1,5 @@
-use crate::r#match::forwarders::states::ForwardState;
 use crate::r#match::forwarders::states::shared::{
-    ActivityIntensity, ForwardCondition, ForwardRead,
+    ActivityIntensity, ForwardCondition, ForwardRead, ReadLevel,
 };
 use crate::r#match::{
     ConditionContext, StateChangeResult, StateProcessingContext, StateProcessingHandler,
@@ -17,7 +16,10 @@ pub struct ForwardInterceptingState {}
 
 impl StateProcessingHandler for ForwardInterceptingState {
     fn process(&self, ctx: &StateProcessingContext) -> Option<StateChangeResult> {
-        ForwardRead::hold(ctx, ForwardState::Intercepting)
+        if let Some(change) = ForwardRead::change_above(ctx, ReadLevel::LooseBall) {
+            return Some(change);
+        }
+        (!ForwardRead::can_intercept(ctx)).then(|| ForwardRead::change(ctx))
     }
 
     fn velocity(&self, ctx: &StateProcessingContext) -> Option<Vector3<f32>> {

@@ -1,5 +1,6 @@
 use crate::TeamType;
 use crate::club::staff::coach::projection::BorrowerPlayingTime;
+use crate::transfers::loan::LoanPayments;
 use crate::transfers::squad::bands::TierBands;
 use crate::{Player, PlayerFieldPositionGroup};
 use chrono::Duration;
@@ -494,6 +495,7 @@ pub struct PlayerClubContract {
     /// Fee the parent club pays the borrowing club per official match played.
     /// Incentivises the borrowing club to give the player minutes.
     pub loan_match_fee: Option<u32>,
+    pub loan_payments: Option<Box<LoanPayments>>,
 
     /// Percentage (0-100) of the player's wage the BORROWING club covers.
     /// The remainder is paid by the parent club. Defaults to 100 (full
@@ -512,6 +514,13 @@ pub struct PlayerClubContract {
     /// Expected opportunities over the whole term when the appearance clause was offered.
     pub loan_expected_fixtures: Option<u16>,
     pub loan_playing_time: Option<BorrowerPlayingTime>,
+    /// The borrowing department's dated assessment at offer time. A change
+    /// of registration can temporarily leave its coach without a local read.
+    pub loan_arrival_assessment: Option<(NaiveDate, u8)>,
+    /// Two dated observations support the arrival grade until local review.
+    pub loan_drills_confirmed: bool,
+    /// Next attempt to replace the temporary reading with local evidence.
+    pub loan_review_due: Option<NaiveDate>,
 
     pub bonuses: Vec<ContractBonus>,
     pub clauses: Vec<ContractClause>,
@@ -603,6 +612,7 @@ impl PlayerClubContract {
             loan_from_team_id: None,
             loan_to_club_id: None,
             loan_match_fee: None,
+            loan_payments: None,
             loan_wage_contribution_pct: None,
             loan_future_fee: None,
             loan_future_fee_obligation: false,
@@ -610,6 +620,9 @@ impl PlayerClubContract {
             loan_min_appearances: None,
             loan_expected_fixtures: None,
             loan_playing_time: None,
+            loan_arrival_assessment: None,
+            loan_drills_confirmed: false,
+            loan_review_due: None,
             bonuses: vec![],
             clauses: vec![],
             last_yearly_rise_year: None,
@@ -674,6 +687,27 @@ impl PlayerClubContract {
     pub fn set_loan_wage(&mut self, borrower_wage: u32, parent_wage: u32) {
         self.salary = borrower_wage.min(parent_wage);
         self.loan_wage_contribution_pct = Some(self.loan_wage_share_of(parent_wage));
+    }
+
+    pub(crate) const ARRIVAL_DAYS: i64 = 42;
+
+    pub(crate) fn plan_loan_review(&mut self, date: NaiveDate) {
+        let Some((offered, _)) = self.loan_arrival_assessment else {
+            return;
+        };
+        let last =
+            (offered + Duration::days(Self::ARRIVAL_DAYS)).min(self.expiration - Duration::days(1));
+        self.loan_review_due = Some((date + Duration::weeks(1)).min(last).max(date));
+    }
+
+    pub(crate) fn arrival_grade(&self, club: u32, today: NaiveDate) -> Option<u8> {
+        let (offered, grade) = self.loan_arrival_assessment?;
+        (grade > 0
+            && self.loan_to_club_id == Some(club)
+            && self.started.is_none_or(|start| start <= today)
+            && (0..=Self::ARRIVAL_DAYS).contains(&(today - offered).num_days())
+            && today < self.expiration)
+            .then_some(grade)
     }
 
     pub fn with_loan_future_fee(mut self, fee: u32, obligation: bool) -> Self {

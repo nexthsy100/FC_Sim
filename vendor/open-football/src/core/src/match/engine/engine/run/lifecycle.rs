@@ -2,8 +2,10 @@
 //! they build, plus the resumable per-state loop that advances one `MatchState`.
 
 use crate::FormationFamiliarity;
+use crate::r#match::engine::substitution::substitutions::Substitutions;
 use crate::r#match::engine::engine::run::shootout::Shootout;
 use crate::r#match::BallZone;
+use crate::r#match::events::EventCollection;
 use crate::r#match::CompetitionKind;
 #[cfg(feature = "match-logs")]
 use crate::r#match::TransitionGraph;
@@ -23,6 +25,9 @@ const BASE_TACTICAL_INTERVAL_TICKS: u32 = 25;
 const TRANSITION_TACTICAL_INTERVAL_TICKS: u32 = 10;
 /// How long a possession / score / zone swing keeps the fast cadence.
 const TRANSITION_WINDOW_TICKS: u32 = 40;
+/// A shot released before the final whistle is allowed to reach a terminal state.
+/// The ball's own fate census times out after 400 physics ticks.
+const PERIOD_END_SHOT_DRAIN_MAX_TICKS: usize = 401;
 
 impl<const W: usize, const H: usize> FootballEngine<W, H> {
     pub fn new() -> Self {
@@ -527,6 +532,9 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         match_data: &mut ResultMatchPositionData,
         state: &mut MatchLoopState,
     ) {
+        // The match clock advances on every period iteration, but this
+        // counter advances only when the live ball/player simulation runs.
+        context.note_physics_step();
         context.note_tick(field.ball.playing_time(context.current_tick()));
         #[cfg(feature = "match-logs")]
         {
@@ -719,7 +727,12 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
 
     /// Close the period: record stoppage time, then settle a goal that was
     /// still in the net or a substitute still walking.
-    fn finish_play_period(field: &mut MatchField, context: &mut MatchContext) {
+    fn finish_play_period(
+        field: &mut MatchField,
+        context: &mut MatchContext,
+        match_data: &mut ResultMatchPositionData,
+        tick_ctx: &mut GameTickContext,
+    ) {
         let (period, length) = match context.state.match_state {
             MatchState::FirstHalf => (PeriodKind::FirstHalf, MATCH_HALF_TIME_MS),
             MatchState::SecondHalf => (PeriodKind::SecondHalf, MATCH_HALF_TIME_MS),
@@ -729,10 +742,40 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             .tally
             .note_added_time(period, context.time.time.saturating_sub(length));
 
-        // The whistle can go while the ball is still in the net, or while two
-        // men are still walking across the touchline. Settle both before the
-        // period boundary runs its own resets, so nothing downstream sees a
-        // half-processed goal or a substitute standing in the run-off.
+        // Finish a shot that was released before the whistle instead of
+        // dropping it at the period boundary. Only the committed ball flight
+        // and the keeper's normal light-tick response continue; no new player
+        // decisions or match-clock time are advanced.
+        if field.ball.cached_shot_target.is_some() {
+            let mut events = EventCollection::with_capacity(10);
+            let mut drained = 0usize;
+            while field.ball.cached_shot_target.is_some()
+                && field.ball.awaiting_restart.is_none()
+                && field.ball.current_owner.is_none()
+                && field.ball.in_net.is_none()
+                && drained < PERIOD_END_SHOT_DRAIN_MAX_TICKS
+            {
+                context.note_simulation_step();
+                context.note_physics_step();
+                Self::game_tick_light(field, context, match_data, tick_ctx, &mut events);
+                drained += 1;
+            }
+            #[cfg(feature = "match-logs")]
+            if drained > 0 {
+                let still_in_flight = field.ball.cached_shot_target.is_some()
+                    && field.ball.awaiting_restart.is_none()
+                    && field.ball.current_owner.is_none()
+                    && field.ball.in_net.is_none();
+                match_log_info!(
+                    "SHOT_OUTCOME_PERIOD_END_DRAIN tick={} drained_ticks={} terminal={} match_time_ms={}",
+                    context.current_tick(),
+                    drained,
+                    !still_in_flight,
+                    context.total_match_time,
+                );
+            }
+        }
+
         GoalSequence::finish(field, context);
         SubstitutionBreak::finish_window(field, context);
     }
@@ -793,10 +836,15 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             let prof_on = PhaseProf::enabled();
             let mut processed = 0usize;
 
-            while processed < tick_budget
-                && (context.increment_time()
-                    || field.ball.penalty_in_progress(context.current_tick()))
-            {
+            while processed < tick_budget {
+                let clock_continues = context.increment_time();
+                let penalty_continues = !clock_continues
+                    && field.ball.penalty_in_progress(context.current_tick() + 1);
+                if !clock_continues && !penalty_continues {
+                    break;
+                }
+
+                context.note_simulation_step();
                 processed += 1;
                 let trace_tick = (800..=820).contains(&context.current_tick());
                 if trace_tick {
@@ -853,7 +901,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             }
 
             if processed < tick_budget {
-                FootballEngine::<W, H>::finish_play_period(field, context);
+                FootballEngine::<W, H>::finish_play_period(field, context, match_data, &mut state.tick_ctx);
                 self.state = None;
                 return true;
             }
@@ -888,8 +936,17 @@ pub struct LiveMatchSnapshot {
     pub ball_y: f32,
     pub ball_z: f32,
     pub ball_owner_id: Option<u32>,
+    /// Most recent player to own the ball, retained while the ball is loose.
+    pub last_ball_owner_id: Option<u32>,
+    pub last_ball_owner_team_id: Option<u32>,
+    /// Engine-side classification of live play versus a legitimate dead-ball restart.
+    pub playing_phase: String,
+    pub restart_origin: Option<String>,
+    pub dead_time_reason: Option<String>,
     pub players: Vec<LivePlayerSnapshot>,
     pub is_finished: bool,
+    pub half_time_waiting: bool,
+    pub half_time_movement_complete: bool,
 }
 
 /// Why a live player action could not be queued.
@@ -916,7 +973,9 @@ pub struct LiveMatchSession<const W: usize, const H: usize> {
     period_runner: Option<PeriodRunner<W, H>>,
     shootout: Option<Shootout>,
     finished: bool,
+    half_time_waiting: bool,
     advance_call_count: u64,
+    last_ball_owner_id: Option<u32>,
 }
 
 impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
@@ -932,6 +991,7 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         let state_manager = StateManager::new();
         // Preserve the established kickoff setup and RNG ordering.
         StateManager::kick_off_period(&mut context, &mut field);
+        let last_ball_owner_id = field.ball.current_owner.or(field.ball.previous_owner);
 
         Self {
             field,
@@ -941,8 +1001,47 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             period_runner: None,
             shootout: None,
             finished: false,
+            half_time_waiting: false,
             advance_call_count: 0,
+            last_ball_owner_id,
         }
+    }
+
+    /// Remember the last observed carrier so a loose ball can still resume
+    /// with the same side after a recovery replay.
+    pub fn capture_last_ball_owner(&mut self) {
+        if let Some(owner_id) = self.field.ball.current_owner.or(self.field.ball.previous_owner) {
+            self.last_ball_owner_id = Some(owner_id);
+        }
+    }
+
+    /// Reassign possession without importing any saved ball coordinates.
+    /// The saved owner is preferred; if he is no longer on the pitch, an
+    /// active teammate receives the ball at his current replayed position.
+    pub fn restore_ball_possession(&mut self, last_owner_id: u32, team_id: u32) -> Option<u32> {
+        if self.finished || self.half_time_waiting {
+            return None;
+        }
+
+        let owner = self.field.players.iter()
+            .find(|player| player.id == last_owner_id && !player.off_pitch && player.touchline.is_none())
+            .or_else(|| self.field.players.iter()
+                .find(|player| !player.off_pitch && player.touchline.is_none()
+                    && team_id > 0 && player.team_id == team_id))?;
+
+        let assigned_id = owner.id;
+        let owner_position = owner.position;
+        let owner_velocity = owner.velocity;
+        self.field.ball.previous_owner = self.field.ball.current_owner;
+        self.field.ball.current_owner = Some(assigned_id);
+        self.field.ball.controlled_by = Some(assigned_id);
+        self.field.ball.position = owner_position;
+        self.field.ball.velocity = owner_velocity;
+        self.field.ball.spin = nalgebra::Vector3::zeros();
+        self.field.ball.pass_target_player_id = None;
+        self.field.ball.pending_pass_passer = None;
+        self.last_ball_owner_id = Some(assigned_id);
+        Some(assigned_id)
     }
 
     /// Advance at most tick_budget period-clock iterations or shootout kicks.
@@ -957,6 +1056,9 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
                 self.advance_call_count, self.finished, tick_budget,
                 self.context.current_tick(), self.context.total_match_time
             );
+        }
+        if self.half_time_waiting {
+            return false;
         }
         if self.finished {
             if trace_call {
@@ -1038,6 +1140,13 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
                 // Half-time and extra-time interval are zero-tick states.
                 // Their interval hooks have run in PeriodRunner::new.
                 if runner.state.is_none() {
+                    if self.context.state.match_state == MatchState::HalfTime {
+                        // The interval hook ran in PeriodRunner::new. Swap sides
+                        // and formation targets, then freeze the live match until
+                        // the presentation layer completes the halftime sequence.
+                        self.begin_half_time_relocation();
+                        return false;
+                    }
                     StateManager::handle_state_finish(&mut self.context, &mut self.field);
                     continue;
                 }
@@ -1075,6 +1184,54 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             }
             return false;
         }
+    }
+
+    /// Apply the engine-side half-time side swap exactly once before relocation.
+    fn begin_half_time_relocation(&mut self) {
+        self.field.swap_squads();
+        self.context.players.change_ends();
+        self.context.tactics = TeamsTactics::from_field(&self.field);
+        self.context.invalidate_skill_aggregates();
+        self.half_time_waiting = true;
+    }
+
+    /// Resume the second half only after all on-pitch players reach their new slots.
+    pub fn start_second_half(&mut self) -> bool {
+        if !self.half_time_waiting || !self.half_time_movement_complete() {
+            return false;
+        }
+        self.context.reset_period_time();
+        self.field.ball.reset();
+        StateManager::kick_off_period(&mut self.context, &mut self.field);
+        self.half_time_waiting = false;
+        true
+    }
+
+    /// Snap every on-pitch player to the swapped formation slot at half-time.
+    /// This is a presentation transition, not a match tick: no player state,
+    /// fatigue, ball, clock, RNG, or tactical decision processing runs.
+    pub fn advance_half_time_movement(&mut self, _tick_budget: usize) -> bool {
+        if !self.half_time_waiting {
+            return false;
+        }
+        for player in self.field.players.iter_mut().filter(|player| !player.off_pitch && player.touchline.is_none()) {
+            player.position.x = player.start_position.x;
+            player.position.y = player.start_position.y;
+            player.velocity.x = 0.0;
+            player.velocity.y = 0.0;
+        }
+        self.half_time_movement_complete()
+    }
+
+    /// Check arrival using authoritative field coordinates, not UI positions.
+    pub fn half_time_movement_complete(&self) -> bool {
+        const ARRIVAL_EPSILON: f32 = 0.01;
+        self.half_time_waiting && self.field.players.iter().all(|player| {
+            player.off_pitch || player.touchline.is_some() || (
+                (player.position.x - player.start_position.x).abs() <= ARRIVAL_EPSILON
+                && (player.position.y - player.start_position.y).abs() <= ARRIVAL_EPSILON
+            )
+        })
     }
 
     /// Queue a user intent for the controlled player. The command is consumed
@@ -1115,6 +1272,16 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
         Ok(())
     }
 
+    /// Return newly recorded engine events from a caller-owned cursor.
+    /// The returned cursor is the event count after this read, so repeated
+    /// snapshots do not resend events already consumed by the presentation layer.
+    pub fn match_events_since(&self, cursor: usize) -> (Vec<crate::r#match::result::MatchEventData>, usize) {
+        let events = self.match_position_data.match_events();
+        let next_cursor = events.len();
+        let start = cursor.min(next_cursor);
+        (events[start..].to_vec(), next_cursor)
+    }
+
     /// Copy a presentation snapshot from the current authoritative engine state.
     /// Player and ball coordinates are never reconstructed from replay recordings.
     pub fn snapshot(&self) -> LiveMatchSnapshot {
@@ -1126,8 +1293,15 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             z: player.height,
             facing_radians: player.velocity.y.atan2(player.velocity.x),
             state: format!("{:?}", player.state),
-            on_pitch: !player.off_pitch,
+            on_pitch: !player.off_pitch && player.touchline.is_none(),
         }).collect();
+        let last_ball_owner_id = self.field.ball.current_owner.or(self.last_ball_owner_id);
+        let last_ball_owner_team_id = last_ball_owner_id
+            .and_then(|owner_id| self.field.players.iter()
+                .chain(self.field.substitutes.iter())
+                .chain(self.field.departed.iter())
+                .find(|player| player.id == owner_id)
+                .map(|player| player.team_id));
         LiveMatchSnapshot {
             status: if self.finished { "LIVE_MATCH_FINISHED" } else { "LIVE_MATCH_TICK" }.to_string(),
             match_clock_ms: self.context.total_match_time,
@@ -1140,8 +1314,25 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
             ball_y: self.field.ball.position.y,
             ball_z: self.field.ball.position.z,
             ball_owner_id: self.field.ball.current_owner,
+            last_ball_owner_id,
+            last_ball_owner_team_id,
+            playing_phase: format!("{:?}", self.field.ball.playing_time(self.context.current_tick())),
+            restart_origin: self.field.ball.restart_in_progress().map(|(origin, _)| format!("{:?}", origin)),
+            dead_time_reason: if self.context.total_match_time < self.context.dead_ball_until_ms {
+                Some(if self.context.goal_celebration.is_some() {
+                    "GoalCelebration".to_string()
+                } else if self.context.substitution_break.is_some() {
+                    "SubstitutionBreak".to_string()
+                } else {
+                    "DeadTime".to_string()
+                })
+            } else {
+                None
+            },
             players,
             is_finished: self.finished,
+            half_time_waiting: self.half_time_waiting,
+            half_time_movement_complete: self.half_time_movement_complete(),
         }
     }
 
@@ -1233,5 +1424,318 @@ impl MatchLoopState {
         self.coach_eval_counter += 1;
         self.tactical_eval_counter += 1;
         self.transition_window_remaining = self.transition_window_remaining.saturating_sub(1);
+    }
+}
+
+
+#[cfg(test)]
+mod halftime_relocation_tests {
+    use super::*;
+    use crate::club::player::builder::PlayerBuilder;
+    use crate::club::player::{PlayerPosition, PlayerPositions};
+    use crate::club::team::tactics::MatchTacticType;
+    use crate::r#match::{MatchPlayer, PlayerSide, ShotTarget};
+    use crate::shared::fullname::FullName;
+    use crate::{PersonAttributes, PlayerAttributes, PlayerPositionType, PlayerSkills, Tactics};
+    use chrono::NaiveDate;
+    use nalgebra::Vector3;
+
+    const POSITIONS: [PlayerPositionType; 11] = [
+        PlayerPositionType::Goalkeeper,
+        PlayerPositionType::DefenderLeft,
+        PlayerPositionType::DefenderCenterLeft,
+        PlayerPositionType::DefenderCenterRight,
+        PlayerPositionType::DefenderRight,
+        PlayerPositionType::MidfielderCenterLeft,
+        PlayerPositionType::MidfielderCenterRight,
+        PlayerPositionType::AttackingMidfielderLeft,
+        PlayerPositionType::AttackingMidfielderCenter,
+        PlayerPositionType::AttackingMidfielderRight,
+        PlayerPositionType::Striker,
+    ];
+
+    fn test_squad(team_id: u32, first_player_id: u32) -> MatchSquad {
+        let birth = NaiveDate::from_ymd_opt(1998, 5, 1).unwrap();
+        let mut skills = PlayerSkills::default();
+        skills.physical.pace = 14.0;
+        skills.physical.acceleration = 14.0;
+        skills.physical.agility = 14.0;
+        skills.physical.stamina = 14.0;
+        let main_squad = POSITIONS.iter().enumerate().map(|(index, position)| {
+            let id = first_player_id + index as u32;
+            let player = PlayerBuilder::new()
+                .id(id)
+                .full_name(FullName::new("Half".to_string(), format!("Test{id}")))
+                .birth_date(birth)
+                .country_id(1)
+                .attributes(PersonAttributes::default())
+                .skills(skills.clone())
+                .positions(PlayerPositions {
+                    positions: vec![PlayerPosition { position: *position, level: 18 }],
+                })
+                .player_attributes(PlayerAttributes {
+                    condition: 9000,
+                    current_ability: 150,
+                    ..Default::default()
+                })
+                .build()
+                .unwrap();
+            MatchPlayer::from_player(team_id, &player, *position, false, None)
+        }).collect();
+
+        MatchSquad {
+            team_id,
+            team_name: format!("HalfTime{team_id}"),
+            tactics: Tactics::new(MatchTacticType::T4231),
+            main_squad,
+            substitutes: vec![],
+            captain_id: None,
+            vice_captain_id: None,
+            penalty_taker_id: None,
+            free_kick_taker_id: None,
+            selection_omissions: vec![],
+            overlooked: vec![],
+            selection: Default::default(),
+            coach_snapshot: None,
+            coach_card: None,
+            familiarity: None,
+        }
+    }
+
+    fn halftime_session() -> LiveMatchSession<840, 545> {
+        let mut session = LiveMatchSession::new(
+            test_squad(1, 100),
+            test_squad(2, 200),
+            MatchEngineConfig::seeded(0x4841_4C46_5449_4D45),
+        );
+        // Enter the isolated relocation state directly: this test does not
+        // run a match clock or simulate either half to reach half-time.
+        session.half_time_waiting = true;
+        for player in &mut session.field.players {
+            player.start_position = player.position;
+            player.position.x += 35.0;
+            player.position.y += 18.0;
+            player.velocity.x = 0.0;
+            player.velocity.y = 0.0;
+        }
+        session
+    }
+
+    #[test]
+    fn period_end_drains_a_shot_without_advancing_match_clock() {
+        let mut session = LiveMatchSession::<840, 545>::new(
+            test_squad(1, 100),
+            test_squad(2, 200),
+            MatchEngineConfig::seeded(0x5045_5249_4F44_454E),
+        );
+        session.context.state.set(MatchState::SecondHalf);
+        session.field.ball.position = Vector3::new(839.0, 20.0, 0.2);
+        session.field.ball.velocity = Vector3::new(4.0, 0.0, 0.0);
+        session.field.ball.current_owner = None;
+        session.field.ball.previous_owner = Some(110);
+        session.field.ball.flags.in_flight_state = 60;
+        session.field.ball.cached_shot_target = Some(ShotTarget {
+            goal_line_y: 272.5,
+            goal_line_z: 0.4,
+            defending_side: PlayerSide::Right,
+            save_rolled: true,
+            block_rolled: true,
+            blocked_by: None,
+            deflected: false,
+            shooter_threat: 0.5,
+            struck_from: Vector3::new(820.0, 20.0, 0.0),
+            seen_from: Vector3::new(820.0, 20.0, 0.0),
+        });
+
+        let match_clock_before = session.context.total_match_time;
+        let simulation_tick_before = session.context.current_tick();
+        let mut tick_ctx = GameTickContext::new(&session.field, &session.context.players);
+        FootballEngine::<840, 545>::finish_play_period(
+            &mut session.field,
+            &mut session.context,
+            &mut session.match_position_data,
+            &mut tick_ctx,
+        );
+
+        assert_eq!(session.context.total_match_time, match_clock_before);
+        assert!(session.context.current_tick() > simulation_tick_before);
+        assert!(
+            session.field.ball.awaiting_restart.is_some()
+                || session.field.ball.current_owner.is_some()
+                || session.field.ball.cached_shot_target.is_none()
+                || session.field.ball.in_net.is_some(),
+            "the already-released shot must reach a terminal state before period closure"
+        );
+    }
+
+    #[test]
+    fn live_match_event_cursor_returns_only_new_engine_events() {
+        let previous_events_mode = MatchRuntime::events_mode();
+        MatchRuntime::set_events_mode(true);
+        let mut config = MatchEngineConfig::seeded(0x4556_454E_5453);
+        config.match_recordings = true;
+        let mut session = LiveMatchSession::<840, 545>::new(
+            test_squad(1, 100),
+            test_squad(2, 200),
+            config,
+        );
+        MatchRuntime::set_events_mode(previous_events_mode);
+
+        session.match_position_data.add_match_event(1_000, "ball", "first event".to_string());
+        let (first_batch, cursor) = session.match_events_since(0);
+        assert_eq!(first_batch.len(), 1);
+        assert_eq!(first_batch[0].description, "first event");
+
+        let (empty_batch, unchanged_cursor) = session.match_events_since(cursor);
+        assert!(empty_batch.is_empty(), "a consumed event must not be resent");
+        assert_eq!(unchanged_cursor, cursor);
+
+        session.match_position_data.add_match_event(2_000, "player", "second event".to_string());
+        let (second_batch, next_cursor) = session.match_events_since(cursor);
+        assert_eq!(second_batch.len(), 1);
+        assert_eq!(second_batch[0].description, "second event");
+        assert_eq!(next_cursor, cursor + 1);
+    }
+
+    #[test]
+    fn bounded_advance_preserves_period_state_across_calls() {
+        let mut session = halftime_session();
+        session.half_time_waiting = false;
+
+        assert!(!session.advance(1), "one tick must not finish the first half");
+        assert_eq!(session.snapshot().period, "FirstHalf");
+        assert_eq!(session.context.total_match_time, 180, "one period iteration advances the compressed match clock by 180 ms");
+        assert_eq!(session.context.current_tick(), 1, "one period iteration advances one 10 ms simulation tick");
+
+        assert!(!session.advance(1), "the retained period runner must continue on the next call");
+        assert_eq!(session.context.total_match_time, 360, "the second bounded call advances exactly one more match-clock step");
+        assert_eq!(session.context.current_tick(), 2, "the simulation tick must not restart between bounded calls");
+    }
+
+    #[test]
+    fn first_half_state_transition_enters_halftime_relocation() {
+        let mut session = halftime_session();
+        session.half_time_waiting = false;
+        session.state_manager.set_current_state_for_test(MatchState::FirstHalf);
+        session.context.state.set(MatchState::FirstHalf);
+        let before_clock = session.context.total_match_time;
+        let before_positions: Vec<(u32, f32, f32)> = session.field.players.iter()
+            .map(|p| (p.id, p.position.x, p.position.y))
+            .collect();
+
+        assert!(!session.advance(0), "entering half-time must pause instead of finishing the match");
+        let snapshot = session.snapshot();
+        assert_eq!(snapshot.period, "HalfTime");
+        assert!(snapshot.half_time_waiting, "the actual FirstHalf -> HalfTime transition must set the waiting state");
+        assert_eq!(session.context.total_match_time, before_clock, "the zero-tick transition must not advance the match clock");
+        for (id, x, y) in before_positions {
+            let player = session.field.players.iter().find(|p| p.id == id).expect("player retained");
+            assert_eq!(player.position.x, x, "side swap must not teleport player x");
+            assert_eq!(player.position.y, y, "side swap must not teleport player y");
+        }
+    }
+
+    #[test]
+    fn halftime_side_swap_updates_targets_without_teleporting_players() {
+        let mut session = halftime_session();
+        let before_clock = session.context.total_match_time;
+        let before_ball = session.field.ball.position;
+        let before: Vec<(u32, u32, f32, f32, f32, f32)> = session.field.players.iter()
+            .map(|p| (p.id, p.team_id, p.position.x, p.position.y, p.start_position.x, p.start_position.y))
+            .collect();
+
+        session.half_time_waiting = false;
+        session.begin_half_time_relocation();
+
+        assert!(session.half_time_waiting);
+        assert_eq!(session.context.total_match_time, before_clock);
+        assert_eq!(session.field.ball.position, before_ball);
+        let mut target_changed = false;
+        for (id, team_id, x, y, target_x, target_y) in before {
+            let player = session.field.players.iter().find(|p| p.id == id).expect("player retained");
+            assert_eq!(player.team_id, team_id, "team identity must not change during end swap");
+            assert_eq!(player.position.x, x, "side swap must not teleport player x");
+            assert_eq!(player.position.y, y, "side swap must not teleport player y");
+            target_changed |= player.start_position.x != target_x || player.start_position.y != target_y;
+        }
+        assert!(target_changed, "side swap must update at least one formation destination");
+    }
+
+    #[test]
+    fn halftime_relocation_snaps_all_players_without_advancing_match_or_ball() {
+        let mut session = halftime_session();
+        let before_clock = session.context.total_match_time;
+        let before_tick = session.context.current_tick();
+        let before_ball = session.field.ball.position;
+
+        assert!(!session.advance(50), "normal match advance must stay paused");
+        assert_eq!(session.context.total_match_time, before_clock);
+        assert_eq!(session.context.current_tick(), before_tick);
+
+        assert!(session.advance_half_time_movement(1), "one relocation call must place the full team");
+        assert!(session.half_time_movement_complete());
+        for player in session.field.players.iter().filter(|player| !player.off_pitch && player.touchline.is_none()) {
+            assert_eq!(player.position.x, player.start_position.x, "player x must snap to the new slot");
+            assert_eq!(player.position.y, player.start_position.y, "player y must snap to the new slot");
+            assert_eq!(player.velocity.x, 0.0);
+            assert_eq!(player.velocity.y, 0.0);
+        }
+        assert_eq!(session.context.total_match_time, before_clock, "relocation must not advance the match clock");
+        assert_eq!(session.context.current_tick(), before_tick, "relocation must not advance engine ticks");
+        assert_eq!(session.field.ball.position, before_ball, "the ball must remain frozen");
+    }
+
+    #[test]
+    fn second_half_is_blocked_until_all_players_arrive_and_only_starts_once() {
+        let mut session = halftime_session();
+        assert!(!session.start_second_half(), "cannot start while players are still moving");
+        assert!(session.half_time_waiting);
+
+        assert!(session.advance_half_time_movement(10_000), "all on-pitch players should reach their targets");
+        assert!(session.half_time_movement_complete());
+
+        assert!(session.start_second_half(), "the first valid request starts the second half");
+        assert!(!session.half_time_waiting);
+        let after_start_clock = session.context.total_match_time;
+        let after_start_ball = session.field.ball.position;
+        assert!(!session.start_second_half(), "a duplicate request must be rejected");
+        assert_eq!(session.context.total_match_time, after_start_clock);
+        assert_eq!(session.field.ball.position, after_start_ball);
+    }
+
+    #[test]
+    fn recovery_possession_uses_saved_owner_without_saved_ball_coordinates() {
+        let mut session = LiveMatchSession::<840, 545>::new(
+            test_squad(1, 100),
+            test_squad(2, 200),
+            MatchEngineConfig::seeded(0x504F_5353_4553_53),
+        );
+        let saved_ball_position = nalgebra::Vector3::new(799.0, 500.0, 0.0);
+        session.field.ball.position = saved_ball_position;
+
+        let assigned = session.restore_ball_possession(100, 1).expect("saved owner remains on pitch");
+        assert_eq!(assigned, 100);
+        assert_eq!(session.field.ball.current_owner, Some(100));
+        let owner = session.field.players.iter().find(|player| player.id == assigned).unwrap();
+        assert_eq!(session.field.ball.position, owner.position, "ball must snap to the current owner, not the saved ball coordinates");
+        assert_ne!(session.field.ball.position, saved_ball_position);
+    }
+
+    #[test]
+    fn recovery_possession_falls_back_to_an_active_teammate_when_last_owner_is_off_pitch() {
+        let mut session = LiveMatchSession::<840, 545>::new(
+            test_squad(1, 100),
+            test_squad(2, 200),
+            MatchEngineConfig::seeded(0x5445_414D_4F57_4E52),
+        );
+        session.field.players.iter_mut().find(|player| player.id == 100).unwrap().off_pitch = true;
+
+        let assigned = session.restore_ball_possession(100, 1).expect("an active teammate can receive possession");
+        let owner = session.field.players.iter().find(|player| player.id == assigned).unwrap();
+        assert_ne!(assigned, 100);
+        assert_eq!(owner.team_id, 1);
+        assert!(!owner.off_pitch);
+        assert_eq!(session.field.ball.current_owner, Some(assigned));
+        assert_eq!(session.field.ball.position, owner.position);
     }
 }

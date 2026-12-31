@@ -1,10 +1,12 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 [ext_resource type="Script" path="res://scripts/screens/player_info.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/secondary_button.tscn" id="3_back"]
 [ext_resource type="PackedScene" path="res://scenes/common/buttons/icon_button.tscn" id="4_settings"]
 [ext_resource type="PackedScene" path="res://scenes/common/popups/confirm_popup.tscn" id="5_popup"]
 [ext_resource type="Texture2D" path="res://assets/ui/Sample/Sample_BG.png" id="6_bg"]
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/fixed_back_button.tscn" id="fixed_back_3"]
+
 [node name="PlayerInfo" type="Control"]
 theme=ExtResource("2_theme")
 anchors_preset=15
@@ -20,15 +22,7 @@ texture=ExtResource("6_bg")
 expand_mode=1
 stretch_mode=6
 mouse_filter=2
-[node name="BackButton" parent="." instance=ExtResource("3_back")]
-z_index = 100
-layout_mode=1
-anchors_preset=1
-offset_left=16.0
-offset_top=14.0
-offset_right = 150.0
-offset_bottom=68.0
-text = "‹ 뒤로"
+
 [node name="SettingsButton" parent="." instance=ExtResource("4_settings")]
 z_index = 100
 layout_mode=1
@@ -98,6 +92,90 @@ text="포지션 · 역할 · 나이"
 layout_mode=2
 autowrap_mode=3
 text="소속 구단 · 주발"
+[node name="EditorPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
+layout_mode = 2
+
+[node name="EditorContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EditorTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+text = "선수 에디터"
+
+[node name="BodyHint" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent"]
+layout_mode = 2
+autowrap_mode = 3
+text = "키와 몸무게를 조절하면 신체 관련 능력치 미리보기가 갱신됩니다. 저장 전까지 실제 선수 데이터는 바뀌지 않습니다."
+
+[node name="HeightRow" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent"]
+layout_mode = 2
+
+[node name="HeightLabel" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "키"
+
+[node name="HeightValue" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/HeightRow"]
+layout_mode = 2
+text = "180 cm"
+
+[node name="HeightInput" type="HSlider" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+min_value = 160.0
+max_value = 200.0
+value = 180.0
+step = 1.0
+
+[node name="WeightRow" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent"]
+layout_mode = 2
+
+[node name="WeightLabel" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "몸무게"
+
+[node name="WeightValue" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/WeightRow"]
+layout_mode = 2
+text = "75 kg"
+
+[node name="WeightInput" type="HSlider" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+min_value = 55.0
+max_value = 110.0
+value = 75.0
+step = 1.0
+
+[node name="PreviewTitle" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "능력치 변화 미리보기"
+
+[node name="PreviewValues" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent"]
+layout_mode = 2
+autowrap_mode = 3
+text = "신체 조건을 조절하면 변화량이 표시됩니다."
+
+[node name="PhotoRow" type="HBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent"]
+layout_mode = 2
+
+[node name="PhotoButton" type="Button" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/PhotoRow"]
+layout_mode = 2
+text = "선수 사진 변경"
+
+[node name="PhotoStatus" type="Label" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent/PhotoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "현재 사진 유지"
+
+[node name="SaveBodyButton" type="Button" parent="SafeArea/RootLayout/ContentScroll/Content/EditorPanel/EditorContent"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "변경 내용 저장"
+
 [node name="StatusPanel" type="PanelContainer" parent="SafeArea/RootLayout/ContentScroll/Content"]
 layout_mode=2
 [node name="StatusContent" type="VBoxContainer" parent="SafeArea/RootLayout/ContentScroll/Content/StatusPanel"]
@@ -1351,3 +1429,19 @@ theme_override_colors/font_color=Color(0.94,0.82,0.55,1)
 text="—"
 [node name="InfoPopup" parent="." instance=ExtResource("5_popup")]
 layout_mode=1
+
+[node name="PhotoDialog" type="FileDialog" parent="."]
+title = "선수 사진 선택"
+size = Vector2i(900, 650)
+access = 2
+file_mode = 0
+filters = PackedStringArray("*.png ; PNG Images", "*.jpg, *.jpeg ; JPEG Images", "*.webp ; WebP Images")
+
+[node name="FixedBackButton" parent="." instance=ExtResource("fixed_back_3")]
+z_index = 100
+layout_mode = 1
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 128.0
+offset_bottom = 62.0

@@ -22,7 +22,6 @@ use crate::r#match::engine::events::dispatcher::EventCollection;
 
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::player::events::players::save_accounting_stats;
-use crate::r#match::engine::substitutions::Substitutions;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::teamplay::census::TeamCensusInputs;
 use crate::r#match::engine::teamplay::possession::TeamPossession;

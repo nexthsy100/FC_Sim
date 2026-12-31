@@ -2,7 +2,7 @@ use std::mem::take;
 pub(crate) mod config;
 pub(crate) mod execution;
 pub mod free;
-mod listings;
+pub(crate) mod listings;
 mod negotiations;
 mod purchase;
 #[cfg(test)]
@@ -60,7 +60,7 @@ pub(crate) struct TransferTail {
     window_open: bool,
     transfers: Vec<DeferredTransfer>,
     moves: TransferMoves,
-    swept: Vec<u32>,
+    domestic_signed_ids: Vec<u32>,
 }
 
 /// Cross-country tail of the transfer market — populated by
@@ -181,12 +181,10 @@ impl TransferTick {
         // clock); the just-closed beat below tells unsold listed
         // players their limbo is real until the next window.
         country.transfer_market.check_transfer_window(window_open);
+        for club in &mut country.clubs {
+            club.review_loan_window(current_date, window_just_closed, world_pool);
+        }
         if window_just_closed {
-            // A loan the club staged and nobody took lapses with the
-            // window it was staged in — before the boards stage the next.
-            for club in country.clubs.iter_mut() {
-                club.on_window_closed(current_date);
-            }
             ListingPass::review_stranded_listings(country, current_date);
             ListingPass::emit_window_close_limbo(country, current_date);
         }
@@ -220,6 +218,11 @@ impl TransferTick {
                 placement_reach,
                 &mut summary,
             );
+        } else {
+            // Owners may publish and circulate authorised loans between
+            // windows. The ordinary recruitment campaign stays seasonal.
+            LoanPipeline::process_loan_out_listings(country, current_date);
+            LoanPipeline::broadcast_listed_loans(country, current_date);
         }
 
         Self::run_year_round_tail(country, current_date, foreign_players, market_map);
@@ -312,7 +315,6 @@ impl TransferTick {
         let stage = PerformanceProfiler::stage_scope("drain_execute_transfers", 3);
         let moves = TransferExecutor::move_all(data, &ops.deferred_transfers, current_date);
         drop(stage);
-        let swept = moves.moved.clone();
 
         TransferTail {
             global_signings: ops.global_signings,
@@ -320,7 +322,7 @@ impl TransferTick {
             window_open: ops.window_open,
             transfers: ops.deferred_transfers,
             moves,
-            swept,
+            domestic_signed_ids: ops.domestic_signed_ids,
         }
     }
 
@@ -336,23 +338,31 @@ impl TransferTick {
     /// negotiation until every signing in the world has been swept.
     pub(crate) fn conclude(
         data: &mut SimulatorData,
-        signed: Vec<u32>,
         mut tails: Vec<TransferTail>,
         date: NaiveDate,
     ) {
         let offers = tails.iter_mut().flat_map(|t| take(&mut t.global_signings));
-        let pool_signings = GlobalFreeAgentPool::settle_offers(data, offers, date);
-        let swept: Vec<u32> = signed
-            .into_iter()
+        let pool_signings = PerformanceProfiler::stage("drain_pool_signings", 2, || {
+            GlobalFreeAgentPool::settle_offers(data, offers, date)
+        });
+        let swept: Vec<u32> = tails
+            .iter()
+            .flat_map(|t| t.domestic_signed_ids.iter().copied())
             .chain(pool_signings)
-            .chain(tails.iter().flat_map(|t| t.swept.iter().copied()))
+            .chain(tails.iter().flat_map(|t| t.moves.moved.iter().copied()))
             .collect();
         PerformanceProfiler::stage("drain_interest_sweep", 2, || {
             ApproachPass::cleanup_player_transfer_interest_batch(data, &swept)
         });
 
         let loanees = OnceCell::new();
+        let mut markets = Vec::new();
         for tail in tails {
+            // A pathway or failed delivery can change either club's plans.
+            // Finish earlier approaches before changing the market again.
+            if tail.moves.needs_settlement() {
+                Self::open_foreign_markets(data, date, &mut markets);
+            }
             TransferExecutor::stage_pathways(data, &loanees, &tail.transfers, &tail.moves, date);
             for index in &tail.moves.failed {
                 let transfer = &tail.transfers[*index];
@@ -385,14 +395,25 @@ impl TransferTick {
                 // never executed — roll the market state back so the player
                 // stays visible and the buyer keeps looking.
                 TransferExecutor::compensate_failure(data, transfer);
+                if let Some(seller) = data.country_mut(transfer.selling_country_id) {
+                    ListingPass::withdraw_what_he_stopped_asking_for(seller, date);
+                }
             }
 
             // Foreign negotiation initiation (domestic priority).
             if tail.window_open {
-                PerformanceProfiler::stage("drain_foreign_negotiations", 3, || {
-                    ApproachPass::initiate_foreign_negotiations(data, tail.country_id, date)
-                });
+                markets.push(tail.country_id);
             }
+        }
+        Self::open_foreign_markets(data, date, &mut markets);
+    }
+
+    fn open_foreign_markets(data: &mut SimulatorData, date: NaiveDate, markets: &mut Vec<u32>) {
+        if !markets.is_empty() {
+            PerformanceProfiler::phase("drain_foreign_negotiations", 2, || {
+                ApproachPass::open_foreign_markets(data, markets, date)
+            });
+            markets.clear();
         }
     }
 

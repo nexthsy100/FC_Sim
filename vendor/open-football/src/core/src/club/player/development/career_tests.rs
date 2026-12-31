@@ -8,15 +8,24 @@
 //! of each age stand relative to their potential, and the age curve the
 //! world generator builds veterans on.
 
+mod balance;
+mod milestones;
+use milestones::Milestones;
+
+use super::allocation::Amounts;
+use super::blueprint::SkillBlueprint;
 use super::ceilings::PositionalSkillCeilings;
-use super::football::{MatchFootball, SquadRole};
+use super::football::{FootballFit, MatchFootball, SquadRole};
 use super::ledger::GrowthSource;
 use super::skills_array::SkillKey;
 use super::skills_array::{SK_GK_AERIAL_REACH, SK_GK_THROWING, SK_MATCH_READINESS, SKILL_COUNT};
 use super::timing::MaturationTiming;
 use flate2::read::GzDecoder;
+use std::array;
+use std::env::var_os;
 use std::f32::consts::TAU;
 use std::fs::File;
+use std::io::{BufRead, BufReader};
 use std::mem::size_of;
 use std::ops::RangeInclusive;
 
@@ -26,11 +35,12 @@ use crate::club::player::player::Player;
 use crate::club::team::{FixtureRun, TeamFixtureWindow};
 use crate::shared::fullname::FullName;
 use crate::utils::DateUtils;
+use crate::utils::random::engine::RandomEngine;
 use crate::{
     CoachingPhilosophy, IndividualTrainingPlan, PeriodizationPhase, PersonAttributes,
-    PlayerAttributes, PlayerPosition, PlayerPositionType, PlayerPositions, PlayerSkills,
-    PlayerStatistics, PlayerTraining, PositionWeights, RotationPreference, SkillType, Staff,
-    StaffStub, TacticalFocus, TrainingFocus, TrainingIntensity, TrainingIntensityPreference,
+    PlayerAttributes, PlayerGenerator, PlayerPosition, PlayerPositionType, PlayerPositions,
+    PlayerSkills, PlayerStatistics, PlayerTraining, PositionWeights, RotationPreference, SkillType,
+    Staff, StaffStub, TacticalFocus, TrainingFocus, TrainingIntensity, TrainingIntensityPreference,
     TrainingSession, TrainingType, WeeklyTrainingPlan,
 };
 use chrono::{Datelike, Duration, NaiveDate, Weekday};
@@ -607,6 +617,11 @@ impl Club {
         standard: 0.74,
         youth_standard: 0.48,
     };
+    const IDEAL: Club = Club {
+        coaching: 20,
+        facilities: 1.,
+        ..Club::ELITE
+    };
     const AVERAGE: Club = Club {
         league_reputation: 5500,
         coaching: 11,
@@ -758,6 +773,84 @@ impl Calendar {
 struct Prospect;
 
 impl Prospect {
+    /// Compare unchanged starting skills across club and playing-time paths.
+    fn high_potential() -> Vec<Player> {
+        if let Some(path) = var_os("SKILL_PROFILES") {
+            return Self::from_census(File::open(path).unwrap(), Some(200));
+        }
+        let mut players = Vec::new();
+        for (_, pos) in GrowthTable::POSITIONS {
+            for ca in [90, 110, 130, 150] {
+                for sample in 0..32 {
+                    let id = 100_000 + 1000 * pos as u32 + sample;
+                    players.push(Self::academy(id, pos, 200, ca, 12.));
+                }
+            }
+        }
+        players
+    }
+
+    /// Replay recorded profiles with their own PA or one fixed for comparison.
+    /// Use the same age, calendar and circumstances as the academy comparison.
+    fn from_census(file: File, potential: Option<u8>) -> Vec<Player> {
+        let mut lines = BufReader::new(file).lines();
+        let header = lines.next().unwrap().unwrap();
+        let fields: Vec<_> = header.split_ascii_whitespace().collect();
+        let column = |key| fields.iter().position(|&x| x == key).unwrap();
+        let skills = column("Corners");
+        for (i, key) in SkillKey::ALL.iter().enumerate() {
+            assert_eq!(fields[skills + i], format!("{key:?}"));
+        }
+        let mut players = Vec::new();
+        let mut opening = None;
+        for line in lines {
+            let line = line.unwrap();
+            let row: Vec<_> = line.split_ascii_whitespace().collect();
+            let date = row[column("date")];
+            if opening.get_or_insert_with(|| date.to_owned()) != date {
+                break;
+            }
+            if row[column("age")] != "18"
+                || row[column("generated")] != "false"
+                || matches!(row[column("place")], "Academy" | "Free")
+            {
+                continue;
+            }
+            let ca: u8 = row[column("scored")].parse().unwrap();
+            if !(90..=150).contains(&ca) {
+                continue;
+            }
+            let position = PlayerPositionType::ALL
+                .into_iter()
+                .find(|pos| pos.to_string() == row[column("position")])
+                .unwrap();
+            let id = row[column("id")].parse().unwrap();
+            let pa = potential.unwrap_or_else(|| row[column("pa")].parse().unwrap());
+            let mut player = Self::build(id, position, Cohort::start(), 18, pa, ca, 12.);
+            let values = array::from_fn(|i| row[skills + i].parse().unwrap());
+            player.skills.write_from_array(&values);
+            assert_eq!(player.skills.calculate_ability_for_position(position), ca);
+            player.generated = false;
+            player.player_attributes.current_ability = ca;
+            player.seed_development(Cohort::start());
+            players.push(player);
+        }
+        assert!(!players.is_empty());
+        players
+    }
+
+    /// Same academy roll for each copy, including the keeper archetype.
+    /// The caller holds the seed. Fit only the opening profile to CA.
+    fn academy(id: u32, position: PlayerPositionType, pa: u8, ca: u8, drive: f32) -> Player {
+        let mut player = Self::build(id, position, Cohort::start(), 18, pa, ca, drive);
+        player.skills = RandomEngine::with_country_stream(id.into(), || {
+            PlayerGenerator::prospect_skills(position, 18, pa, ca)
+        });
+        assert_eq!(player.skills.calculate_ability_for_position(position), ca);
+        player.player_attributes.current_ability = ca;
+        player
+    }
+
     fn skills(
         position: PlayerPositionType,
         age: u32,
@@ -872,6 +965,7 @@ const FAMILIES: [&str; MaturationGroup::COUNT] = ["tec", "men", "phy", "exp", "g
 /// that ended built it.
 #[derive(Clone, Copy, Debug)]
 struct SeasonMark {
+    remaining: Option<Amounts>,
     age: u8,
     ca: u8,
     skill_ca: u8,
@@ -905,15 +999,19 @@ struct Career {
     coach: Staff,
     date: NaiveDate,
     fixtures: u32,
+    fitting_opposition: bool,
+    rating: f32,
     marks: Vec<SeasonMark>,
     sessions: BTreeMap<String, u32>,
+    repetitions: [f32; SKILL_COUNT],
+    official_minutes: u32,
+    development_minutes: u32,
     /// `(age, CA, skill-derived CA)` at every weekly tick.
     weekly: Vec<(f32, u8, f32)>,
+    milestones: Option<Box<Milestones>>,
 }
 
 impl Career {
-    const RATING: f32 = 6.9;
-
     fn new(player: Player, club: Club, role: Role, start: NaiveDate) -> Self {
         Self::with_spells(
             player,
@@ -942,9 +1040,15 @@ impl Career {
             coach: first.club.coach(),
             date: start,
             fixtures: 0,
+            fitting_opposition: false,
+            rating: 6.9,
             marks: Vec::new(),
             sessions: BTreeMap::new(),
+            repetitions: [0.; SKILL_COUNT],
+            official_minutes: 0,
+            development_minutes: 0,
             weekly: Vec::new(),
+            milestones: None,
         }
     }
 
@@ -1021,6 +1125,9 @@ impl Career {
         self.player.process_match_readiness_decay(today);
         if today.weekday() == Weekday::Mon {
             self.player.process_development(today);
+            if let Some(readings) = &mut self.milestones {
+                readings.week(&self.player, today, self.development_minutes);
+            }
             self.weekly.push((
                 DateUtils::age_in_years(self.player.birth_date, today),
                 self.player.player_attributes.current_ability,
@@ -1043,9 +1150,16 @@ impl Career {
             _ => None,
         };
         if let Some((minutes, friendly)) = appearance {
+            self.development_minutes += minutes as u32;
+            if !friendly {
+                self.official_minutes += minutes as u32;
+            }
             self.player
                 .on_match_exertion_minutes_only(minutes, today, friendly);
             let standard = match (friendly, self.role) {
+                _ if self.fitting_opposition => {
+                    FootballFit::own_standard(self.player.player_attributes.current_ability)
+                }
                 (true, Role::YouthRegular) if Calendar::is_official(today) => {
                     self.club.youth_standard
                 }
@@ -1100,8 +1214,12 @@ impl Career {
                 .sessions
                 .entry(format!("{:?}", session.session_type))
                 .or_default() += 1;
-            PlayerTraining::train(&self.player, &self.coach, session, at, self.club.facilities)
-                .apply_to_player(&mut self.player, today);
+            let result =
+                PlayerTraining::train(&self.player, &self.coach, session, at, self.club.facilities);
+            for key in SkillKey::ALL {
+                self.repetitions[key.idx()] += result.effects.work.reps(key);
+            }
+            result.apply_to_player(&mut self.player, today);
             self.heal();
         }
     }
@@ -1154,10 +1272,10 @@ impl Career {
             stats.played_subs += 1;
         }
         let weight = (minutes / 90.0).clamp(0.2, 1.0);
-        stats.rating_points += Self::RATING * weight;
+        stats.rating_points += self.rating * weight;
         stats.rating_weight += weight;
         stats.average_rating = stats.rating_points / stats.rating_weight;
-        stats.rating_sum += Self::RATING;
+        stats.rating_sum += self.rating;
         stats.rating_matches += 1;
     }
 
@@ -1172,6 +1290,7 @@ impl Career {
         let weights = self.player.development.weights(&self.player);
         let ceilings = PositionalSkillCeilings::for_player(&self.player, age);
         let mut mark = SeasonMark {
+            remaining: self.player.development.remaining(),
             age: DateUtils::age(self.player.birth_date, self.date),
             ca: self.player.player_attributes.current_ability,
             skill_ca: self
@@ -2141,6 +2260,16 @@ impl GrowthTable {
                 Self::row(&ages, |a| format!("{:>6.3}", c.mark_at(a).ratio()))
             );
         }
+        println!("\nordinary pos pa best first_at_pa {}", WeeklyPeak::HEADER);
+        for (name, c) in &careers {
+            let peak = WeeklyPeak::measure(&c.weekly, 150);
+            println!(
+                "ordinary {name} 150 {} {} {}",
+                peak.best,
+                peak.at_pa.unwrap_or_default(),
+                peak.columns(150)
+            );
+        }
         println!("\n--- envelope (CA/PA of a profile sitting on every ceiling) ---");
         for (name, c) in &careers {
             println!(
@@ -2176,7 +2305,9 @@ impl GrowthTable {
             }
         }
         println!("\n--- growth by source: attribute points per season, summed over the family ---");
-        println!("      (ses = sessions, mat = matches, grw = a growing body, age = ageing)");
+        println!(
+            "      (ses = sessions, mat = matches, grw = a growing body, age = ageing, lay = layoff, men = mentoring)"
+        );
         for (name, c) in &careers {
             for (lo, hi) in [(18u8, 20u8), (21, 24), (25, 28), (29, 32), (33, 36)] {
                 let mut line = format!("{name:>5} {lo}-{hi}:");
@@ -2194,17 +2325,20 @@ impl GrowthTable {
                             .sum::<f32>()
                             / n
                     };
-                    let (ses, mat, grw, age) = (
+                    let (ses, mat, grw, age, lay, men) = (
                         per(GrowthSource::Sessions),
                         per(GrowthSource::Matches),
                         per(GrowthSource::Maturation),
                         per(GrowthSource::Ageing),
+                        per(GrowthSource::Layoff),
+                        per(GrowthSource::Mentoring),
                     );
-                    if ses == 0.0 && mat == 0.0 && grw == 0.0 && age == 0.0 {
+                    if [ses, mat, grw, age, lay, men].iter().all(|v| *v == 0.) {
                         continue;
                     }
-                    line +=
-                        &format!("  {family} ses+{ses:.2} mat+{mat:.2} grw+{grw:.2} age{age:.2}");
+                    line += &format!(
+                        "  {family} ses+{ses:.2} mat+{mat:.2} grw+{grw:.2} age{age:.2} lay{lay:.2} men{men:+.2}"
+                    );
                 }
                 println!("{line}");
             }
@@ -2221,7 +2355,7 @@ impl GrowthTable {
                 .collect();
             println!("{name:>5} {line}");
         }
-        println!("\n--- per-attribute trajectory (17 -> 21 -> 25 -> 29 -> 33 -> 36) ---");
+        println!("\n--- per-attribute trajectory (18 -> 21 -> 25 -> 29 -> 33 -> 36) ---");
         for (name, c) in &careers {
             if !matches!(*name, "GK" | "DC" | "DL" | "MC" | "AMR" | "ST") {
                 continue;
@@ -2519,6 +2653,520 @@ fn growth_table() {
     GrowthTable::late_starts();
 }
 
+/// The same development staff and facilities at two different levels of
+/// opposition. Reputation alone must confer no advantage.
+#[test]
+fn a_smaller_club_can_develop_its_regulars() {
+    let _seed = RandomEngine::hold_seed_for_test(17);
+    for (_, pos) in GrowthTable::CORE {
+        let id = 100_000 + 1000 * pos as u32;
+        let p = Prospect::academy(id, pos, 200, 110, 12.);
+        let at = |club, role| {
+            Career::new(p.clone(), club, role, Cohort::start())
+                .run_to_age(25)
+                .mark_at(25)
+        };
+        let supported = Club {
+            coaching: Club::ELITE.coaching,
+            facilities: Club::ELITE.facilities,
+            ..Club::MINNOW
+        };
+        let basic = at(Club::MINNOW, Role::Starter);
+        let starter = at(supported, Role::Starter);
+        let bench = at(Club::ELITE, Role::Unused);
+        let renamed = at(
+            Club {
+                league_reputation: Club::ELITE.league_reputation,
+                ..supported
+            },
+            Role::Starter,
+        );
+        assert_eq!(starter.skills, renamed.skills);
+        assert!(
+            basic.skill_ca >= 150,
+            "{pos:?} small club {}",
+            basic.skill_ca
+        );
+        assert!(
+            starter.skill_ca > basic.skill_ca && starter.skill_ca > bench.skill_ca,
+            "{pos:?} basic {}, supported {}, bench {}",
+            basic.skill_ca,
+            starter.skill_ca,
+            bench.skill_ca
+        );
+    }
+}
+
+/// Reach the potential through normal settlement, including the weeks
+/// between summer snapshots. Neither age nor a club name grants ability.
+#[test]
+fn sustained_fit_starts_can_reach_potential_from_real_skills() {
+    let _seed = RandomEngine::hold_seed_for_test(17);
+    for (_, pos) in GrowthTable::CORE {
+        let id = 100_000 + 1000 * pos as u32;
+        let p = Prospect::academy(id, pos, 200, 110, 20.);
+        let mut trial = Career::new(p, Club::IDEAL, Role::Starter, Cohort::start());
+        trial.fitting_opposition = true;
+        trial.rating = 8.;
+        let career = trial.run_to_age(36);
+        let start = career.mark_at(18);
+        let developed = career.mark_at(25);
+        let family = if pos.is_goalkeeper() {
+            MaturationGroup::Goalkeeping
+        } else {
+            MaturationGroup::Technical
+        };
+        let mut relevant = (0..SKILL_COUNT)
+            .filter(|&i| PositionalSkillCeilings::maturation_group(i) == family)
+            .map(|i| (start.skills[i], developed.skills[i]))
+            .filter(|(before, _)| *before > 0.);
+        assert!(
+            relevant.clone().any(|(a, b)| a < 16. && b >= 16.),
+            "{pos:?}"
+        );
+        assert!(relevant.any(|(a, b)| b - a > 3.), "{pos:?}");
+        assert!(career.mark_at(22).skill_ca < 200);
+        assert!(
+            career
+                .weekly
+                .iter()
+                .any(|&(_, ca, score)| ca == 200 && score.round() == 200.),
+            "{pos:?} never reached PA 200"
+        );
+        assert!(career.mark_at(36).skill_ca < 200);
+    }
+}
+
+/// A plateau can be interrupted. Count actual weeks at the maximum,
+/// and give each career just one median age in the cohort summary.
+struct WeeklyPeak {
+    best: u8,
+    first: f32,
+    last: f32,
+    median: f32,
+    weeks: usize,
+    near: usize,
+    open: bool,
+    at_pa: Option<f32>,
+}
+
+impl WeeklyPeak {
+    const HEADER: &str = "share first_best last_best median_best weeks_best near_best open";
+
+    fn measure(weeks: &[(f32, u8, f32)], pa: u8) -> Self {
+        let rounded = |score: f32| score.round().clamp(1., 200.) as u8;
+        let best = weeks.iter().map(|w| rounded(w.2)).max().unwrap();
+        let mut ages = Vec::new();
+        let mut near = 0;
+        for &(age, _, score) in weeks {
+            let ca = rounded(score);
+            if ca == best {
+                ages.push(age);
+            }
+            if u16::from(ca) * 100 >= u16::from(best) * 98 {
+                near += 1;
+            }
+        }
+        let n = ages.len();
+        Self {
+            best,
+            first: ages[0],
+            last: ages[n - 1],
+            median: (ages[(n - 1) / 2] + ages[n / 2]) * 0.5,
+            weeks: n,
+            near,
+            open: rounded(weeks.last().unwrap().2) == best,
+            at_pa: (best == pa).then_some(ages[0]),
+        }
+    }
+
+    fn columns(&self, pa: u8) -> String {
+        format!(
+            "{} {} {} {} {} {} {}",
+            f32::from(self.best) / f32::from(pa),
+            self.first,
+            self.last,
+            self.median,
+            self.weeks,
+            self.near,
+            self.open
+        )
+    }
+}
+
+#[test]
+fn peak_counts_only_tied_weeks_and_keeps_misses() {
+    let measure = |scores: &[f32]| {
+        let readings: Vec<_> = scores
+            .iter()
+            .enumerate()
+            .map(|(i, &score)| ((i + 1) as f32, 150, score))
+            .collect();
+        WeeklyPeak::measure(&readings, 150)
+    };
+    let peak = measure(&[148., 149.7, 149., 150., 147.]);
+    assert_eq!((peak.first, peak.last, peak.median), (2., 4., 3.));
+    assert_eq!(
+        (peak.weeks, peak.near, peak.open, peak.at_pa),
+        (2, 5, false, Some(2.))
+    );
+    let miss = measure(&[148., 149., 145.]);
+    assert_eq!((miss.best, miss.at_pa, miss.near), (149, None, 2));
+    let held = measure(&[150.; 100]);
+    assert!(held.open);
+    assert_eq!((held.median, held.weeks), (50.5, 100));
+}
+
+impl Career {
+    /// July snapshots of every attribute and the untapered target. A player's
+    /// best individual skill need not coincide with his best week of ability.
+    fn ratings(&self, source: &str, path: &str) {
+        let p = &self.player;
+        let pos = p.position().get_short_name();
+        let pa = p.player_attributes.potential_ability;
+        let target = p.development.targets(p);
+        let id = p.id;
+        let values = target.map(|x| x.to_string()).join(" ");
+        println!("ratings {id} {source} {pos} {pa} {path} target {values}");
+        for mark in &self.marks {
+            assert!(mark.highest <= 20.);
+            if let Some(remaining) = mark.remaining {
+                let amounts = remaining.map(|x| x.to_string()).join(" ");
+                println!(
+                    "reserves {id} {source} {pos} {pa} {path} {} {amounts}",
+                    mark.age
+                );
+            }
+            let values = mark.skills.map(|x| x.to_string()).join(" ");
+            println!(
+                "ratings {id} {source} {pos} {pa} {path} {} {values}",
+                mark.age
+            );
+        }
+    }
+
+    fn recorded_ratings(file: File) {
+        let paths = [
+            ("ideal", Club::IDEAL, Role::Starter),
+            ("average", Club::AVERAGE, Role::Starter),
+            ("bench", Club::AVERAGE, Role::Unused),
+        ];
+        for player in Prospect::from_census(file, None) {
+            for (name, club, role) in paths {
+                let mut trial = Self::new(player.clone(), club, role, Cohort::start());
+                if name == "ideal" {
+                    trial.fitting_opposition = true;
+                    trial.rating = 8.;
+                }
+                let career = trial.run_to_age(36);
+                assert_eq!(career.mark_at(18).skills, player.skills_to_array());
+                career.ratings("recorded", name);
+            }
+        }
+    }
+}
+
+/// Keep the same person, opening skills, role and opportunities while
+/// changing potential. Also test a uniformly weak profile from a raw
+/// score below the 1..200 scale. Read every year, including his first.
+#[test]
+#[ignore = "annual development under ideal support at different ability gaps"]
+fn career_pace_table() {
+    let _seed = RandomEngine::hold_seed_for_test(17);
+    println!("\npace id pos pa ca18 ca19 ca20 ca21 ca22 ca23 ca24 ca25 ca26 ca27 ca28 ca29 ca30");
+    for (name, pos) in GrowthTable::POSITIONS {
+        for sample in 0..8 {
+            let id = 100_000 + 1000 * pos as u32 + sample;
+            for ca in [1, 55, 90, 110, 130, 150] {
+                let mut player = Prospect::academy(id, pos, 200, ca.max(55), 20.);
+                if ca == 1 {
+                    LowStart::set_five(&mut player, None);
+                }
+                let potentials: &[u8] = if ca == 110 {
+                    &[125, 150, 175, 200]
+                } else {
+                    &[200]
+                };
+                for &pa in potentials {
+                    player.player_attributes.potential_ability = pa;
+                    let mut trial =
+                        Career::new(player.clone(), Club::IDEAL, Role::Starter, Cohort::start());
+                    trial.fitting_opposition = true;
+                    trial.rating = 8.;
+                    let career = trial.run_to_age(30);
+                    assert_eq!(career.mark_at(18).skill_ca, ca);
+                    let mut line = format!("pace {id} {name} {pa}");
+                    for mark in career.marks {
+                        assert!(mark.skill_ca <= pa);
+                        line += &format!(" {}", mark.skill_ca);
+                    }
+                    println!("{line}");
+                }
+            }
+        }
+    }
+}
+
+/// Compare an isolated weakness with an entire profile starting on five.
+/// Changing an attribute also changes CA, so score the new opening before
+/// the first match and draw the blueprint only after changing the profile.
+struct LowStart;
+
+impl LowStart {
+    fn run() {
+        println!(
+            "\nfive id pos case key initial_ca best_ca target age22 age25 age28 age31 age36 highest"
+        );
+        for ((pos, slot), key) in GrowthTable::POSITIONS.into_iter().zip([
+            SkillKey::GkReflexes,
+            SkillKey::Marking,
+            SkillKey::Tackling,
+            SkillKey::Passing,
+            SkillKey::Passing,
+            SkillKey::Crossing,
+            SkillKey::Technique,
+            SkillKey::Dribbling,
+            SkillKey::Finishing,
+        ]) {
+            for sample in 0..8 {
+                let id = 100_000 + 1000 * slot as u32 + sample;
+                let player = Prospect::academy(id, slot, 200, 110, 20.);
+                for (case, selected) in [
+                    ("all", key),
+                    ("single", key),
+                    ("single", SkillKey::Decisions),
+                    ("focused", SkillKey::Decisions),
+                    ("single", SkillKey::Pace),
+                ] {
+                    Self::follow(player.clone(), pos, case, selected);
+                }
+            }
+        }
+    }
+
+    fn set_five(player: &mut Player, selected: Option<SkillKey>) {
+        let mut opening = player.skills_to_array();
+        for (i, v) in opening.iter_mut().enumerate() {
+            if *v > 0. && i != SK_MATCH_READINESS && selected.is_none_or(|key| key.idx() == i) {
+                *v = 5.;
+            }
+        }
+        player.skills.write_from_array(&opening);
+        player.player_attributes.current_ability = player
+            .skills
+            .calculate_ability_for_position(player.position());
+    }
+
+    fn follow(mut player: Player, name: &str, case: &str, selected: SkillKey) {
+        let start = Cohort::start();
+        let id = player.id;
+        Self::set_five(&mut player, (case != "all").then_some(selected));
+        let opening = player.skills_to_array();
+        let ca = player.player_attributes.current_ability;
+        assert!(!player.development.blueprint.is_drawn());
+        player.draw_blueprint(start);
+        if case == "focused" {
+            player.individual_training = Some(IndividualTrainingPlan {
+                player_id: id,
+                focus_areas: vec![TrainingFocus::MentalDevelopment],
+                intensity_modifier: 1.,
+                special_instructions: Vec::new(),
+                started: Some(start),
+            });
+        }
+        let targets = player.development.targets(&player);
+        let mut trial = Career::new(player, Club::IDEAL, Role::Starter, start);
+        trial.fitting_opposition = true;
+        trial.rating = 8.;
+        let career = trial.run_to_age(36);
+        assert_eq!(career.mark_at(18).skills, opening);
+        let best = WeeklyPeak::measure(&career.weekly, 200).best;
+        for key in SkillKey::ALL {
+            let i = key.idx();
+            if opening[i] != 5. || i == SK_MATCH_READINESS || (case != "all" && key != selected) {
+                continue;
+            }
+            let at = |age| career.mark_at(age).skills[i];
+            let highest = career.marks.iter().map(|m| m.skills[i]).fold(0., f32::max);
+            assert!(highest <= 20.);
+            println!(
+                "five {id} {name} {case} {key:?} {ca} {best} {} {} {} {} {} {} {highest}",
+                targets[i],
+                at(22),
+                at(25),
+                at(28),
+                at(31),
+                at(36)
+            );
+        }
+    }
+}
+
+/// Follow identical highly committed players through age 36. Read their
+/// weekly CA from the attributes. A theoretical envelope or a PA-clamped
+/// field alone cannot show whether the player reached his potential.
+#[test]
+#[ignore = "18 seasons of starts across clubs, positions and potentials"]
+fn high_potential_peak_table() {
+    let seed = var_os("SKILL_PEAK_SEED").map_or(17, |s| s.to_str().unwrap().parse().unwrap());
+    let varied = var_os("SKILL_VARY_TIMING").is_some();
+    let ratings = var_os("SKILL_RATINGS").is_some();
+    if ratings {
+        println!(
+            "\nratings id source position pa club age {}",
+            GrowthTable::NAMES.join(" ")
+        );
+    }
+    let _seed = RandomEngine::hold_seed_for_test(seed);
+    if var_os("SKILL_LOW_START").is_some() {
+        LowStart::run();
+    }
+    println!("\nweekly seed={seed} varied_timing={varied} rating=8 injury=healed cadence=Monday");
+    let supported = Club {
+        coaching: Club::ELITE.coaching,
+        facilities: Club::ELITE.facilities,
+        ..Club::MINNOW
+    };
+    let scenarios = [
+        ("small", Club::MINNOW, Role::Starter),
+        ("supported", supported, Role::Starter),
+        ("strong", Club::ELITE, Role::Starter),
+        ("bench", Club::ELITE, Role::Unused),
+        ("ideal", Club::IDEAL, Role::Starter),
+    ];
+    println!(
+        "\npeak id pos pa club ca18 ca22 ca25 ca28 ca31 ca36 best first_at_pa age90 envelope {}",
+        WeeklyPeak::HEADER
+    );
+    for (name, pos) in GrowthTable::POSITIONS {
+        for pa in [100, 150, 200] {
+            for sample in 0..8 {
+                let id = 100_000 + 1000 * pos as u32 + sample;
+                let start = (pa as f32 * 0.55).round() as u8;
+                let mut player = Prospect::academy(id, pos, pa, start, 20.);
+                if varied {
+                    player.development.timing = RandomEngine::with_country_stream(
+                        u64::from(id) * 1000 + u64::from(pa),
+                        MaturationTiming::draw,
+                    );
+                }
+                for (environment, club, role) in scenarios {
+                    let mut trial = Career::new(player.clone(), club, role, Cohort::start());
+                    trial.milestones = Milestones::observe(&trial.player, trial.date);
+                    trial.fitting_opposition = environment == "ideal";
+                    trial.rating = 8.;
+                    let career = trial.run_to_age(36);
+                    if let Some(milestones) = &career.milestones {
+                        milestones.write(environment, &career);
+                    }
+                    if ratings {
+                        career.ratings("academy", environment);
+                    }
+                    for &(_, ca, score) in &career.weekly {
+                        assert_eq!(ca, score.round().clamp(1., 200.) as u8);
+                        assert!(ca <= pa);
+                    }
+                    let reaches = |goal| {
+                        career
+                            .weekly
+                            .iter()
+                            .find(|(_, ca, _)| *ca >= goal)
+                            .map_or(0., |(age, _, _)| *age)
+                    };
+                    let at = |age| career.mark_at(age).skill_ca;
+                    let peak = WeeklyPeak::measure(&career.weekly, pa);
+                    let best = peak.best;
+                    assert_eq!(peak.at_pa.unwrap_or_default(), reaches(pa));
+                    let envelope = career.marks.iter().map(|m| m.envelope).fold(0., f32::max);
+                    println!(
+                        "peak {id} {name} {pa} {environment} {start} {} {} {} {} {} {best} {:.2} {:.2} {envelope:.3} {}",
+                        at(22),
+                        at(25),
+                        at(28),
+                        at(31),
+                        at(36),
+                        reaches(pa),
+                        reaches((pa as f32 * 0.9).ceil() as u8),
+                        peak.columns(pa)
+                    );
+                }
+            }
+        }
+    }
+    if ratings && let Some(file) = var_os("SKILL_PROFILES") {
+        Career::recorded_ratings(File::open(file).unwrap());
+    }
+}
+
+#[test]
+fn a_keeper_can_earn_elite_reflexes_before_the_rest_of_his_craft_matures() {
+    let _seed = RandomEngine::hold_seed_for_test(17);
+    let keeper = Prospect::academy(100_001, PlayerPositionType::Goalkeeper, 200, 110, 12.);
+    let reflexes = SkillKey::GkReflexes.idx();
+    let run = |role| Career::new(keeper.clone(), Club::ELITE, role, Cohort::start()).run_to_age(22);
+    let starter = run(Role::Starter);
+    let unused = run(Role::Unused);
+    let young = starter.mark_at(18);
+    let developed = starter.mark_at(22);
+    assert!(young.skills[reflexes] < 16.);
+    assert!(developed.skills[reflexes] >= 18.);
+    assert!(developed.skills[reflexes] > unused.mark_at(22).skills[reflexes]);
+    assert!(developed.skill_ca < developed.pa);
+}
+
+/// Seven daily seasons for identical copies of 18-year-olds. Keep the raw
+/// attributes so a newly displayed 16 can be distinguished from an existing
+/// strength, and from a move from 15.0 to 15.9.
+#[test]
+#[ignore = "PA 200 comparison across four starting abilities and nine positions"]
+fn high_potential_skill_table() {
+    let _seed = RandomEngine::hold_seed_for_test(17);
+    // Keep league strength constant in the coaching and facility comparison.
+    let basic = Club {
+        coaching: Club::MINNOW.coaching,
+        facilities: Club::MINNOW.facilities,
+        ..Club::AVERAGE
+    };
+    let enhanced = Club {
+        coaching: Club::ELITE.coaching,
+        facilities: Club::ELITE.facilities,
+        ..Club::AVERAGE
+    };
+    let scenarios = [
+        ("average", Club::AVERAGE, Role::Starter),
+        ("average", Club::AVERAGE, Role::Unused),
+        ("basic", basic, Role::Starter),
+        ("enhanced", enhanced, Role::Unused),
+        ("enhanced", enhanced, Role::Rotation),
+        ("enhanced", enhanced, Role::Starter),
+        ("elite", Club::ELITE, Role::Starter),
+    ];
+    println!(
+        "\nprofile id position initial_ca club role age ca {}",
+        GrowthTable::NAMES.join(" ")
+    );
+    for player in Prospect::high_potential() {
+        let id = player.id;
+        let name = player.position().get_short_name();
+        let ca = player.player_attributes.current_ability;
+        let opening = player.skills_to_array();
+        for (environment, club, role) in scenarios {
+            let career = Career::new(player.clone(), club, role, Cohort::start()).run_to_age(25);
+            assert_eq!(career.mark_at(18).skills, opening);
+            for age in 18..=25 {
+                let mark = career.mark_at(age);
+                assert_eq!(mark.pa, 200);
+                assert!(mark.highest <= 20. && mark.skill_ca <= mark.pa);
+                let values = mark.skills.map(|x| x.to_string()).join(" ");
+                println!(
+                    "profile {id} {name} {ca} {environment} {role:?} {age} {} {values}",
+                    mark.skill_ca
+                );
+            }
+        }
+    }
+}
+
 // ── The development spec's scenarios ───────────────────────────────────
 //
 // Each is ignored until the stage of `player-development-system` that makes
@@ -2658,8 +3306,16 @@ fn an_early_and_a_late_developer() {
                 .map(|a| Scenario::at(&late, a))
                 .collect::<Vec<_>>()
         );
-        let at19 = Scenario::at(&early, 19) - Scenario::at(&late, 19);
-        let at27 = Scenario::at(&early, 27) - Scenario::at(&late, 27);
+        // Divide the gap once. Subtracting separately rounded shares
+        // puts an exact six-point lead out of 150 just below four percent.
+        let gap = |age| {
+            let a = early.mark_at(age);
+            let b = late.mark_at(age);
+            assert_eq!(a.pa, b.pa);
+            (f32::from(a.ca) - f32::from(b.ca)) / f32::from(a.pa)
+        };
+        let at19 = gap(19);
+        let at27 = gap(27);
         assert!(
             at19 >= 0.04,
             "{position:?} at 19: the early developer leads the late one by {at19:.3}"
@@ -3092,7 +3748,7 @@ fn a_regular_from_29_to_35() {
             for key in keys {
                 assert!(
                     (lo..=hi).contains(&lost(*key)),
-                    "{position:?} lost {:.1} {key:?} from 29 to 35",
+                    "{position:?} lost {:.5} {key:?} from 29 to 35",
                     lost(*key)
                 );
             }

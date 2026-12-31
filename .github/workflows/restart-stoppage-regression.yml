@@ -1,0 +1,164 @@
+name: FC_Sim Restart and Stoppage Regression Logs
+
+on:
+  push:
+    branches: [balance/match-balance]
+    paths:
+      - ".github/workflows/restart-stoppage-regression.yml"
+      - "vendor/open-football/src/core/src/match/engine/tests/run_out_tests.rs"
+      - "vendor/open-football/src/core/src/match/engine/ball/ball/restarts/restart.rs"
+      - "vendor/open-football/src/core/src/match/engine/ball/ball/restarts/awaited.rs"
+      - "vendor/open-football/src/core/src/match/engine/ball/ball/tick.rs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restart-stoppage-regression-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  restart-regression:
+    name: Build once and run targeted regression groups
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout FC_Sim and pinned Open Football source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            vendor/open-football -> vendor/open-football/target
+
+      - name: Verify source and prepare log directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f vendor/open-football/Cargo.toml
+          mkdir -p Log/actions-restart-regression
+          git submodule status | tee Log/actions-restart-regression/submodule-status.txt
+          rustc --version | tee Log/actions-restart-regression/toolchain.txt
+          cargo --version | tee -a Log/actions-restart-regression/toolchain.txt
+
+      - name: Compile test harness once
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_DIR="Log/actions-restart-regression"
+          MANIFEST="vendor/open-football/Cargo.toml"
+          echo "[BUILD 1/1] Compiling core test harness once"
+          BUILD_START=$SECONDS
+          if cargo test --release --locked --manifest-path "$MANIFEST" -p core --lib --no-run --message-format=json > "$LOG_DIR/build-events.jsonl" 2> "$LOG_DIR/build-stderr.txt"; then
+            echo "[BUILD 1/1] PASS elapsed=$((SECONDS - BUILD_START))s"
+          else
+            code=$?
+            echo "STAGE=COMPILE_TEST_HARNESS"
+            echo "EXIT_CODE=$code"
+            tail -n 80 "$LOG_DIR/build-stderr.txt"
+            exit "$code"
+          fi
+
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          events = Path("Log/actions-restart-regression/build-events.jsonl")
+          candidates = []
+          for line in events.read_text(errors="replace").splitlines():
+              try:
+                  item = json.loads(line)
+              except json.JSONDecodeError:
+                  continue
+              if item.get("reason") == "compiler-artifact" and item.get("executable"):
+                  target = item.get("target", {})
+                  if target.get("test") and target.get("name") == "core":
+                      candidates.append(item["executable"])
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected exactly one core test executable, found {len(candidates)}: {candidates}")
+          Path("Log/actions-restart-regression/test-executable.txt").write_text(candidates[0] + "\n")
+          print(f"TEST_EXECUTABLE={candidates[0]}")
+          PY
+
+      - name: Run targeted groups from the compiled harness
+        shell: bash
+        run: |
+          set -uo pipefail
+          LOG_DIR="Log/actions-restart-regression"
+          RESULTS="$LOG_DIR/results.tsv"
+          TEST_BIN="$(cat "$LOG_DIR/test-executable.txt")"
+          test -x "$TEST_BIN" || { echo "STAGE=LOCATE_TEST_EXECUTABLE"; echo "EXIT_CODE=1"; exit 1; }
+          printf "test_group\texit_code\tresult\tduration_seconds\n" > "$RESULTS"
+
+          groups=(
+            run_out_tests
+          )
+
+          total=${#groups[@]}
+          failures=0
+          index=0
+          for group in "${groups[@]}"; do
+            index=$((index + 1))
+            log="$LOG_DIR/$group.txt"
+            start=$SECONDS
+            echo "[$index/$total] START $group"
+            {
+              echo "FC_Sim targeted regression: $group"
+              echo "Started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              echo "Executable: $TEST_BIN"
+              echo "Filter: $group"
+              echo "Output capture: Rust test harness default (failure output retained)"
+              echo
+            } > "$log"
+
+            if "$TEST_BIN" "$group" --test-threads=1 >> "$log" 2>&1; then
+              code=0
+            else
+              code=$?
+            fi
+            duration=$((SECONDS - start))
+
+            if grep -Eq 'test result: ok\. [0-9]+ passed; 0 failed;' "$log" && [ "$code" -eq 0 ]; then
+              result="PASS"
+            elif grep -Eq 'test result: FAILED\.' "$log"; then
+              result="TEST_FAILURE"
+              failures=$((failures + 1))
+            elif [ "$code" -ne 0 ]; then
+              result="COMMAND_FAILED"
+              failures=$((failures + 1))
+            else
+              result="NO_MATCH_OR_SUMMARY_MISSING"
+              failures=$((failures + 1))
+            fi
+            printf "%s\t%s\t%s\t%s\n" "$group" "$code" "$result" "$duration" >> "$RESULTS"
+            echo "[$index/$total] $result $group exit=$code duration=${duration}s"
+            if [ "$result" != "PASS" ]; then
+              echo "---- failure tail: $group ----"
+              tail -n 50 "$log"
+              echo "---- end failure tail ----"
+            fi
+          done
+
+          echo
+          echo "Completed $index/$total groups; failing groups=$failures"
+          cat "$RESULTS"
+          if [ "$failures" -ne 0 ]; then
+            echo "One or more test groups failed. All logs are retained as artifacts."
+            exit 1
+          fi
+
+      - name: Upload all regression logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: restart-stoppage-regression-${{ github.run_id }}
+          path: Log/actions-restart-regression/
+          if-no-files-found: warn
+          retention-days: 30

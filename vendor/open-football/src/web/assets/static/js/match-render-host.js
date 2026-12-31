@@ -1,12 +1,16 @@
 export class MatchRenderHost {
-    constructor(canvas, worker, signal) {
+    constructor(canvas, worker, signal, fpsCap = 120) {
         this.canvas = canvas;
         this.worker = worker;
         this.signal = signal;
         this.events = [];
         this.samples = new Map();
-        this.inFlight = false;
+        this.interval = fpsCap > 0 ? 1000 / fpsCap : 0;
+        this.next = 0;
         this.frame = null;
+        this.display = null;
+        this.bitmap = null;
+        this.ready = null;
         this.audio = new ReplayAudio();
     }
 
@@ -17,6 +21,17 @@ export class MatchRenderHost {
             width: Math.max(1, Math.round(this.canvas.clientWidth * scale)),
             height: Math.max(1, Math.round(this.canvas.clientHeight * scale)),
         };
+    }
+
+    renderCanvas(bitmaps) {
+        // Keep the visible canvas on the page when we can swap whole images.
+        // The worker sizes the detached canvas before creating its context.
+        if (bitmaps && typeof OffscreenCanvas === "function") {
+            const target = new OffscreenCanvas(1, 1);
+            this.display = this.canvas.getContext("bitmaprenderer", { alpha: false });
+            if (this.display) return target;
+        }
+        return this.canvas.transferControlToOffscreen();
     }
 
     watch() {
@@ -33,7 +48,6 @@ export class MatchRenderHost {
         listen(document, "webkitfullscreenchange", resize);
         signal.addEventListener("abort", () => {
             observer.disconnect();
-            cancelAnimationFrame(this.frame);
             this.audio.close();
         }, { once: true });
 
@@ -75,11 +89,19 @@ export class MatchRenderHost {
             }
             return;
         }
-        this.sample("cursor", { type: "cursor", x, y });
+        if (phase === "canceled") {
+            this.queue({ type: "focus", focused: false });
+            return;
+        }
+        const cursor = { type: "cursor", x, y };
+        // A right drag can cross the click threshold and return between frames.
+        if (phase === "moved" && (event.buttons & 2)) {
+            this.queue(cursor);
+        } else {
+            this.sample("cursor", cursor);
+        }
         if (phase !== "moved" && event.button >= 0) {
             this.queue({ type: "button", button: event.button, pressed: phase === "started" });
-        } else if (phase === "canceled") {
-            this.queue({ type: "focus", focused: false });
         }
     }
 
@@ -109,33 +131,70 @@ export class MatchRenderHost {
 
     sample(key, value) {
         this.samples.set(key, value);
-        this.schedule();
     }
 
     queue(event) {
         this.events.push(...this.samples.values(), event);
         this.samples.clear();
-        this.schedule();
     }
 
-    schedule() {
-        if (this.inFlight || this.frame !== null || this.signal.aborted) {
-            return;
-        }
-        this.frame = requestAnimationFrame(() => {
+    // The worker replies once per request. Keep the last complete picture
+    // on screen until the next one is ready, even if a draw misses a refresh.
+    schedule(bitmap, report) {
+        this.bitmap = bitmap;
+        const tick = now => {
             this.frame = null;
-            const events = this.events.splice(0).concat([...this.samples.values()]);
-            this.samples.clear();
-            if (events.length) {
-                this.inFlight = true;
-                this.worker.postMessage({ type: "input", events });
+            try {
+                if (this.bitmap) this.present();
+                if (this.signal.aborted) return;
+                if (now < this.next) {
+                    this.frame = requestAnimationFrame(tick);
+                    return;
+                }
+                this.next = this.next === 0 || now - this.next >= this.interval
+                    ? now + this.interval : this.next + this.interval;
+                const events = this.events;
+                events.push(...this.samples.values());
+                this.samples.clear();
+                this.events = [];
+                this.worker.postMessage({ type: "frame", now, events });
+            } catch (error) {
+                report(error);
             }
-        });
+        };
+        this.frame = requestAnimationFrame(tick);
     }
 
-    acknowledge() {
-        this.inFlight = false;
-        this.schedule();
+    present() {
+        const { width, height } = this.bitmap;
+        if (this.canvas.width !== width) this.canvas.width = width;
+        if (this.canvas.height !== height) this.canvas.height = height;
+        this.display.transferFromImageBitmap(this.bitmap);
+        this.bitmap = null;
+        if (this.ready) {
+            document.dispatchEvent(this.ready);
+            this.ready = null;
+        }
+    }
+
+    stop() {
+        cancelAnimationFrame(this.frame);
+        this.bitmap?.close();
+        this.bitmap = null;
+        this.ready = null;
+    }
+
+    progress(detail) {
+        if (["recording", "squad", "ready"].includes(detail.phase)) {
+            this.focusIfFree();
+        }
+        const event = new CustomEvent("match-viewer-progress", { detail });
+        // The worker reports readiness inside the draw, before sending its image.
+        if (this.display && detail.phase === "ready") {
+            this.ready = event;
+        } else {
+            document.dispatchEvent(event);
+        }
     }
 
     focusIfFree() {
@@ -267,19 +326,32 @@ class ReplayAudio {
         const output = this.context.createStereoPanner();
         output.pan.value = Math.max(-1, Math.min(1, command.pan));
         output.connect(this.master);
-        const at = this.context.currentTime + Math.max(command.delay ?? 0, 0.006);
+        const source = this.context.createBufferSource();
+        this.noise ??= this.weave();
+        source.buffer = this.noise;
+        // Restore the mixer's f32 delay so both paths start on the same sample.
+        const at = this.context.currentTime + Math.max(Math.fround(command.delay ?? 0), 0.006);
+        let duration = 0;
         if (command.action === "net") {
-            this.edge(output, at, command.offset, 3000, 0.5, 0.45, 0.012, 0.34);
+            this.band(source, this.envelope(output, at, 0.45, 0.012, 0.34), 3000, 0.5);
+            duration = 0.40;
         } else {
             const knock = command.knock;
             const thump = this.context.createOscillator();
-            thump.frequency.setValueAtTime(knock.from, at);
-            thump.frequency.exponentialRampToValueAtTime(knock.to, at + knock.fall);
-            thump.connect(this.envelope(output, at, knock.level, 0.003, knock.fall * 1.8));
+            thump.frequency.setValueAtTime(knock.body, at);
+            thump.frequency.exponentialRampToValueAtTime(knock.settled, at + knock.settle_time);
+            thump.connect(this.envelope(output, at, knock.level, knock.attack, knock.pulse));
             thump.start(at);
-            thump.stop(at + knock.fall * 2 + 0.02);
-            this.edge(output, at, command.offset, knock.edge, knock.q, knock.level * knock.edge_mix, 0.0015, knock.snap);
+            thump.stop(at + knock.pulse);
+
+            for (const band of knock.bands) {
+                const gain = this.envelope(output, at, band.level, band.attack, band.decay);
+                this.band(source, gain, band.hz, band.q);
+                duration = Math.max(duration, band.decay);
+            }
         }
+        source.start(at, command.offset);
+        source.stop(at + duration);
     }
 
     envelope(output, at, level, attack, decay) {
@@ -291,17 +363,12 @@ class ReplayAudio {
         return gain;
     }
 
-    edge(output, at, offset, frequency, q, level, attack, decay) {
-        const source = this.context.createBufferSource();
+    band(source, gain, frequency, q) {
         const filter = this.context.createBiquadFilter();
-        this.noise ??= this.weave();
-        source.buffer = this.noise;
         filter.type = "bandpass";
         filter.frequency.value = frequency;
         filter.Q.value = q;
-        source.connect(filter).connect(this.envelope(output, at, level, attack, decay));
-        source.start(at, offset);
-        source.stop(at + decay + 0.06);
+        source.connect(filter).connect(gain);
     }
 }
 
@@ -315,7 +382,7 @@ export async function startRenderWorker({canvas, module, config, glueUrl, worker
     } catch {
         return false;
     }
-    const host = new MatchRenderHost(canvas, worker, signal);
+    const host = new MatchRenderHost(canvas, worker, signal, config.fps_cap);
     return new Promise((resolve) => {
         let transferred = false;
         let stopped = false;
@@ -329,6 +396,7 @@ export async function startRenderWorker({canvas, module, config, glueUrl, worker
                 return;
             }
             stopped = true;
+            host.stop();
             signal.removeEventListener("abort", stop);
             if (transferred) {
                 // Allow the worker to drop its session. A failed worker may
@@ -359,6 +427,7 @@ export async function startRenderWorker({canvas, module, config, glueUrl, worker
                 return;
             }
             if (stopped) {
+                data.bitmap?.close();
                 return;
             }
             if (data.type === "capabilities") {
@@ -367,12 +436,13 @@ export async function startRenderWorker({canvas, module, config, glueUrl, worker
                     return;
                 }
                 try {
-                    const offscreen = canvas.transferControlToOffscreen();
+                    const offscreen = host.renderCanvas(data.bitmaps);
                     transferred = true;
                     const handheld = matchMedia("(any-pointer: coarse)").matches
                         || navigator.maxTouchPoints > 1 || /iPhone|iPad|Android|Mobile/.test(navigator.userAgent);
                     worker.postMessage({
-                        type: "start", canvas: offscreen, module, config, glueUrl, handheld, ...host.size(),
+                        type: "start", canvas: offscreen, bitmaps: !!host.display,
+                        module, config, glueUrl, handheld, ...host.size(),
                     }, [offscreen]);
                     host.watch();
                     resolve(true);
@@ -381,17 +451,14 @@ export async function startRenderWorker({canvas, module, config, glueUrl, worker
                 }
             } else if (data.type === "starting") {
                 starting();
-            } else if (data.type === "input-accepted") {
-                host.acknowledge();
+            } else if (data.type === "frame") {
+                host.schedule(data.bitmap, report);
             } else if (data.type === "match-viewer-audio") {
                 host.playAudio(data.detail);
             } else if (data.type === "match-viewer-portrait") {
                 host.decodePortrait(data);
             } else if (data.type === "match-viewer-progress") {
-                if (["recording", "squad", "ready"].includes(data.detail.phase)) {
-                    host.focusIfFree();
-                }
-                document.dispatchEvent(new CustomEvent(data.type, { detail: data.detail }));
+                host.progress(data.detail);
             } else if (data.type === "match-viewer-error") {
                 report(data.detail);
             }

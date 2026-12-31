@@ -7,6 +7,7 @@
 //! priority order, and a state takes the doors above its own level and does
 //! its own work at it.
 
+use crate::r#match::engine::ball::ball::BallRoll;
 use crate::r#match::goalkeepers::states::GoalkeeperPunchingState;
 use crate::r#match::goalkeepers::states::shared::{
     KeeperAerialClaim, KeeperBallClaim, KeeperDebug, KeeperDelivery, KeeperFeetDecision,
@@ -14,10 +15,12 @@ use crate::r#match::goalkeepers::states::shared::{
 };
 use crate::r#match::goalkeepers::states::state::GoalkeeperState;
 use crate::r#match::player::events::PlayerEvent;
+use crate::r#match::player::keeper_motion::KeeperMotion;
 use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::strategies::players::ops::goalkeeper_skill::GoalkeeperSkillProfile;
 use crate::r#match::{
-    ClaimOutcome, SaveOutcome, StateChangeResult, StateProcessingContext, VectorExtensions,
+    ClaimOutcome, MatchPlayerLite, SaveOutcome, StateChangeResult, StateProcessingContext,
+    VectorExtensions,
 };
 
 /// The doors of the read, highest priority first.
@@ -91,8 +94,10 @@ impl KeeperRead {
     const DRIVEN: f32 = 2.0;
     /// Below this the ball is on the deck — scooped up, not caught.
     const GROUND_BALL: f32 = 1.2;
-    /// A race he goes for, before `command_of_area` widens it: 5 m.
-    const RACE: f32 = 40.0;
+    /// Come out for a collection within 6–8 m. Once moving he gets
+    /// another stride before giving up at the edge of that range.
+    const RACE: f32 = 48.0;
+    const PURSUIT_MARGIN: f32 = 12.0;
     /// A covered carrier this close sets him: 12.5 m.
     const CLOSE_CARRIER: f32 = 100.0;
     /// A ball coming at him from this far sets him, before anticipation
@@ -182,7 +187,7 @@ impl KeeperRead {
                 KeeperOneOnOne::duel(ctx).and_then(|_| to(GoalkeeperState::OneOnOne))
             }
             ReadLevel::Aerial => KeeperAerialClaim::assess(ctx).and_then(|claim| {
-                to(if !claim.at_contact(ctx.player.position) {
+                to(if !claim.ready(ctx.player) {
                     GoalkeeperState::ComingOut
                 } else if claim.standing {
                     GoalkeeperState::Catching
@@ -215,7 +220,7 @@ impl KeeperRead {
         match door {
             ReadLevel::Smother => {
                 let attempt = KeeperSmother::assess(ctx).expect("the door opened on it");
-                KeeperSmother::commit(ctx, &attempt)
+                KeeperSmother::commit(attempt)
             }
             ReadLevel::Staged if state == GoalkeeperState::Punching => {
                 GoalkeeperPunchingState::strike(ctx)
@@ -242,6 +247,30 @@ impl KeeperRead {
         }
     }
 
+    /// Assignment may precede the receiver's first touch by many ticks.
+    /// Keep a delivery on its own trajectory until he controls it.
+    pub(super) fn carrier(ctx: &StateProcessingContext) -> Option<MatchPlayerLite> {
+        let ball = &ctx.tick_context.ball;
+        let id = ball.controlled_by?;
+        if ball.current_owner != Some(id)
+            || ball.held_in_hands
+            || ball.restart_taker.is_some()
+            || ball.kickoff_taker.is_some()
+            || ball.cached_shot_target.is_some()
+            || !ctx.player.can_play_ball()
+            || ctx.player.off_pitch
+            || KeeperSetPieceStance::pending(ctx).is_some()
+        {
+            return None;
+        }
+        ctx.players().opponents().with_ball().next().filter(|p| {
+            (p.position - ctx.tick_context.positions.ball.position)
+                .xy()
+                .norm()
+                <= KeeperOneOnOne::TOUCH_AHEAD
+        })
+    }
+
     /// A shot at his goal the save model has not settled. Once it has —
     /// held, tipped, spilled or beaten — the shot is over for him: what is
     /// left is a ball.
@@ -266,6 +295,7 @@ impl KeeperRead {
 
     fn within_reach(ctx: &StateProcessingContext) -> bool {
         ctx.ball().distance() < Self::GATHER_REACH
+            && ctx.tick_context.positions.ball.position.z <= KeeperAerialClaim::UPRIGHT_CONTACT
             && ctx.tick_context.positions.ball.velocity.norm() < Self::DRIVEN
     }
 
@@ -273,25 +303,32 @@ impl KeeperRead {
     /// gone to the ball and are past asking whether to: his loose ball,
     /// within reach.
     pub fn gather(ctx: &StateProcessingContext) -> Option<StateChangeResult> {
-        (Self::his_loose_ball(ctx) && Self::within_reach(ctx)).then(|| {
-            Self::enter(
-                ctx,
-                ReadLevel::LooseBall,
-                PlayerState::Goalkeeper(Self::gathering(ctx)),
-            )
-        })
+        (Self::within_reach(ctx) && Self::his_loose_ball(ctx) && KeeperBallClaim::is_favourite(ctx))
+            .then(|| {
+                Self::enter(
+                    ctx,
+                    ReadLevel::LooseBall,
+                    PlayerState::Goalkeeper(Self::gathering(ctx)),
+                )
+            })
     }
 
     /// A loose ball is his when he is favourite for it, it is not one he has
     /// just played, and it is on his side of the pitch. A shot at his goal is
     /// never one, live or settled: one that beat him stays beaten.
     fn his_loose_ball(ctx: &StateProcessingContext) -> bool {
+        let ball = &ctx.tick_context.ball;
         !ctx.ball().is_owned()
             && !Self::shot_at_his_goal(ctx)
             && ctx.ball().on_own_side()
             && !ctx.ball().blocked_from_recollecting()
             && !KeeperDelivery::is_his(ctx)
-            && KeeperBallClaim::is_favourite(ctx)
+            && ball.restart_taker.is_none()
+            && ball.aerial_award_for.is_none_or(|id| id == ctx.player.id)
+            && !ball.pass_target.is_some_and(|id| {
+                id != ctx.player.id
+                    && ctx.tick_context.positions.players.side(id) == ctx.player.side
+            })
     }
 
     /// Picked up off the ground, caught off it, or played with his feet
@@ -310,29 +347,70 @@ impl KeeperRead {
     /// His loose ball: gathered within reach, and further out raced for if
     /// it lies in the ground he defends.
     fn loose_ball(ctx: &StateProcessingContext) -> Option<GoalkeeperState> {
-        if !Self::his_loose_ball(ctx) {
-            return None;
-        }
         if Self::within_reach(ctx) {
-            return Some(Self::gathering(ctx));
+            return (Self::his_loose_ball(ctx) && KeeperBallClaim::is_favourite(ctx))
+                .then(|| Self::gathering(ctx));
+        }
+        Self::can_sweep(ctx).then_some(GoalkeeperState::ComingOut)
+    }
+
+    /// A projected meeting point can be the closest point of a ball he
+    /// will never reach. Only leave the angle for a winnable collection.
+    pub fn can_sweep(ctx: &StateProcessingContext) -> bool {
+        let ball = &ctx.tick_context.positions.ball;
+        // A stationary ball cannot roll away as he bends to collect it.
+        // He only needs to run into gathering range.
+        let settle = if ball.velocity.norm_squared() <= BallRoll::STOPPED.powi(2) {
+            Self::GATHER_REACH
+        } else {
+            0.0
+        };
+        if ctx.ball().distance() > Self::RACE * 1.3 + Self::PURSUIT_MARGIN + settle
+            || ball.position.z > KeeperAerialClaim::MIN_HEIGHT
+            || !Self::his_loose_ball(ctx)
+            || KeeperSetPieceStance::pending(ctx).is_some()
+        {
+            return false;
         }
         let prof = GoalkeeperSkillProfile::from_ctx(ctx);
-        (ctx.ball().distance() < Self::RACE * (1.0 + prof.command_of_area * 0.3)
-            && KeeperSweepLimit::covers(ctx, ctx.tick_context.positions.ball.position, &prof)
-            && KeeperSetPieceStance::pending(ctx).is_none())
-        .then_some(GoalkeeperState::ComingOut)
+        let chasing = matches!(
+            ctx.player.state,
+            PlayerState::Goalkeeper(GoalkeeperState::ComingOut | GoalkeeperState::TakeBall)
+        );
+        let margin = if chasing { Self::PURSUIT_MARGIN } else { 0.0 };
+        let reach = Self::RACE * (1.0 + prof.command_of_area * 0.3) + margin + settle;
+        if ctx.ball().distance() > reach || !KeeperSweepLimit::covers(ctx, ball.position, &prof) {
+            return false;
+        }
+        let (point, reachable) = KeeperMotion::ground_interception(ctx);
+        if !reachable
+            || (point - ctx.player.position).norm() > reach
+            || !KeeperSweepLimit::covers(ctx, point, &prof)
+        {
+            return false;
+        }
+        // A defender with time to play it can deal with it without
+        // exposing the goal. Compare arrivals at the same point.
+        let mine = KeeperMotion::arrival(ctx.player, point, Self::GATHER_REACH);
+        let covered = ctx
+            .tick_context
+            .positions
+            .players
+            .on_pitch()
+            .iter()
+            .any(|mate| {
+                Some(mate.side) == ctx.player.side
+                    && mate.player_id != ctx.player.id
+                    && mate.chase_eligible
+                    && (mate.position - point).norm() < mine * mate.max_speed
+            });
+        !covered && KeeperBallClaim::first_to(ctx, point)
     }
 
     /// A covered carrier close in, or a ball coming at him off the
     /// opponents' play. His own side's ball never sets him.
     fn threatened(ctx: &StateProcessingContext) -> bool {
-        if ctx
-            .players()
-            .opponents()
-            .with_ball()
-            .next()
-            .is_some_and(|carrier| carrier.distance(ctx) < Self::CLOSE_CARRIER)
-        {
+        if Self::carrier(ctx).is_some_and(|carrier| carrier.distance(ctx) < Self::CLOSE_CARRIER) {
             return true;
         }
         let anticipation = GoalkeeperSkillProfile::from_ctx(ctx).positioning;

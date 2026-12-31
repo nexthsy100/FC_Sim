@@ -28,11 +28,11 @@
 //!   `OF_TRACE_PLAYER`.
 
 use super::LoanPipeline;
+use crate::transfers::gate::options::PlayerOptions;
 use crate::transfers::view::player::{ClubGroupRanks, PlayerView};
 use chrono::NaiveDate;
 
 use crate::club::CareerRunway;
-use crate::club::player::PlanReason;
 use crate::club::player::calculators::WageCalculator;
 use crate::club::player::mind::{MindClock, MindSituation};
 use crate::club::player::statistics::MatchExperienceBackground;
@@ -131,6 +131,7 @@ impl LoanBorrowerProfile {
 /// borrower.
 #[derive(Debug, Clone, Copy)]
 pub struct LoanAssetGuard {
+    pub(super) options: PlayerOptions,
     /// What he looks like from outside. Never hidden ability: the band
     /// he is placed in, his readiness and the men counted ahead of him
     /// are all readings a staff takes.
@@ -184,6 +185,7 @@ impl LoanAssetGuard {
         floor: LevelFloor,
     ) -> Self {
         LoanAssetGuard {
+            options: PlayerOptions::default(),
             level,
             age,
             group,
@@ -249,6 +251,7 @@ impl LoanAssetGuard {
             ),
         };
         Some(LoanAssetGuard {
+            options: PlayerOptions::default(),
             level: AbilityEstimator::level_on(player, date),
             age: player.age(date),
             group,
@@ -276,8 +279,8 @@ impl LoanAssetGuard {
         date: NaiveDate,
         country_code: &str,
     ) -> bool {
-        if player.future_purchase.is_some()
-            || player.is_on_loan()
+        if !player.open_to_placement(date)
+            || club.transfer_plan.keeps_in_the_side(player, date)
             || player
                 .plan
                 .as_ref()
@@ -295,17 +298,22 @@ impl LoanAssetGuard {
                 spell.parent_club_id == club.id && Some(spell.ended) == player.last_transfer_date()
             });
         let window = TransferCalendar::for_country(country_code, date).open_on(date);
-        let acquired = (!returned && player.signed_in_window(window))
-            || (player.signing_protection_active(date)
-                && player.plan.as_ref().is_some_and(|p| {
-                    p.acquisition_known && p.intention.reason != PlanReason::Graduation
-                }));
-        acquired
-            && !club
-                .transfer_plan
-                .loan_out_candidates
-                .iter()
-                .any(|c| c.player_id == player.id && c.reason == LoanOutReason::DevelopmentPathway)
+        let acquired =
+            (!returned && player.signed_in_window(window)) || player.protected_acquisition(date);
+        let candidate = club
+            .transfer_plan
+            .loan_out_candidates
+            .iter()
+            .find(|c| c.player_id == player.id);
+        if let Some(reason) = player.release_decision(club.id, date) {
+            if !reason.approved() {
+                return true;
+            }
+            return acquired && candidate.is_none_or(|c| !c.reason.expects_guaranteed_minutes());
+        }
+        // Legacy plans can only rely on the original, explicit acquisition pathway.
+        player.held_for_campaign(date)
+            || acquired && candidate.is_none_or(|c| c.reason != LoanOutReason::DevelopmentPathway)
     }
 
     /// The owner may be deciding to open the pathway itself. Check an existing
@@ -440,6 +448,7 @@ impl LoanAssetGuard {
                 .iter()
                 .rev()
                 .find(|spell| spell.parent_club_id == club.id)
+                .filter(|spell| (0..365).contains(&(date - spell.ended).num_days()))
                 .and_then(PreviousPlacement::underused),
             development: self.is_development(),
             group_count,
@@ -490,6 +499,7 @@ impl LoanAssetGuard {
             group.typical_starters().min(u8::MAX as usize) as u8
         };
         LoanAssetGuard {
+            options: PlayerOptions::default(),
             level,
             age,
             group,
@@ -625,12 +635,22 @@ impl LoanAssetGuard {
         willingness: f32,
         parent_subsidy: f32,
     ) -> LoanGuardVerdict {
+        self.assess_offer(borrower, willingness, parent_subsidy, None)
+    }
+
+    pub(crate) fn assess_offer(
+        &self,
+        borrower: &LoanBorrowerProfile,
+        willingness: f32,
+        parent_subsidy: f32,
+        wage: Option<u32>,
+    ) -> LoanGuardVerdict {
         let weight = if borrower.income > 0 {
             self.value / borrower.income as f64
         } else {
             0.0
         };
-        let carry = self.carry(borrower, parent_subsidy);
+        let carry = self.carry(borrower, parent_subsidy, wage);
         // The fee belongs to the pair the call site is pricing, not to the
         // asset: what the guard can see is what the borrower earns and
         // what it already pays.
@@ -659,7 +679,7 @@ impl LoanAssetGuard {
     /// stretch, or — for a club with no headroom at all — what it already
     /// pays its best-paid player. Above one, the deal is a wage the
     /// borrower cannot carry however free the loan is.
-    fn carry(&self, borrower: &LoanBorrowerProfile, parent_subsidy: f32) -> f64 {
+    fn carry(&self, borrower: &LoanBorrowerProfile, parent_subsidy: f32, wage: Option<u32>) -> f64 {
         // Neither a wage budget nor a single salary on the books: this
         // club's payroll is unknown, not zero. Stand the term down.
         if borrower.wage_headroom <= 0 && borrower.top_earner == 0 {
@@ -673,7 +693,7 @@ impl LoanAssetGuard {
         let ceiling = (borrower.wage_headroom.max(0) as f64 * 1.30)
             .max(borrower.top_earner as f64 * 1.50)
             .max(1.0);
-        borrower_wage as f64 / ceiling
+        f64::from(wage.unwrap_or(borrower_wage)) / ceiling
     }
 
     /// Total wage bill is carried for the diagnostics line only — the

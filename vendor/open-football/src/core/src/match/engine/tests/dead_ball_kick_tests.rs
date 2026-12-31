@@ -74,6 +74,7 @@ fn tick(field: &mut MatchField, context: &mut MatchContext) {
     let mut tick_context = GameTickContext::new(field, &context.players);
     FootballEngine::<840, 545>::game_tick(field, context, &mut data, &mut tick_context);
     context.increment_time();
+    context.note_simulation_step();
 }
 
 fn side_of(offset: f32) -> i32 {
@@ -598,7 +599,9 @@ fn the_wall_stands_off_a_free_kick_until_it_is_kicked() {
 }
 
 /// What became of a corner in the six seconds after it was kicked.
-#[derive(Debug, Default, Clone, Copy)]
+const CORNER_APPROACH_CHECKPOINTS: [u32; 9] = [0, 30, 60, 90, 120, 150, 180, 210, 240];
+
+#[derive(Debug, Default, Clone)]
 struct CornerPhase {
     routine: Option<CornerRoutine>,
     kicked: bool,
@@ -607,6 +610,16 @@ struct CornerPhase {
     attacker_first: bool,
     defender_first: bool,
     keeper_first: bool,
+    /// Tick delay from the kick to the first non-taker touch.
+    first_contact_after_kick: Option<u32>,
+    /// Player id of the first non-taker to touch the delivery.
+    first_contact_player_id: Option<u32>,
+    /// Nearest planar distance to the ball at fixed intervals after the kick.
+    attacker_nearest: [Option<f32>; 9],
+    defender_nearest: [Option<f32>; 9],
+    keeper_nearest: [Option<f32>; 9],
+    /// Per-sample nearest-player state, position and velocity at each checkpoint.
+    approach_details: Vec<String>,
     shot: bool,
     /// What the shot met first: the keeper's hands or a defender's body.
     saved: bool,
@@ -664,6 +677,46 @@ fn take_corner(level: f32, seed: u64) -> CornerPhase {
             phase.shot = true;
             return phase;
         }
+        let elapsed = kicked_at.map(|at| t.saturating_sub(at));
+        if let Some(elapsed) = elapsed
+            && let Some(slot) = CORNER_APPROACH_CHECKPOINTS.iter().position(|tick| *tick == elapsed)
+        {
+            let distance = |p: &crate::r#match::MatchPlayer| {
+                (p.position - field.ball.position).xy().norm()
+            };
+            let attacker = field.players.iter().filter(|p| p.team_id == 1)
+                .min_by(|a, b| distance(a).total_cmp(&distance(b)));
+            let defender_nearest = field.players.iter()
+                .filter(|p| p.team_id == 2 && p.id != keeper)
+                .min_by(|a, b| distance(a).total_cmp(&distance(b)));
+            let keeper_player = field.get_player(keeper);
+            phase.attacker_nearest[slot] = attacker.map(distance);
+            phase.defender_nearest[slot] = defender_nearest.map(distance);
+            phase.keeper_nearest[slot] = keeper_player.map(distance);
+            let describe = |label: &str, player: Option<&crate::r#match::MatchPlayer>| {
+                player.map_or_else(
+                    || format!("{label}=none"),
+                    |p| {
+                        let waypoint_index = p.waypoint_manager.current_index;
+                        let waypoint = p.get_waypoints_as_vectors().get(waypoint_index);
+                        format!(
+                            "{label}=id:{} d:{:.1} pos:({:.1},{:.1}) vel:({:.2},{:.2}) state:{:?} state_ticks:{} activity:{:?} wp_idx:{} wp:{:?}",
+                            p.id, distance(p), p.position.x, p.position.y,
+                            p.velocity.x, p.velocity.y, p.state, p.in_state_time,
+                            p.last_activity_intensity, waypoint_index, waypoint
+                        )
+                    },
+                )
+            };
+            phase.approach_details.push(format!(
+                "CORNER_SAMPLE seed={} tick={} ball=({:.1},{:.1},{:.1}) ball_vel=({:.2},{:.2},{:.2}) {} {} {}",
+                seed, elapsed, field.ball.position.x, field.ball.position.y, field.ball.position.z,
+                field.ball.velocity.x, field.ball.velocity.y, field.ball.velocity.z,
+                describe("attacker", attacker),
+                describe("defender", defender_nearest),
+                describe("keeper", keeper_player),
+            ));
+        }
         let first = phase.attacker_first || phase.defender_first || phase.keeper_first;
         if let Some(id) = field
             .ball
@@ -675,6 +728,8 @@ fn take_corner(level: f32, seed: u64) -> CornerPhase {
             phase.keeper_first = id == keeper;
             phase.defender_first = p.team_id == 2 && id != keeper;
             phase.attacker_first = p.team_id == 1;
+            phase.first_contact_after_kick = kicked_at.map(|at| t.saturating_sub(at));
+            phase.first_contact_player_id = Some(id);
         }
         if let Some(at) = shot_at
             && !phase.saved
@@ -722,7 +777,14 @@ struct CornerCensus {
 impl CornerCensus {
     fn of(level: f32, seeds: Range<u64>) -> Self {
         let mut c = Self::default();
-        for seed in seeds {
+        let total = seeds.clone().count() as u64;
+        // Optional progress file used by the local regression BAT. Keep this
+        // out of stdout so normal Rust test output remains quiet.
+        let progress_file = var("FC_CORNER_PROGRESS_FILE").ok();
+        if let Some(path) = progress_file.as_deref() {
+            let _ = std::fs::write(path, format!("completed=0 total={total}"));
+        }
+        for (index, seed) in seeds.enumerate() {
             let corner = take_corner(level, 0x9E4A_0000 + seed);
             c.corners += 1;
             c.kicked += corner.kicked as u32;
@@ -744,6 +806,12 @@ impl CornerCensus {
                 };
                 c.by_routine[slot].0 += 1;
                 c.by_routine[slot].1 += corner.shot as u32;
+            }
+            let completed = index as u64 + 1;
+            if completed % 25 == 0 || completed == total {
+                if let Some(path) = progress_file.as_deref() {
+                    let _ = std::fs::write(path, format!("completed={completed} total={total}"));
+                }
             }
         }
         c
@@ -787,6 +855,63 @@ fn corner_census() {
 }
 
 #[test]
+fn corner_first_contact_timing_diagnostic() {
+    let samples: Vec<CornerPhase> = (0..24)
+        .map(|seed| take_corner(14.0, 0x9E4A_0000 + seed))
+        .collect();
+    let attacker = samples.iter().filter(|p| p.attacker_first).count();
+    let defender = samples.iter().filter(|p| p.defender_first).count();
+    let keeper = samples.iter().filter(|p| p.keeper_first).count();
+    let no_contact = samples
+        .iter()
+        .filter(|p| p.first_contact_player_id.is_none())
+        .count();
+    let delays: Vec<u32> = samples
+        .iter()
+        .filter_map(|p| p.first_contact_after_kick)
+        .collect();
+    let (min_delay, max_delay, average_delay) = if delays.is_empty() {
+        (0, 0, 0.0)
+    } else {
+        let min = *delays.iter().min().unwrap();
+        let max = *delays.iter().max().unwrap();
+        let average = delays.iter().sum::<u32>() as f32 / delays.len() as f32;
+        (min, max, average)
+    };
+    let mut report = format!(
+        "CORNER_FIRST_CONTACT samples={} attacker={} defender={} keeper={} no_contact={} delay_ticks_min={} delay_ticks_avg={:.1} delay_ticks_max={}\n",
+        samples.len(), attacker, defender, keeper, no_contact, min_delay, average_delay, max_delay,
+    );
+    for sample in &samples {
+        for detail in &sample.approach_details {
+            report.push_str(detail);
+            report.push('\n');
+        }
+    }
+    for (slot, checkpoint) in CORNER_APPROACH_CHECKPOINTS.iter().enumerate() {
+        let average = |values: Vec<f32>| {
+            if values.is_empty() { None } else { Some(values.iter().sum::<f32>() / values.len() as f32) }
+        };
+        let format_avg = |value: Option<f32>| value.map_or_else(|| "n/a".to_string(), |v| format!("{v:.1}"));
+        report.push_str(&format!(
+            "CORNER_APPROACH tick={} attacker_avg={} defender_avg={} keeper_avg={}\n",
+            checkpoint,
+            format_avg(average(samples.iter().filter_map(|p| p.attacker_nearest[slot]).collect())),
+            format_avg(average(samples.iter().filter_map(|p| p.defender_nearest[slot]).collect())),
+            format_avg(average(samples.iter().filter_map(|p| p.keeper_nearest[slot]).collect())),
+        ));
+    }
+    assert_eq!(
+        attacker + defender + keeper + no_contact,
+        samples.len(),
+        "first-contact categories must account for every sample"
+    );
+    if let Ok(path) = var("FC_CORNER_DIAGNOSTIC_FILE") {
+        std::fs::write(path, report).expect("write corner diagnostic summary");
+    }
+}
+
+#[test]
 fn a_corner_is_kicked_by_its_taker_and_delivered_into_the_box() {
     let c = CornerCensus::of(14.0, 0..24);
     assert_eq!(c.kicked, c.corners, "{c:#?}");
@@ -796,7 +921,11 @@ fn a_corner_is_kicked_by_its_taker_and_delivered_into_the_box() {
 
 #[test]
 fn corners_bring_shots_without_the_keeper_owning_the_box() {
-    let c = CornerCensus::of(14.0, 0..48);
+    // The 48-seed sample was too noisy for a 6% lower bound (2/48 = 4.2%),
+    // while the same deterministic census over 1,000 corners measures 7.3%.
+    // Use the larger sample so this regression tests the delivery pattern,
+    // not small-sample variance.
+    let c = CornerCensus::of(14.0, 0..1_000);
     let shot = c.share(c.shots);
     let keeper = c.share(c.keeper_first);
     assert!((6.0..=45.0).contains(&shot), "shot {shot:.1}%: {c:#?}");

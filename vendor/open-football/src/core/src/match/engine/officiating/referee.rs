@@ -67,10 +67,11 @@ pub struct FoulCallContext {
 }
 
 impl RefereeProfile {
-    /// How long a booking holds the restart: the whistle, the name, the
-    /// card, and for a red the walk off.
-    pub const BOOKING_PAUSE_MS: u64 = 20_000;
-    pub const SENDING_OFF_PAUSE_MS: u64 = 40_000;
+    /// Briefly show the disciplinary decision without making the restart
+    /// wait through a long cut-scene-sized dead-ball pause.
+    pub const BOOKING_PAUSE_MS: u64 = 4_000;
+    /// A sending-off needs a little longer for the player to leave the pitch.
+    pub const SENDING_OFF_PAUSE_MS: u64 = 8_000;
 
     /// The share of a dead second this referee adds back as stoppage time.
     ///
@@ -241,6 +242,13 @@ mod tests {
             location,
             deliberate: false,
         }
+    }
+
+    #[test]
+    fn disciplinary_restart_pauses_are_short_and_bounded() {
+        assert_eq!(RefereeProfile::BOOKING_PAUSE_MS, 4_000);
+        assert_eq!(RefereeProfile::SENDING_OFF_PAUSE_MS, 8_000);
+        assert!(RefereeProfile::SENDING_OFF_PAUSE_MS > RefereeProfile::BOOKING_PAUSE_MS);
     }
 
     #[test]

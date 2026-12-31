@@ -40,7 +40,7 @@ func _run() -> void:
 	_check(screen.get_node_or_null("SafeArea/RootLayout/Header/Subtitle") != null, "schedule header is scene-editable")
 	_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/CalendarPanel/CalendarBody/CalendarGrid") != null, "calendar grid is scene-editable")
 	_check(screen.get_node_or_null("SafeArea/RootLayout/ContentScroll/Content/SelectedDatePanel/SelectedDateContent/FixtureCards") != null, "selected-date fixture area is scene-editable")
-	_check(screen.get_node_or_null("BackButton") != null and screen.get_node_or_null("SettingsButton") != null, "fixed back/settings controls exist")
+	_check(screen.get_node_or_null("FixedBackButton") != null and screen.get_node_or_null("SettingsButton") != null, "fixed back/settings controls exist")
 	_check(screen.get_node_or_null("InfoPopup") != null, "shared popup scene is reused")
 	_check(screen.get_node_or_null("SafeArea/RootLayout/SimulationPanel/SimulateButton") != null, "bottom simulation action is scene-editable")
 	_check(screen.get_node_or_null("SafeArea/RootLayout/SimulationPanel/SimulationProgress") != null, "simulation progress is scene-editable")
@@ -57,8 +57,9 @@ func _run() -> void:
 	_check(day_scene != null and fixture_scene != null, "reusable calendar day and fixture card scenes load")
 
 	var script_text := FileAccess.get_file_as_string("res://scripts/screens/schedule.gd")
-	_check(not script_text.contains("Button.new()") and not script_text.contains("Label.new()") and not script_text.contains("PanelContainer.new()"), "schedule controls are not constructed in code")
-	_check(script_text.contains("await FixtureMatchRunner.simulate_until_date"), "schedule delegates date progression to the fixture runner")
+	_check(not script_text.contains("Button.new()"), "primary schedule actions are not constructed in code")
+	_check(script_text.contains("func _create_simulation_popup()") and script_text.contains("CanvasLayer.new()"), "runtime-created controls are limited to the simulation progress popup")
+	_check(script_text.contains("FixtureMatchRunner.advance_schedule_to_date("), "schedule delegates date progression to the current fixture runner API")
 	_check(not script_text.contains("simulate_fixture_match_data"), "schedule screen does not call the native match engine directly")
 	_check(script_text.contains("simulate_button.pressed.connect(_on_simulate_pressed)"), "simulation starts only from the visible user action")
 

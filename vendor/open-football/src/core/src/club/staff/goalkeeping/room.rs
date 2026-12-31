@@ -49,6 +49,7 @@ pub struct RoomKeeper {
     /// Level the department has observed at this standard.
     pub level: u8,
     pub(crate) assessed: Option<u8>,
+    pub(super) confirmed_drills: bool,
     pub(crate) documented: Option<u8>,
     pub(crate) confidence: f32,
     pub(crate) senior_exposure: f32,
@@ -128,6 +129,10 @@ impl RoomKeeper {
         } else {
             assessed
         };
+        let arrival = player.contract_loan.as_ref().and_then(|loan| {
+            let grade = loan.arrival_grade(main?.club_id, today)?;
+            Some((grade, loan.loan_drills_confirmed))
+        });
         let stats = &player.statistics;
         let cup = &player.cup_statistics;
         RoomKeeper {
@@ -136,7 +141,8 @@ impl RoomKeeper {
             team_id,
             team_type,
             age: DateUtils::age(player.birth_date, today),
-            level: level.unwrap_or_default(),
+            level: level.or_else(|| arrival.map(|a| a.0)).unwrap_or_default(),
+            confirmed_drills: level.is_none() && arrival.is_some_and(|a| a.1),
             assessed,
             documented,
             confidence,
@@ -240,6 +246,46 @@ pub struct KeeperRoom {
 }
 
 impl KeeperRoom {
+    /// Add only the information the recruiting department has about an
+    /// outsider. His parent's standing supplies no senior experience.
+    pub(crate) fn consider(
+        &mut self,
+        team: u32,
+        id: u32,
+        age: u8,
+        level: u8,
+        confidence: f32,
+        confirmed_drills: bool,
+    ) {
+        self.keepers.retain(|p| p.player_id != id);
+        self.keepers.push(RoomKeeper {
+            player_id: id,
+            borrowed: true,
+            team_id: team,
+            team_type: TeamType::Main,
+            age,
+            level,
+            assessed: (confidence >= 0.2).then_some(level),
+            confirmed_drills,
+            documented: None,
+            confidence,
+            senior_exposure: 0.,
+            ceiling: level,
+            senior_apps: 0,
+            development_apps: 0,
+            form: 0.,
+            repeated_claim_errors: false,
+            days_idle: 0,
+            squad_status: None,
+            is_injured: false,
+            contract_days_left: None,
+            named_heir_to: None,
+            handover: None,
+            mindset: MindsetEstimate::silent(MatchStandard::CALIBRATION),
+        });
+        Self::rank(&mut self.keepers);
+    }
+
     /// Assemble the room from `(team_id, team_type, player)` triples: every
     /// goalkeeper who can play for the club this season, a borrowed one
     /// included. A keeper the club has lent out is rostered with his
@@ -265,16 +311,20 @@ impl KeeperRoom {
             })
             .collect();
 
+        Self::rank(&mut keepers);
+        KeeperRoom {
+            keepers,
+            first_team_standard: None,
+        }
+    }
+
+    fn rank(keepers: &mut [RoomKeeper]) {
         keepers.sort_by(|a, b| {
             b.level
                 .cmp(&a.level)
                 .then_with(|| b.senior_exposure.total_cmp(&a.senior_exposure))
                 .then_with(|| a.player_id.cmp(&b.player_id))
         });
-        KeeperRoom {
-            keepers,
-            first_team_standard: None,
-        }
     }
 
     pub(crate) fn available_member(player: &Player) -> bool {

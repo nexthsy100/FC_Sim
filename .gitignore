@@ -29,3 +29,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.log
+
+# Keep Shot Outcome validation evidence logs in Git
+!Log/shot_outcome_live_validation_*/match_10.log
+!Log/shot_outcome_live_validation_*/self_tests.log

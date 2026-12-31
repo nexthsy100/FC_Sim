@@ -24,9 +24,10 @@ impl TimeWastingRestart {
         match origin {
             PassOriginRestart::ThrowIn => Some(TimeWastingRestart::ThrowIn),
             PassOriginRestart::GoalKick => Some(TimeWastingRestart::GoalKick),
-            PassOriginRestart::DirectFreeKick | PassOriginRestart::IndirectFreeKick => {
-                Some(TimeWastingRestart::FreeKick)
-            }
+            // Free kicks already have a setup routine and opponent-distance
+            // enforcement. Adding a separate time-wasting hold here stacks an
+            // artificial delay on top of that restart preparation.
+            PassOriginRestart::DirectFreeKick | PassOriginRestart::IndirectFreeKick => None,
             PassOriginRestart::OpenPlay
             | PassOriginRestart::Corner
             | PassOriginRestart::Penalty
@@ -117,6 +118,18 @@ impl TimeWasting {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn free_kicks_do_not_add_a_separate_time_wasting_hold() {
+        assert!(TimeWastingRestart::for_origin(PassOriginRestart::DirectFreeKick).is_none());
+        assert!(TimeWastingRestart::for_origin(PassOriginRestart::IndirectFreeKick).is_none());
+    }
+
+    #[test]
+    fn throw_ins_and_goal_kicks_keep_time_wasting_rules() {
+        assert!(TimeWastingRestart::for_origin(PassOriginRestart::ThrowIn).is_some());
+        assert!(TimeWastingRestart::for_origin(PassOriginRestart::GoalKick).is_some());
+    }
 
     #[test]
     fn time_wasting_zero_when_not_protecting() {

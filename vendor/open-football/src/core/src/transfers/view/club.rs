@@ -5,7 +5,7 @@ use crate::club::player::transfer::PreContractAgreement;
 use crate::transfers::deal::negotiation::TransferNegotiation;
 use crate::transfers::deal::offer::{ArrivalTerm, TransferClause};
 use crate::transfers::gate::fit::SquadRegistrationLimits;
-use crate::transfers::market::PreContractSources;
+use crate::transfers::market::{PoolArrival, PreContractSources};
 use crate::transfers::pipeline::TransferRequest;
 use crate::transfers::scouting::config::ScoutingConfig;
 use crate::transfers::view::player::PlayerView;
@@ -128,13 +128,21 @@ impl LoanRegistration {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ArrivalRoom {
     home: u32,
-    places: i32,
+    places: Option<i32>,
     foreign_places: Option<i32>,
     upfront: Option<f64>,
     wage: Option<f64>,
 }
 
 impl ArrivalRoom {
+    /// Loans register immediately outside the ordinary squad and passport
+    /// lists. The borrower still pays its share of the fee and wages.
+    pub(crate) fn for_loan(mut self) -> Self {
+        self.places = None;
+        self.foreign_places = None;
+        self
+    }
+
     pub(crate) fn read(country: &Country, club: &Club, except: u32, term: ArrivalTerm) -> Self {
         Self::for_team(country, club, except, term, None)
     }
@@ -164,6 +172,24 @@ impl ArrivalRoom {
         loans: impl Iterator<Item = LoanRegistration>,
         youth: Option<u32>,
     ) -> Self {
+        Self::with_pending(country, club, except, term, loans, youth, &[])
+    }
+
+    pub(crate) fn wage_limit(&self) -> Option<u32> {
+        self.wage.map(|room| room.floor() as u32)
+    }
+
+    /// The country pass has not published today's accepted offers yet.
+    /// Book their exact terms in the same calendar as older commitments.
+    pub(crate) fn with_pending(
+        country: &Country,
+        club: &Club,
+        except: u32,
+        term: ArrivalTerm,
+        loans: impl Iterator<Item = LoanRegistration>,
+        youth: Option<u32>,
+        pending: &[PoolArrival],
+    ) -> Self {
         let mut calendar = RegistrationCalendar {
             term,
             opening: RegistrationUse::default(),
@@ -184,7 +210,7 @@ impl ArrivalRoom {
                 calendar.book(
                     stay,
                     Some(team.id) == youth.or(main_team),
-                    main && player.country_id != country.id,
+                    main && !player.is_on_loan() && player.country_id != country.id,
                     player.roster_wage(),
                 );
             }
@@ -192,7 +218,13 @@ impl ArrivalRoom {
         for loan in loans {
             loan.book(&mut calendar, country.id, youth.is_none());
         }
-        for pool in country.transfer_market.incoming_from_pool(club.id, except) {
+        let mut fees = 0.0;
+        for pool in country
+            .transfer_market
+            .incoming_from_pool(club.id, except)
+            .chain(pending)
+        {
+            fees += pool.upfront;
             calendar.book(
                 pool.term,
                 pool.youth_team == youth,
@@ -212,7 +244,6 @@ impl ArrivalRoom {
                 agreement.annual_wage,
             );
         }
-        let mut fees = 0.0;
         for talk in country.transfer_market.incoming_for(club.id, except) {
             fees += Self::unreserved_fee(talk);
             let stay =
@@ -226,7 +257,7 @@ impl ArrivalRoom {
             calendar.book(
                 stay,
                 talk.current_offer.youth_team() == youth,
-                passport.is_some_and(|id| id != 0 && id != country.id),
+                !talk.is_loan && passport.is_some_and(|id| id != 0 && id != country.id),
                 Self::talk_wage(talk),
             );
         }
@@ -250,7 +281,7 @@ impl ArrivalRoom {
             .or_else(|| club.finance.wage_budget.as_ref().map(|b| b.amount));
         Self {
             home: country.id,
-            places: cap as i32 - peak.places,
+            places: Some(cap as i32 - peak.places),
             foreign_places,
             upfront: club
                 .finance
@@ -263,22 +294,28 @@ impl ArrivalRoom {
 
     /// The current occupant is sold and re-registered on loan in the same transaction.
     pub(crate) fn retains(&self, player: &Player, borrower_wage: u32) -> bool {
-        self.places >= 0
-            && (player.country_id == self.home || self.foreign_places.is_none_or(|left| left >= 0))
-            && self.wage.is_none_or(|room| {
-                room + f64::from(player.roster_wage()) >= f64::from(borrower_wage)
-            })
+        self.wage
+            .is_none_or(|room| room + f64::from(player.roster_wage()) >= f64::from(borrower_wage))
     }
 
     fn unreserved_fee(talk: &TransferNegotiation) -> f64 {
         if talk.registration_fee.is_some() {
             return 0.0;
         }
-        TransferClause::upfront_after_installments(
-            talk.current_offer.base_fee.amount,
-            talk.is_loan || talk.selling_country_id.is_some(),
-            &talk.current_offer.clauses,
-        )
+        let signing = if talk.selling_club_id == 0 && !talk.is_loan {
+            talk.current_offer
+                .personal_terms
+                .as_ref()
+                .map_or(0.0, |terms| terms.signing_costs())
+        } else {
+            0.0
+        };
+        signing
+            + TransferClause::upfront_after_installments(
+                talk.current_offer.base_fee.amount,
+                talk.is_loan || talk.selling_country_id.is_some(),
+                &talk.current_offer.clauses,
+            )
     }
 
     fn talk_wage(talk: &TransferNegotiation) -> u32 {
@@ -300,7 +337,7 @@ impl ArrivalRoom {
     }
 
     pub(crate) fn obstacle(&self, passport: u32, fee: f64, wage: u32) -> Option<ArrivalObstacle> {
-        if self.places <= 0 {
+        if self.places.is_some_and(|left| left <= 0) {
             Some(ArrivalObstacle::Squad)
         } else if passport != 0
             && passport != self.home
@@ -476,6 +513,22 @@ impl ClubView {
         )
     }
 
+    pub(crate) fn can_fund_loan(
+        country: &Country,
+        buyer: u32,
+        player: u32,
+        upfront: f64,
+        wage: u32,
+        term: ArrivalTerm,
+    ) -> bool {
+        country.club(buyer).is_some_and(|club| {
+            ArrivalRoom::read(country, club, player, term)
+                .for_loan()
+                .admits(0, upfront, wage)
+        })
+    }
+
+    #[cfg(test)]
     pub(crate) fn can_reserve_arrival_during(
         country: &Country,
         buyer: u32,

@@ -1,0 +1,113 @@
+[gd_scene format=3 uid="uid://dffs2v74y687f"]
+
+[ext_resource type="Script" uid="uid://b4d736pqbgaqq" path="res://scripts/quarter3d/match_quarter_3d.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/quarter3d/quarter_pitch_3d.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/quarter3d/quarter_player_3d.tscn" id="3"]
+[ext_resource type="Texture2D" uid="uid://btdee5tvpg3ic" path="res://assets/match/quarter/quarter_ball.png" id="5"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.09, 0.13, 0.1, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.6
+
+[node name="MatchQuarter3D" type="Node3D" unique_id=1820928153]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1558740568]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1328613660]
+transform = Transform3D(0.9396926, -0.28016648, 0.1961747, 0, 0.57357645, 0.81915206, -0.34202012, -0.76975113, 0.53898555, 0, 0, 0)
+light_energy = 0.7
+shadow_enabled = true
+
+[node name="Pitch" parent="." unique_id=800198905 instance=ExtResource("2")]
+
+[node name="Actors" type="Node3D" parent="." unique_id=442630841]
+
+[node name="P01" parent="Actors" unique_id=476757351 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.5, 0, 0)
+
+[node name="P02" parent="Actors" unique_id=86414519 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.5, 0, -24)
+
+[node name="P03" parent="Actors" unique_id=683344004 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.5, 0, -8)
+
+[node name="P04" parent="Actors" unique_id=118003313 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.5, 0, 8)
+
+[node name="P05" parent="Actors" unique_id=1912675607 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.5, 0, 24)
+
+[node name="P06" parent="Actors" unique_id=1563116675 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 0, -20)
+
+[node name="P07" parent="Actors" unique_id=1336114706 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.5, 0, 0)
+
+[node name="P08" parent="Actors" unique_id=282872312 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 0, 20)
+
+[node name="P09" parent="Actors" unique_id=274016833 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0, -18)
+
+[node name="P10" parent="Actors" unique_id=888043847 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, 0)
+
+[node name="P11" parent="Actors" unique_id=2070238547 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0, 18)
+
+[node name="P12" parent="Actors" unique_id=1820388304 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.5, 0, 0)
+
+[node name="P13" parent="Actors" unique_id=2123311425 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 0, -24)
+
+[node name="P14" parent="Actors" unique_id=202897442 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0, -8)
+
+[node name="P15" parent="Actors" unique_id=1229757136 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0, 8)
+
+[node name="P16" parent="Actors" unique_id=265379447 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 0, 24)
+
+[node name="P17" parent="Actors" unique_id=534462370 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 0, -20)
+
+[node name="P18" parent="Actors" unique_id=1471138208 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0, 0)
+
+[node name="P19" parent="Actors" unique_id=1245538498 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 0, 20)
+
+[node name="P20" parent="Actors" unique_id=1899928565 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, -18)
+
+[node name="P21" parent="Actors" unique_id=1632008892 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, 0)
+
+[node name="P22" parent="Actors" unique_id=1398333660 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 18)
+
+[node name="Ball" type="Node3D" parent="Actors" unique_id=843877397]
+
+[node name="Sprite" type="Sprite3D" parent="Actors/Ball" unique_id=344661893]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+pixel_size = 0.064
+billboard = 1
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("5")
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=879874875]
+
+[node name="Camera" type="Camera3D" parent="CameraRig" unique_id=1664738681]
+transform = Transform3D(0.70710677, -0.35355338, 0.6123724, 0, 0.8660254, 0.5, -0.70710677, -0.35355338, 0.6123724, 73.5, 60, 73.5)
+current = true
+fov = 43.0
+size = 62.0
+far = 400.0

@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://dnyvc4w3pwvbl"]
+[gd_scene load_steps=11 format=3 uid="uid://dnyvc4w3pwvbl"]
 
 [ext_resource type="Script" uid="uid://5gubwihaff6f" path="res://scripts/screens/match_preparation.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
@@ -7,7 +7,9 @@
 [ext_resource type="Script" uid="uid://b7tapbkwuj2vc" path="res://scripts/ui/pitch_line_overlay.gd" id="4_lines"]
 [ext_resource type="PackedScene" uid="uid://bcn8x0s4g3ayi" path="res://scenes/match_player_marker.tscn" id="5_marker"]
 [ext_resource type="Texture2D" uid="uid://okaijoyorc6m" path="res://assets/ui/Sample/Sample_BG.png" id="6_background"]
-[ext_resource type="Texture2D" path="res://assets/ui/panels/panel_default.png" id="7_panel"]
+[ext_resource type="Texture2D" uid="uid://by60j4kq6kxb4" path="res://assets/ui/panels/panel_default.png" id="7_panel"]
+
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/fixed_back_button.tscn" id="fixed_back_1"]
 
 [sub_resource type="StyleBoxTexture" id="PanelStyle"]
 texture = ExtResource("7_panel")
@@ -38,24 +40,20 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="SafeArea" type="MarginContainer" parent="." unique_id=1112520072]
-layout_mode = 0
+layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.025
 anchor_top = 0.035
 anchor_right = 0.975
 anchor_bottom = 0.985
-offset_top = 58.0
-offset_bottom = -72.0
+offset_top = -1.9000015
+offset_bottom = -131.8999
 theme_override_constants/margin_left = 10
 theme_override_constants/margin_right = 10
 
 [node name="RootLayout" type="VBoxContainer" parent="SafeArea" unique_id=1956032486]
 layout_mode = 2
 theme_override_constants/separation = 8
-
-[node name="Title" type="Label" parent="SafeArea/RootLayout" unique_id=1465676186]
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "경기 준비"
 
 [node name="FixturePanel" type="PanelContainer" parent="SafeArea/RootLayout" unique_id=381996154]
 layout_mode = 2
@@ -64,16 +62,6 @@ theme_override_styles/panel = SubResource("PanelStyle")
 [node name="FixtureColumn" type="VBoxContainer" parent="SafeArea/RootLayout/FixturePanel" unique_id=1931487716]
 layout_mode = 2
 theme_override_constants/separation = 3
-
-[node name="Competition" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn" unique_id=2001220899]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "K1 · 2027 시즌"
-
-[node name="Date" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn" unique_id=594459754]
-layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "2027-02-23"
 
 [node name="Matchup" type="Label" parent="SafeArea/RootLayout/FixturePanel/FixtureColumn" unique_id=110227771]
 layout_mode = 2
@@ -87,11 +75,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "경기 일정"
 horizontal_alignment = 1
-
-[node name="PitchHeading" type="Label" parent="SafeArea/RootLayout" unique_id=1392743430]
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-text = "내 팀 선발 배치"
 
 [node name="PitchArea" type="Control" parent="SafeArea/RootLayout" unique_id=909158411]
 custom_minimum_size = Vector2(0, 820)
@@ -387,14 +370,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "커리어 홈으로 돌아가기"
 
-[node name="FixedBackButton" type="Button" parent="." unique_id=132789352]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 128.0
-offset_bottom = 62.0
-theme_override_font_sizes/font_size = 16
-text = "‹ 뒤로"
 
 [node name="FixedSettingsButton" type="Button" parent="." unique_id=1170119925]
 layout_mode = 0
@@ -407,11 +382,11 @@ offset_bottom = 62.0
 theme_override_font_sizes/font_size = 16
 text = "⚙ 설정"
 
-[node name="SettingsDialog" type="AcceptDialog" parent="." unique_id=1297160754]
-title = "설정"
-ok_button_text = "확인"
-dialog_text = "FC_Sim 게임 설정
-화면 방향: 세로
-기준 해상도: 1080 × 2340
-
-세부 설정 항목은 순차적으로 연결합니다."
+[node name="FixedBackButton" parent="." instance=ExtResource("fixed_back_1")]
+z_index = 100
+layout_mode = 1
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 128.0
+offset_bottom = 62.0

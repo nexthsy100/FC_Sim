@@ -1,5 +1,5 @@
 extends Control
-## Scene-editable 2027 fixture calendar. Read-only: never advances time or simulates matches.
+## Scene-editable 2027 fixture calendar. Advances day-by-day through the selected date and simulates each day's fixtures.
 
 const SEASON := 2027
 const WEEKDAYS := ["일", "월", "화", "수", "목", "금", "토"]
@@ -31,7 +31,77 @@ var _selected_date := ""
 var _displayed_year := SEASON
 var _displayed_month := 1
 var _runtime: Object
+var _runner_configured := false
+var _runtime_configuration_error := "native_runtime_not_configured"
 var _simulation_busy := false
+var _simulation_popup: CanvasLayer
+var _simulation_popup_progress: ProgressBar
+var _simulation_popup_count: Label
+var _simulation_popup_fixture: Label
+var _simulation_popup_status: Label
+
+
+func _create_simulation_popup() -> void:
+	if is_instance_valid(_simulation_popup):
+		return
+	_simulation_popup = CanvasLayer.new()
+	_simulation_popup.layer = 100
+	add_child(_simulation_popup)
+	var overlay := ColorRect.new()
+	overlay.color = Color(0.015, 0.025, 0.045, 0.78)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_simulation_popup.add_child(overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_simulation_popup.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(520, 270)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	center.add_child(panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 16)
+	panel.add_child(layout)
+	var title := Label.new()
+	title.text = "일정 진행"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 24)
+	layout.add_child(title)
+	_simulation_popup_count = Label.new()
+	_simulation_popup_count.text = "경기 준비 중"
+	_simulation_popup_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(_simulation_popup_count)
+	_simulation_popup_progress = ProgressBar.new()
+	_simulation_popup_progress.custom_minimum_size = Vector2(0, 22)
+	_simulation_popup_progress.max_value = 1
+	_simulation_popup_progress.value = 0
+	_simulation_popup_progress.show_percentage = true
+	layout.add_child(_simulation_popup_progress)
+	_simulation_popup_fixture = Label.new()
+	_simulation_popup_fixture.text = "경기 목록 확인 중"
+	_simulation_popup_fixture.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_simulation_popup_fixture.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(_simulation_popup_fixture)
+	_simulation_popup_status = Label.new()
+	_simulation_popup_status.text = "시뮬레이션을 준비하고 있습니다."
+	_simulation_popup_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(_simulation_popup_status)
+
+
+func _show_simulation_popup() -> void:
+	_create_simulation_popup()
+	_simulation_popup.visible = true
+	_simulation_popup_count.text = "경기 준비 중"
+	_simulation_popup_progress.max_value = 1
+	_simulation_popup_progress.value = 0
+	_simulation_popup_fixture.text = "선택 날짜까지 날짜별 경기 및 일정 진행"
+	_simulation_popup_status.text = "시뮬레이션을 준비하고 있습니다."
+
+
+func _hide_simulation_popup() -> void:
+	if is_instance_valid(_simulation_popup):
+		_simulation_popup.visible = false
 
 func _ready() -> void:
 	if not CareerProfile.has_profile():
@@ -46,8 +116,8 @@ func _ready() -> void:
 		subtitle.text = "커리어 구단 데이터를 찾을 수 없습니다."
 		return
 	_competition_id = str(_team.get("league", "K1")).to_upper()
-	$BackButton.pressed.connect(_go_back_to_career)
 	$SettingsButton.pressed.connect(_show_settings)
+	simulate_button.text = "시뮬레이션/일정 진행"
 	simulate_button.pressed.connect(_on_simulate_pressed)
 	previous_button.pressed.connect(_change_month.bind(-1))
 	next_button.pressed.connect(_change_month.bind(1))
@@ -72,73 +142,130 @@ func _show_settings() -> void:
 
 
 func _configure_simulation_runtime() -> void:
+	_runner_configured = false
+	_runtime_configuration_error = "native_runtime_not_configured"
 	if not ClassDB.class_exists("OpenFootballRuntime"):
-		GDExtensionManager.load_extension("res://fc_sim_native.gdextension")
+		var load_status := GDExtensionManager.load_extension("res://fc_sim_native.gdextension")
+		print("[ScheduleUI] NATIVE_EXTENSION_LOAD status=", load_status)
 	if not ClassDB.class_exists("OpenFootballRuntime"):
-		simulation_status.text = "네이티브 경기 엔진을 사용할 수 없습니다."
-		simulate_button.disabled = true
+		_runtime_configuration_error = "OpenFootballRuntime_class_not_registered"
+		simulation_status.text = "네이티브 경기 엔진을 불러오지 못했습니다. Release DLL을 다시 빌드해 주세요."
+		push_error("[ScheduleUI] " + _runtime_configuration_error)
 		return
 	_runtime = ClassDB.instantiate("OpenFootballRuntime")
-	if _runtime == null or not FixtureMatchRunner.configure(_runtime):
-		simulation_status.text = "경기 엔진 연결에 실패했습니다."
-		simulate_button.disabled = true
+	if _runtime == null:
+		_runtime_configuration_error = "OpenFootballRuntime_instantiation_failed"
+		simulation_status.text = "경기 엔진 객체 생성에 실패했습니다."
+		push_error("[ScheduleUI] " + _runtime_configuration_error)
 		return
-	simulation_status.text = "선택한 날짜까지 K1·K2 전체 경기를 진행합니다."
+	if not FixtureMatchRunner.configure(_runtime):
+		_runtime_configuration_error = "FixtureMatchRunner_configure_failed_check_native_api_methods"
+		_runtime = null
+		simulation_status.text = "경기 엔진 API 연결에 실패했습니다. 네이티브 DLL 빌드와 검증을 확인해 주세요."
+		push_error("[ScheduleUI] " + _runtime_configuration_error)
+		return
+	_runner_configured = true
+	_runtime_configuration_error = ""
+	simulation_status.text = "선택한 날짜까지 하루씩 진행하며, 경기일에는 K1/K2 전체 경기를 시뮬레이션합니다."
+	print("[ScheduleUI] NATIVE_RUNTIME_CONFIGURED schedule_api=true")
 
 
 func _update_simulation_controls() -> void:
+	simulate_button.text = "시뮬레이션/일정 진행"
 	if _simulation_busy:
 		simulate_button.disabled = true
 		return
 	var current_date := GameState.get_current_date()
 	var is_past := _selected_date < current_date
-	simulate_button.disabled = is_past or _runtime == null
+	var has_fixtures: bool = not (_fixtures_by_date.get(_selected_date, []) as Array).is_empty()
+	# Current and future dates can advance; historical dates are always blocked.
+	simulate_button.disabled = is_past
 	if is_past:
-		simulation_status.text = "이미 진행한 날짜입니다. 현재 날짜: " + current_date
-	elif _runtime != null:
-		simulation_status.text = "선택 날짜까지 K1·K2 리그의 미완료 경기를 진행합니다."
+		simulation_status.text = "과거 날짜는 진행할 수 없습니다."
+	elif not has_fixtures:
+		simulation_status.text = "선택한 날짜까지 하루씩 진행합니다. 경기 일정이 있는 날에는 K1/K2 전체 경기를 시뮬레이션합니다."
+	elif _runner_configured:
+		simulation_status.text = "선택한 날짜까지 하루씩 진행하며, 매일 K1/K2 전체 경기와 우리 구단 경기를 처리합니다."
+	else:
+		simulation_status.text = "경기 일정이 있는 날짜를 진행하려면 네이티브 경기 엔진 연결이 필요합니다: " + _runtime_configuration_error
 
 
-func _on_simulation_progress(completed: int, total: int, fixture_label: String) -> void:
+func _on_simulation_progress(completed: float, total: int, fixture_label: String) -> void:
 	simulation_progress.max_value = maxi(1, total)
-	simulation_progress.value = completed
-	simulation_status.text = "시뮬레이션 %d / %d%s" % [completed, total,
-		(" · " + fixture_label) if not fixture_label.is_empty() else ""]
+	simulation_progress.value = clampf(completed, 0.0, float(total))
+	var safe_total := maxi(1, total)
+	var current_label := fixture_label if not fixture_label.is_empty() else "경기 준비 중"
+	simulation_status.text = "경기 진행률 %.1f / %d\\n%s" % [
+		completed, total, current_label]
+	if is_instance_valid(_simulation_popup):
+		_simulation_popup_count.text = "전체 경기 %.1f / %d" % [completed, total]
+		_simulation_popup_progress.max_value = safe_total
+		_simulation_popup_progress.value = clampf(completed, 0.0, float(total))
+		_simulation_popup_fixture.text = current_label
+		_simulation_popup_status.text = "경기 계산 중" if completed < total else "모든 경기 완료"
 
 
 func _on_simulate_pressed() -> void:
-	if _simulation_busy or _runtime == null:
+	if _simulation_busy:
 		return
 	if _selected_date < GameState.get_current_date():
 		_update_simulation_controls()
 		return
+
+	# Event-free ranges do not require a native match runtime.
+	if _runtime == null or not is_instance_valid(_runtime):
+		_runtime = null
+	elif not FixtureMatchRunner.configure(_runtime):
+		_runner_configured = false
+		_runtime = null
+	else:
+		_runner_configured = true
+		_runtime_configuration_error = ""
+
 	_simulation_busy = true
 	simulate_button.disabled = true
 	simulation_progress.value = 0
-	simulation_status.text = "시뮬레이션을 준비하고 있습니다."
-	var result: Dictionary = await FixtureMatchRunner.simulate_until_date(
+	simulation_status.text = "선택한 날짜까지 날짜별 일정을 진행하고 있습니다."
+	_show_simulation_popup()
+	await get_tree().process_frame
+	print("[ScheduleUI] SCHEDULE_PROGRESS_REQUEST target_date=", _selected_date,
+		" current_date=", GameState.get_current_date(),
+		" progressed_through=", GameState.get_progressed_through_date())
+	var result: Dictionary = await FixtureMatchRunner.advance_schedule_to_date(
 		_selected_date, Callable(self, "_on_simulation_progress"))
 	_simulation_busy = false
 	if bool(result.get("success", false)):
 		_load_fixtures()
 		_render_calendar()
 		_render_selected_date()
-		simulation_status.text = "완료 · %d경기 진행 · %d경기 기존 완료 · %.1f초" % [
-			int(result.get("processed", 0)), int(result.get("skipped", 0)),
-			float(result.get("elapsed_ms", 0)) / 1000.0]
-		simulation_progress.max_value = maxi(1, int(result.get("total", 0)))
-		simulation_progress.value = int(result.get("total", 0))
-		print("[ScheduleUI] DATE_SIMULATION_UI_COMPLETE ", result)
+		simulation_status.text = "선택 날짜까지 진행 완료 · %d일 · %d경기 진행 · %d경기 기존 완료 · 현재 날짜 %s" % [
+			int(result.get("processed_days", 0)), int(result.get("processed", 0)),
+			int(result.get("skipped", 0)), str(result.get("current_date", ""))]
+		simulation_progress.max_value = maxi(1, int(result.get("processed_days", 0)))
+		simulation_progress.value = int(result.get("processed_days", 0))
+		print("[ScheduleUI] SCHEDULE_PROGRESS_UI_COMPLETE ", result)
 	else:
 		simulation_status.text = "진행 실패: " + str(result.get("error", "원인을 확인할 수 없습니다."))
-		push_error("[ScheduleUI] DATE_SIMULATION_UI_FAILED " + str(result))
+		push_error("[ScheduleUI] SCHEDULE_PROGRESS_UI_FAILED " + str(result))
 	_update_simulation_controls()
 	if bool(result.get("success", false)):
-		simulation_status.text = "완료 · %d경기 진행 · %d경기 기존 완료 · %.1f초" % [
-			int(result.get("processed", 0)), int(result.get("skipped", 0)),
-			float(result.get("elapsed_ms", 0)) / 1000.0]
+		if is_instance_valid(_simulation_popup):
+			_simulation_popup_count.text = "일정 진행 %d일 완료" % int(result.get("processed_days", 0))
+			_simulation_popup_progress.max_value = maxi(1, int(result.get("processed_days", 0)))
+			_simulation_popup_progress.value = int(result.get("processed_days", 0))
+			_simulation_popup_fixture.text = "선택한 날짜까지 일정 진행이 완료되었습니다."
+			_simulation_popup_status.text = "경기 결과, 선수 상태, 날짜 저장 완료"
+			await get_tree().create_timer(1.2).timeout
+	_hide_simulation_popup()
+	if bool(result.get("success", false)):
+		simulation_status.text = "완료 · %d일 진행 · %d경기 시뮬레이션 · 현재 날짜 %s" % [
+			int(result.get("processed_days", 0)), int(result.get("processed", 0)),
+			str(result.get("current_date", ""))]
 	else:
 		simulation_status.text = "진행 실패: " + str(result.get("error", "원인을 확인할 수 없습니다."))
+
+
+
 
 func _load_fixtures() -> void:
 	_fixtures.clear()
@@ -238,7 +365,14 @@ func _render_selected_date() -> void:
 		int(date_info.year), int(date_info.month), int(date_info.day), WEEKDAYS[int(date_info.weekday)]
 	]
 	var current_date := GameState.get_current_date()
-	selected_date_status.text = "현재 진행 날짜" if _selected_date == current_date else ("이미 지난 날짜" if _selected_date < current_date else "예정 날짜")
+	if _selected_date == current_date:
+		selected_date_status.text = "현재 진행 날짜"
+	elif _selected_date == GameState.get_progressed_through_date():
+		selected_date_status.text = "일정 진행 완료 날짜"
+	elif _selected_date < current_date:
+		selected_date_status.text = "이미 지난 날짜"
+	else:
+		selected_date_status.text = "예정 날짜"
 	var rows: Array = _fixtures_by_date.get(_selected_date, [])
 	empty_date.visible = rows.is_empty()
 	for fixture in rows:
@@ -270,12 +404,28 @@ func _add_fixture_card(fixture: Dictionary) -> void:
 		result.text = "경기 예정"
 	if _is_user_fixture(fixture) and str(fixture.get("status", "scheduled")) == "scheduled" and record.is_empty():
 		prepare.visible = true
+		var fixture_date := str(fixture.get("date", ""))
+		var is_match_day := fixture_date == GameState.get_current_date()
+		prepare.disabled = not is_match_day
+		prepare.text = "경기 준비" if is_match_day else "경기일에 준비 가능"
 		prepare.pressed.connect(_open_match_preparation.bind(fixture_id))
+		if not is_match_day:
+			prepare.tooltip_text = "현재 커리어 날짜 %s · 경기 날짜 %s" % [
+				GameState.get_current_date(), fixture_date]
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fixture_cards.add_child(card)
 
 func _open_match_preparation(fixture_id: String) -> void:
+	var fixture := SeasonSchedule.get_fixture(fixture_id)
+	var fixture_date := str(fixture.get("date", ""))
+	var current_date := GameState.get_current_date()
+	if fixture.is_empty() or fixture_date != current_date:
+		push_warning("[ScheduleUI] MATCH_PREPARATION_BLOCKED fixture_id=%s fixture_date=%s current_date=%s" % [
+			fixture_id, fixture_date, current_date])
+		return
 	SeasonSchedule.set_selected_fixture_id(fixture_id)
+	print("[ScheduleUI] MATCH_PREPARATION_OPEN fixture_id=", fixture_id,
+		" date=", fixture_date)
 	get_tree().change_scene_to_file("res://scenes/match_preparation.tscn")
 
 func _is_user_fixture(fixture: Dictionary) -> bool:

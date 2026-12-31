@@ -2,13 +2,40 @@ use super::{MoveTerms, MoveTiming, PlayerSummary, Suitor, TransferMoveAssessment
 use crate::Country;
 use crate::club::player::mind::observation::CareerComparison;
 use crate::club::player::transfer::LevelFloor;
+use crate::club::staff::coach::projection::BorrowerPlayingTime;
 use crate::transfers::deal::offer::ArrivalTerm;
 use crate::transfers::gate::{TransferMoveStage as Stage, TransferPlausibilityReason as Reason};
 use crate::transfers::market::TransferWindowManager;
+use crate::transfers::pipeline::TransferRequest;
 use crate::transfers::squad::arrival::ArrivalProjection;
 use crate::transfers::view::club::ArrivalRoom;
 use crate::transfers::view::player::LoanMarket;
 use chrono::NaiveDate;
+
+impl Suitor<'_> {
+    pub(crate) fn post_loan_role(
+        &self,
+        target: &PlayerSummary,
+        start: NaiveDate,
+    ) -> Option<BorrowerPlayingTime> {
+        ArrivalProjection::post_loan_role(
+            self.country,
+            self.club.id,
+            target,
+            self.date,
+            start,
+            &self.incumbents,
+        )
+    }
+
+    pub(crate) fn can_wait_for(&self, request: &TransferRequest, target: &PlayerSummary) -> bool {
+        CareerComparison::enabled()
+            && target
+                .loan
+                .as_deref()
+                .is_some_and(|loan| request.can_wait_for(loan, self.country, self.date))
+    }
+}
 
 impl MoveTerms {
     pub fn when_available(mut self, target: &PlayerSummary) -> Self {
@@ -77,8 +104,21 @@ impl LoanMarket {
         {
             return Err(Reason::PlayingOnLoan);
         }
-        if owner.protected && !terms.release_clause_triggered && !terms.is_loan {
+        if owner.protected
+            && !terms.release_clause_triggered
+            && !terms.is_loan
+            && !owner
+                .valuation
+                .is_some_and(|v| v.qualifies(self.spell, terms.fee.unwrap_or_default()))
+        {
             return Err(Reason::ProtectedByOwner);
+        }
+        if terms.is_loan {
+            let start = self.spell.expires.max(suitor.date);
+            let rights = self.employer_until.ok_or(Reason::MissingSeller)?;
+            return (start < rights)
+                .then_some(start)
+                .ok_or(Reason::RightsExpire);
         }
         self.delivery(suitor.country, suitor.date)
             .map(|(start, _)| start)
@@ -116,6 +156,11 @@ impl TransferMoveAssessment {
         if self.stage <= Stage::CanScoutQuietly {
             return self;
         }
+        // A later loan can be discussed while the current spell runs.
+        // Only a purchase has to wait for a place on the permanent list.
+        if terms.is_loan {
+            return self.cap(Stage::CanShortlistInternally, Some(Reason::FutureEnquiry));
+        }
         let room = ArrivalRoom::read(
             suitor.country,
             suitor.club,
@@ -129,9 +174,6 @@ impl TransferMoveAssessment {
                 Some(Reason::RegistrationUnavailable),
             );
         }
-        if terms.is_loan {
-            return self.cap(Stage::CanShortlistInternally, Some(Reason::FutureEnquiry));
-        }
         let wage = target.asking_wage.max(f64::from(target.salary));
         if !room.admits(nationality, 0.0, wage as u32) {
             return self.cap(
@@ -143,14 +185,9 @@ impl TransferMoveAssessment {
             return self.cap(Stage::CanShortlistInternally, Some(Reason::UnaffordableFee));
         }
         if self.stage >= Stage::CanStartNegotiation
-            && ArrivalProjection::post_loan_role(
-                suitor.country,
-                suitor.club.id,
-                target,
-                suitor.date,
-                start,
-            )
-            .is_none_or(|r| r.share <= 0.0)
+            && suitor
+                .post_loan_role(target, start)
+                .is_none_or(|r| r.share <= 0.0)
         {
             return self.cap(
                 Stage::CanShortlistInternally,

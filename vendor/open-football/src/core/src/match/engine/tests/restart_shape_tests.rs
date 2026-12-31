@@ -5,6 +5,7 @@
 use super::goal_celebration_tests::squad;
 use crate::r#match::engine::ball::ball::PassOriginRestart;
 use crate::r#match::engine::engine::FootballEngine;
+use crate::r#match::engine::events::EventCollection;
 use crate::r#match::engine::officiating::restart_shape::{RestartShape, RestartStation};
 use crate::r#match::engine::player::events::players::{FoulSeverity, PlayerEventDispatcher};
 use crate::r#match::engine::result::Score;
@@ -145,6 +146,153 @@ fn a_penalty_empties_the_area_and_the_arc() {
             p.id
         );
     }
+}
+
+#[test]
+fn penalty_stations_stay_snapped_through_light_tick_movement() {
+    let (mut field, mut context) = pitch();
+    let fouler = field
+        .players
+        .iter()
+        .find(|p| {
+            p.side == Some(PlayerSide::Right)
+                && !p.tactical_position.current_position.is_goalkeeper()
+        })
+        .map(|p| p.id)
+        .unwrap();
+    // The right-hand defending penalty area; the foul awards a penalty
+    // to the Left side. Crowd the defending outfielders around the spot so
+    // the restart planner has players who genuinely need to retreat.
+    let foul_spot = Vector3::new(W - 60.0, H * 0.5, 0.0);
+    crowd_round(&mut field, foul_spot);
+    PlayerEventDispatcher::award_restart_for_foul(
+        fouler,
+        FoulSeverity::Normal,
+        foul_spot,
+        &mut field,
+        &mut context,
+    );
+    assert_eq!(
+        field.ball.awaiting_restart.map(|restart| restart.origin),
+        Some(PassOriginRestart::Penalty)
+    );
+
+    let mut match_data = ResultMatchPositionData::empty();
+    let mut tick_context = GameTickContext::new(&field, &context.players);
+    FootballEngine::<840, 545>::game_tick(
+        &mut field,
+        &mut context,
+        &mut match_data,
+        &mut tick_context,
+    );
+
+    let stations: Vec<(u32, Vector3<f32>)> = field
+        .players
+        .iter()
+        .filter_map(|player| {
+            player
+                .set_piece_station
+                .map(|station| (player.id, station))
+        })
+        .collect();
+    assert!(!stations.is_empty(), "penalty stations were not assigned");
+
+    // The light tick is the path that previously let the already-snapped
+    // players resume their open-play velocity between full AI ticks.
+    for (player_id, _) in &stations {
+        field.get_player_mut(*player_id).unwrap().velocity =
+            Vector3::new(0.8, 0.3, 0.0);
+    }
+    let mut events = EventCollection::new();
+    FootballEngine::<840, 545>::game_tick_light(
+        &mut field,
+        &mut context,
+        &mut match_data,
+        &mut tick_context,
+        &mut events,
+    );
+
+    for (player_id, station) in stations {
+        let player = field.get_player(player_id).unwrap();
+        assert_eq!(
+            player.position, station,
+            "player {player_id} drifted from penalty station"
+        );
+        assert_eq!(
+            player.velocity,
+            Vector3::zeros(),
+            "player {player_id} retained velocity at penalty station"
+        );
+    }
+}
+
+#[test]
+fn a_goal_kick_stations_opponents_outside_the_penalty_area() {
+    let (mut field, _) = pitch();
+    let taker = field
+        .players
+        .iter()
+        .find(|p| {
+            p.side == Some(PlayerSide::Left)
+                && p.tactical_position.current_position.is_goalkeeper()
+        })
+        .map(|p| p.id)
+        .unwrap();
+    let spot = Vector3::new(2.0, H * 0.5, 0.0);
+
+    // Put every opposing outfielder deep in the left penalty area, but not
+    // necessarily within the 9.15 m circle around the goal-kick spot.
+    for player in field.players.iter_mut().filter(|p| {
+        p.side == Some(PlayerSide::Right)
+            && !p.tactical_position.current_position.is_goalkeeper()
+    }) {
+        player.position = Vector3::new(40.0, H * 0.5, 0.0);
+    }
+
+    assert!(
+        !RestartShape::formed(
+            PassOriginRestart::GoalKick,
+            &field.players,
+            field.get_player(taker).unwrap(),
+            spot,
+            0.0,
+            H,
+        ),
+        "the goal kick is not ready while opponents remain in the area"
+    );
+
+    let stations = RestartShape::restraint(
+        PassOriginRestart::GoalKick,
+        &field.players,
+        taker,
+        spot,
+        W,
+        H,
+    );
+    assert!(!stations.is_empty(), "opponents inside the area need stations");
+    for station in stations {
+        field.get_player_mut(station.player_id).unwrap().position = station.position;
+    }
+
+    assert!(
+        RestartShape::formed(
+            PassOriginRestart::GoalKick,
+            &field.players,
+            field.get_player(taker).unwrap(),
+            spot,
+            0.0,
+            H,
+        ),
+        "the goal kick becomes ready once opponents are moved outside the area"
+    );
+    assert!(
+        PassOriginRestart::GoalKick.keeps_opponents_off(),
+        "goal kicks must enter the opponent-restriction lifecycle"
+    );
+    assert!(
+        RestartShape::is_shaped(PassOriginRestart::GoalKick),
+        "goal-kick retreat stations must remain held while the restart waits"
+    );
 }
 
 #[test]

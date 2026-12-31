@@ -6,10 +6,10 @@ Prices and sequences one transaction once a move is plausible: what a bidding wa
 ## Requirements
 
 ### Requirement: Competing bidders raise the price and the seller's willingness to engage
-The system SHALL require any bid for a player under multi-club interest to exceed the current highest rival offer by a minimum raise before it counts as a real improvement, and SHALL increase the seller's willingness to negotiate as the number of rival bidders grows, with diminishing returns.
+The system SHALL require any bid for a player under multi-club interest to exceed the current highest rival offer by a minimum raise before it counts as a real improvement, and SHALL increase the seller's willingness to negotiate as the number of rival bidders grows, with diminishing returns. Only comparable bids for the same type of move and delivery SHALL compete on price. The minimum raise determines whether a bid improves the price. It SHALL NOT prevent acceptance of another qualifying fee for a player who has gained value on loan.
 
 #### Scenario: Minimum raise enforced against a rival's offer
-- **WHEN** a club bids on a player who already has a live rival offer
+- **WHEN** a club bids on a player who already has a comparable live rival offer
 - **THEN** the new bid must exceed the rival offer by at least 4% to be treated as a genuine raise
 
 #### Scenario: Seller willingness saturates with rival count
@@ -48,6 +48,8 @@ The system SHALL fix the buyer's opening wage offer at the value used in the fir
 ### Requirement: A seller answers knowing how ready it is to replace the player
 
 For a permanent offer the owner SHALL read its current intention for the player. It SHALL assess readiness to replace him on a scale from not at all to fully, using the level of available players behind him in his shirt, attainable targets the desk knows about, and the time left in the seller's window to complete a signing.
+
+For a qualifying bid at or above the increased value of an active loanee, the mandatory fee acceptance rule SHALL take precedence over discretionary pricing, protection, readiness, net return and retention judgements. The club SHALL record the effect on its plans and honour existing rights. The following discretionary rules govern other offers.
 
 The fee the seller seeks in negotiation SHALL rise continuously as readiness falls and as the player's importance to the club rises, for
 buyers at home and abroad alike. When readiness is low, the player is a first choice and too few days remain to sign
@@ -130,7 +132,7 @@ At the seller's fee decision the club SHALL use its own current facts, including
 ### Requirement: A buyer that has just banked a fee is asked for more
 A selling club SHALL raise its asking price to a buyer in proportion to how large the fees that buyer has received
 this window are against the price asked, with diminishing effect, and more so when the buyer is replacing a player
-it has just sold. A buyer with no fresh income SHALL be asked the ordinary price.
+it has just sold. A buyer with no fresh income SHALL be asked the ordinary price. A premium for the buyer's receipts SHALL NOT raise the mandatory acceptance threshold for an appreciating loanee.
 
 #### Scenario: Flush with a record sale
 - **WHEN** a club that received 100M last week asks about a 30M player
@@ -249,7 +251,7 @@ A substantive refusal SHALL be remembered for the player, parent and borrower ac
 
 ### Requirement: Agreed football and terms survive consistent checks
 
-Each decision SHALL assess the proposed loan as a temporary move with its term, proposed role, wage share and actual rights. The parties SHALL be able to revisit an offer when circumstances change. A club SHALL NOT reject a loan because it counted the same offer or the same reserved place twice. Failure SHALL leave no new registration or duplicate charge.
+Each decision SHALL assess the proposed loan as a temporary move with its term, proposed role, wage share and actual rights. The estimate of likely use SHALL remain separate from the agreed position, role, share, appearance minimum and term. At final checks the borrower SHALL be able to honour the agreement over the remaining eligible fixtures, the owner SHALL still authorise the specific job and the terms SHALL remain valid. A different estimate alone SHALL NOT invalidate a deliverable commitment. The parties SHALL be able to revisit a proposal while changes are permitted. A club SHALL NOT reject a loan because it counted the same offer or the same reserved place twice. Failure SHALL leave no new registration or duplicate charge.
 
 #### Scenario: The borrower still has the same opening
 
@@ -260,3 +262,122 @@ Each decision SHALL assess the proposed loan as a temporary move with its term, 
 
 - **WHEN** an independent arrival leaves insufficient football or capacity before the loan is completed
 - **THEN** the club can withdraw, the change in circumstances is distinguishable from the original assessment and the failed loan releases its reservations
+
+#### Scenario: A forecast falls but the agreement still fits
+
+- **WHEN** the initial forecast of 90% becomes 82% before registration, the parties agreed 70% in the same position, the minimum appearances remain feasible and the other conditions hold
+- **THEN** the club registers the player once with the agreed 70% share, counting its own reservation once and keeping the forecast distinct from the promise
+
+#### Scenario: The previous terms no longer fit
+
+- **WHEN** a competing commitment reduces available use to 40% against a promise of 70%, or the remaining fixtures cannot support the agreed appearance minimum
+- **THEN** the original commitment fails the check and the reason distinguishes lost playing time from a change of parent authority, cost or eligibility
+- **AND** failure without an agreed lawful revision leaves the original registration intact and releases or refunds the failed deal's commitments once, including across countries
+
+### Requirement: The owner accepts a qualifying offer for a player who gained value on loan
+
+For a player whose current valuation exceeds his valuation at the start of the active loan, the owner SHALL accept every admissible permanent offer whose guaranteed transfer fee equals or exceeds that current valuation. The comparison SHALL use the valuation at the seller's fee decision and include guaranteed instalments exactly once. Contingent payments, possible sell-on income, loan fees and wage savings SHALL add nothing to the qualifying amount. The owner SHALL neither demand more nor withhold acceptance on discretionary grounds. Other bids SHALL retain ordinary evaluation.
+
+The buyer and player SHALL still agree terms. Registration SHALL follow the spell and respect prior options, obligations, binding agreements and the ordinary completion checks. A fee acceptance alone SHALL transfer no registration, create no public listing and settle no money. A signed agreement SHALL retain its terms through subsequent valuation changes.
+
+#### Scenario: The borrower meets the new value exactly
+
+- **WHEN** a keeper valued at 200,000 at departure is now worth 300,000, his owner wants him back and his borrower offers 250,000 up front and 50,000 guaranteed later without an option
+- **THEN** the owner accepts the fee and the borrower can negotiate personal terms while the loan continues
+- **AND** if the player agrees and all checks pass, the permanent registration and settlement occur once at the permitted date under the signed terms
+
+#### Scenario: A bonus would be needed
+
+- **WHEN** the current valuation is 300,000 and the highest guaranteed amount is 299,999 plus a possible 50,000 bonus
+- **THEN** the offer has no mandatory acceptance and the owner can negotiate or decline
+- **AND** an unchanged or lower valuation also leaves the decision to ordinary rules
+
+#### Scenario: Two clubs meet the fee
+
+- **WHEN** a borrower and a foreign club each submit eligible offers meeting the increased value before any agreement binds the player
+- **THEN** the owner accepts both fees even if neither beats the other by four percent
+- **AND** the player can choose either eligible role or reject both, with at most one signed acquisition and release of losing commitments
+
+#### Scenario: A right already exists
+
+- **WHEN** appreciation occurs under a binding purchase obligation or a borrower exercises a valid option
+- **THEN** the existing terms and priority stand, even at a lower price, and no conflicting sale can be completed
+- **AND** a rival offer while an option is unresolved can proceed only on the existing conditional terms
+
+#### Scenario: Parallel offers for a player still at home
+
+- **WHEN** an interested buyer and a different prospective borrower open talks for the same available reserve
+- **THEN** neither fee is compared with the other and a pending bid or fee decision alone leaves the other route open
+- **AND** the first binding outcome under the ordinary agreement rules stops incompatible work and releases losing reservations once, including across countries
+- **AND** a failed move before delivery restores only currently approved availability without creating a registration or duplicating a charge
+
+### Requirement: The parties can resolve an objection within the same loan talks
+
+Before a loan becomes binding the player, parent and borrower SHALL each be able to identify a specific obstacle to an otherwise feasible agreement. When a supported alternative resolves that obstacle within the existing time and round limits, the parties SHALL have one opportunity to consider a revised package in the same negotiation. They SHALL reconsider affected terms, including any change in role, minimum use, term, fee or wage split, with the original player disposition. No party SHALL be committed to altered terms without consent.
+
+An explicit final refusal, a binding incompatibility or exhaustion of the opportunity SHALL end this revision. An unchanged proposal SHALL respect the refusal across routes. A new enquiry before the refusal expires SHALL require a material change relevant to the specific objection. The outcome SHALL distinguish the party, stage and known reason for failure.
+
+#### Scenario: The clubs close a financial gap
+
+- **WHEN** a borrower explains that it cannot meet the standard wage share, the owner agrees to waive its fee and retain the whole salary for the approved role and the player accepts the terms
+- **THEN** the negotiation can continue on the revised quote without reopening the old offer, creating a second reservation or reducing the player's salary
+- **AND** if the only permitted quote is still unaffordable, negotiations end with the actual obstacle recorded
+
+#### Scenario: The player asks for a shorter term
+
+- **WHEN** a borrower can offer starts until its incumbent returns, the player would accept that period but objects to spending the rest of the season on the bench, and the parent can agree
+- **THEN** the clubs and player can agree the shorter term using its actual fixtures, cost and registration dates within the current talks
+- **AND** a revision that leaves no playable fixture fails and releases all unused commitments
+
+#### Scenario: The role changes during talks
+
+- **WHEN** a new arrival takes the starting job before the loan is binding and the parties are open to a real remaining deputy job
+- **THEN** the borrower can propose the smaller duty with a fresh check and explicit agreement by both player and owner, including after an earlier personal decision
+- **AND** if either still requires first choice, the borrower cannot complete a deputy deal or retry the same rejected role through a different route
+
+#### Scenario: A binding agreement loses its opening
+
+- **WHEN** the promised role becomes impossible after the terms are binding and no permitted revision exists
+- **THEN** the parties follow the existing failure and settlement rules, with no unilateral downgrade or new opportunity to roll for acceptance
+
+### Requirement: Test continuity of the actual loan before commitment
+
+Before the player is asked to agree, the clubs SHALL check whether the proposed terms can reach registration within known deadlines. At each subsequent check they SHALL assess the original position, duty, dates, minimum use, contribution and permissions against current facts. A different preferred job, a refreshed advertisement or an equivalent place in an unchanged formation SHALL NOT by itself withdraw a feasible job. A required permission SHALL remain verifiable independently of a search record. A proposal with a known unresolved incompatibility SHALL NOT advance on the assumption that it will disappear.
+
+#### Scenario: A routine refresh while talks continue
+- **WHEN** the listing is replaced during agreed talks but owner registration, explicit approvals, conditions, role and availability still support the same loan
+- **THEN** the unchanged agreement remains eligible for completion
+- **AND** the player being protected for that very deal is no evidence of a conflicting move
+
+#### Scenario: The coach now prefers another plan
+- **WHEN** the coach would now offer a different duty first, or has reordered interchangeable places, but the original position and duty still meet the agreed use and all permissions remain current
+- **THEN** the original proposal remains viable without a silent change to a different role or a new offer
+
+#### Scenario: A permission ends too early
+- **WHEN** the earliest possible registration falls after the authorised period or leaves fewer fixtures than the agreed minimum can use
+- **THEN** the parties must resolve the issue before seeking personal agreement or stop the proposal on the known ground
+- **AND** crossing the last valid date never extends approval by default
+
+#### Scenario: A real change defeats an earlier approval
+- **WHEN** a required permission expires, the owner loses control of the contract, support is revoked or the borrower commits the required football to a different arrival
+- **THEN** the incompatible terms cannot be registered even if the earlier checks passed
+- **AND** an unknown required permission cannot be inferred from a live advertisement
+
+#### Scenario: A revised agreement is still permitted
+- **WHEN** the original duty becomes unavailable and a shorter acceptable job can be offered within the existing revision, phase and time limits
+- **THEN** every affected party can consider the change using the existing negotiation and disposition
+- **AND** the new version supersedes the earlier one only with the required consent and carries a single reservation
+
+### Requirement: One decision settles each attempted loan delivery
+
+Domestic and cross-border delivery SHALL enforce the same current rights, costs, promised football and capacity at the point each authority decides. Every failed attempt SHALL leave the parties free of its own reservations and duplicate charges. Processing the same terminal result again SHALL have no additional effect.
+
+#### Scenario: Two agreements compete for one position
+- **WHEN** two players would use the same remaining starting place and one is registered before the other is delivered
+- **THEN** the second decision respects the first commitment and releases only its own claims if it can no longer be delivered
+- **AND** a genuinely independent duty remains available
+
+#### Scenario: The parent withdraws before foreign delivery
+- **WHEN** the receiving club has agreed but the parent can no longer release the player at the ordered cross-border handoff
+- **THEN** the attempt fails without a new registration or duplicate financial effect
+- **AND** replaying the failure leaves other negotiations and reservations intact

@@ -20,7 +20,8 @@
 //! time.
 
 use super::bench::Bench;
-use crate::r#match::{MATCH_TIME_INCREMENT_MS, MatchContext, MatchField};
+use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
+use crate::r#match::{MatchContext, MatchField};
 use nalgebra::Vector3;
 
 /// One change, as the picture sees it: two men and the three points between
@@ -52,11 +53,13 @@ pub struct Changeover {
     /// in one place. He runs to the halfway line and they cross there, which
     /// is the older Law and the only version of it that is a picture.
     meet: Vector3<f32>,
-    /// And the slot the man coming on is taking over — the outgoing player's
-    /// formation spot, which is where an instant swap would have written him.
-    /// He runs there in one leg from the fourth official's shoulder, where
-    /// `MatchField::substitute_player` stood him.
+    /// And the slot the man coming on is taking over. Usually this is the
+    /// outgoing player's formation spot; during a penalty restart it is the
+    /// outgoing player's already-formed penalty station.
     slot: Vector3<f32>,
+    /// Once the entrance shot finishes, place the substitute directly on
+    /// the inherited live slot instead of making him walk there off-camera.
+    snap_on_land: bool,
 }
 
 /// **Play has stopped and two men are crossing the line.**
@@ -247,8 +250,8 @@ impl SubstitutionBreak {
     /// s of match clock, a triple 7.2 — and where either walker has got to
     /// when it expires is the match's business rather than the window's:
     ///
-    /// - the man coming ON is one of the eleven and keeps running to his slot
-    ///   under his own AI once play resumes, which is what a substitute does;
+    /// - the man coming ON is shown running onto the pitch for the entrance
+    ///   shot, then is placed on his inherited slot when that shot ends;
     /// - the man coming OFF is handed to
     ///   `MatchField::settle_touchline`, which walks him the rest of the way
     ///   while the football goes on around him.
@@ -300,6 +303,7 @@ impl SubstitutionBreak {
         player_in_id: u32,
         meet: Vector3<f32>,
         slot: Vector3<f32>,
+        snap_on_land: bool,
     ) {
         self.changes.push(Changeover {
             player_out_id,
@@ -307,6 +311,7 @@ impl SubstitutionBreak {
             is_home,
             meet,
             slot,
+            snap_on_land,
         });
         // Every man added to the window buys another [`Self::PAN_MS`] of the
         // camera's time — the ground the pan has to cover to reach him — and
@@ -454,6 +459,18 @@ impl SubstitutionBreak {
         position.y += uy * step;
     }
 
+    /// Complete the visible entrance at its endpoint. The camera has shown
+    /// the substitute run onto the pitch; the remaining tactical walk is not
+    /// part of the substitution presentation and must not delay the restart.
+    fn snap_to_slot(
+        position: &mut Vector3<f32>,
+        velocity: &mut Vector3<f32>,
+        slot: Vector3<f32>,
+    ) {
+        *position = slot;
+        *velocity = Vector3::zeros();
+    }
+
     /// Hand both walkers back to the match.
     ///
     /// ⚠ **This used to PUT the man coming on exactly where an instant swap
@@ -464,13 +481,30 @@ impl SubstitutionBreak {
     /// `substitution` row of the player-teleport census that was watching for
     /// exactly this.
     ///
-    /// So nothing is landed. He is one of the eleven with a real position and
-    /// a real velocity, and the moment play resumes his own AI carries him the
-    /// rest of the way to his slot, which is what a substitute jogging into
-    /// position looks like. The only thing this still does is let go of the
-    /// man walking off.
-    fn land(&self, field: &mut MatchField) {
+    /// The entrance itself remains visible for [`Self::RUN_MS`]. The
+    /// remaining walk to the inherited slot is not part of the picture:
+    /// place the incoming player on the inherited formation slot, or on the
+    /// already-formed penalty station when a penalty is live. The entrance
+    /// remains visible; only the unshown tactical walk is removed. The outgoing
+    /// player is still released to the touchline settlement path below.
+    fn land(&self, field: &mut MatchField, match_time_ms: u64) {
         for change in &self.changes {
+            // Every incoming player skips the unshown tactical walk after
+            // the entrance presentation. A penalty uses its live station;
+            // other substitutions use the outgoing player's inherited slot.
+            if change.snap_on_land {
+                if let Some(player) = field.players.iter_mut().find(|p| p.id == change.player_in_id) {
+                    let from = player.position;
+                    Self::snap_to_slot(&mut player.position, &mut player.velocity, change.slot);
+                    #[cfg(feature = "match-logs")]
+                    eprintln!(
+                        "[FC_Sim][SUBSTITUTION] event=POSITION_SNAPPED match_time_ms={} player_in_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2}",
+                        match_time_ms, change.player_in_id, from.x, from.y, change.slot.x, change.slot.y,
+                    );
+                    #[cfg(not(feature = "match-logs"))]
+                    let _ = (match_time_ms, from);
+                }
+            }
             // A man still held here has not reached the touchline —
             // `walk_off` releases everybody else the tick they cross. Let him
             // walk home from wherever he has got to rather than stand there
@@ -522,7 +556,7 @@ impl SubstitutionBreak {
     /// Land the walkers, wave play on, and hand the waiting restart back the
     /// patience the window spent for it.
     fn close(field: &mut MatchField, context: &mut MatchContext, window: SubstitutionBreak) {
-        window.land(field);
+        window.land(field, context.total_match_time);
         // What the change actually cost, which is the figure the replay sizes its
         // shot from. Capped at the window's own length: a half-time whistle can
         // close a window early through `finish_substitution_break`, and a shot
@@ -567,12 +601,30 @@ impl SubstitutionBreak {
         // 1 000 ticks, which blows every patience in that file, so the ticks the
         // substitution spent are given back rather than charged to a man who was
         // standing still under orders.
-        let spent = spent_ms / MATCH_TIME_INCREMENT_MS;
+        let spent = spent_ms / PHYSICS_STEP_MS;
         if let Some(restart) = field.ball.awaiting_restart.as_mut() {
             restart.awarded_tick = restart.awarded_tick.saturating_add(spent);
             if let Some(settled) = restart.settled_tick.as_mut() {
                 *settled = settled.saturating_add(spent);
             }
         }
+    }
+}
+
+
+#[cfg(test)]
+mod substitution_placement_tests {
+    use super::*;
+
+    #[test]
+    fn entrance_finishes_at_slot_without_a_follow_up_walk() {
+        let mut position = Vector3::new(12.0, 18.0, 0.0);
+        let mut velocity = Vector3::new(0.66, 0.0, 0.0);
+        let slot = Vector3::new(140.0, 92.0, 0.0);
+
+        SubstitutionBreak::snap_to_slot(&mut position, &mut velocity, slot);
+
+        assert_eq!(position, slot);
+        assert_eq!(velocity, Vector3::zeros());
     }
 }

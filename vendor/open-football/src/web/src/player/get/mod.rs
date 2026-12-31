@@ -1,16 +1,18 @@
 pub mod routes;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
+use crate::player::competition::PlayerCompetitionLabel;
 use crate::player::{PlayerPageChrome, PlayerPageColors};
-use crate::shared::friendly_source::FriendlySourceSlug;
 use crate::shared::potential_stars::{PotentialStarsView, StarRating};
 use crate::shared::slug::{PlayerPage, PlayerSlug};
-use crate::views::{MenuSection, SubTitleFlag};
+use crate::views::{ContractTeam, MenuSection, SubTitleFlag};
 use crate::{ApiError, ApiResult, GameAppData, I18n};
 use askama::Template;
 use axum::extract::{Path, Query, State};
 use axum::response::{IntoResponse, Response};
+use chrono::NaiveDate;
+use core::club::player::development::SkillKey;
 use core::utils::FormattingUtils;
 // Aliased: this module defines its own `PlayerStatistics` DTO, and the
 // two would otherwise collide.
@@ -114,7 +116,7 @@ pub struct PlayerViewModel {
     pub id: u32,
     pub contract: Option<PlayerContractDto>,
     pub age: u8,
-    pub team_slug: String,
+    pub contract_team: Option<ContractTeam>,
     pub team_name: String,
     pub country_slug: String,
     pub country_code: String,
@@ -186,9 +188,7 @@ pub struct PlayerStatistics {
     pub clean_sheets: u16,
 }
 
-/// A single row of the player overview's Statistics panel: the resolved,
-/// localized competition label plus that competition's stats. Covers the
-/// aggregated League and Friendly lines as well as each cup.
+/// One competition's localized label and current-season statistics.
 pub struct CompetitionStatisticsRow {
     pub competition_name: String,
     pub stats: PlayerStatistics,
@@ -200,7 +200,30 @@ pub struct PlayerContractDto {
     pub squad_status: String,
 }
 
+/// Only the whole rating and direction cross the template boundary.
+pub struct SkillRating {
+    pub value: u8,
+    pub direction: i8,
+}
+
+impl SkillRating {
+    fn new(raw: f32, start: Option<f32>) -> Self {
+        let value = raw.floor() as u8;
+        let mut direction = 0;
+        if let Some(old) = start.filter(|v| *v > 0. && raw > 0.) {
+            // At a decimal boundary the stored pair can differ from 0.10
+            // by up to one unit of precision on the 1–20 scale.
+            let tolerance = f32::EPSILON * raw.max(old);
+            if value != old.floor() as u8 || (raw - old).abs() + tolerance >= 0.10 {
+                direction = if raw > old { 1 } else { -1 };
+            }
+        }
+        Self { value, direction }
+    }
+}
+
 pub struct PlayerSkillsDto {
+    pub explanation: Option<String>,
     pub technical: TechnicalDto,
     pub mental: MentalDto,
     pub physical: PhysicalDto,
@@ -209,63 +232,63 @@ pub struct PlayerSkillsDto {
 }
 
 pub struct TechnicalDto {
-    pub corners: u8,
-    pub crossing: u8,
-    pub dribbling: u8,
-    pub finishing: u8,
-    pub first_touch: u8,
-    pub free_kick_taking: u8,
-    pub heading: u8,
-    pub long_shots: u8,
-    pub long_throws: u8,
-    pub marking: u8,
-    pub passing: u8,
-    pub penalty_taking: u8,
-    pub tackling: u8,
-    pub technique: u8,
+    pub corners: SkillRating,
+    pub crossing: SkillRating,
+    pub dribbling: SkillRating,
+    pub finishing: SkillRating,
+    pub first_touch: SkillRating,
+    pub free_kick_taking: SkillRating,
+    pub heading: SkillRating,
+    pub long_shots: SkillRating,
+    pub long_throws: SkillRating,
+    pub marking: SkillRating,
+    pub passing: SkillRating,
+    pub penalty_taking: SkillRating,
+    pub tackling: SkillRating,
+    pub technique: SkillRating,
 }
 
 pub struct MentalDto {
-    pub aggression: u8,
-    pub anticipation: u8,
-    pub bravery: u8,
-    pub composure: u8,
-    pub concentration: u8,
-    pub decisions: u8,
-    pub determination: u8,
-    pub flair: u8,
-    pub leadership: u8,
-    pub off_the_ball: u8,
-    pub positioning: u8,
-    pub teamwork: u8,
-    pub vision: u8,
-    pub work_rate: u8,
+    pub aggression: SkillRating,
+    pub anticipation: SkillRating,
+    pub bravery: SkillRating,
+    pub composure: SkillRating,
+    pub concentration: SkillRating,
+    pub decisions: SkillRating,
+    pub determination: SkillRating,
+    pub flair: SkillRating,
+    pub leadership: SkillRating,
+    pub off_the_ball: SkillRating,
+    pub positioning: SkillRating,
+    pub teamwork: SkillRating,
+    pub vision: SkillRating,
+    pub work_rate: SkillRating,
 }
 
 pub struct PhysicalDto {
-    pub acceleration: u8,
-    pub agility: u8,
-    pub jumping_reach: u8,
-    pub natural_fitness: u8,
-    pub pace: u8,
-    pub stamina: u8,
-    pub strength: u8,
+    pub acceleration: SkillRating,
+    pub agility: SkillRating,
+    pub jumping_reach: SkillRating,
+    pub natural_fitness: SkillRating,
+    pub pace: SkillRating,
+    pub stamina: SkillRating,
+    pub strength: SkillRating,
 }
 
 pub struct GoalkeepingDto {
-    pub aerial_reach: u8,
-    pub command_of_area: u8,
-    pub communication: u8,
-    pub eccentricity: u8,
-    pub first_touch: u8,
-    pub handling: u8,
-    pub kicking: u8,
-    pub one_on_ones: u8,
-    pub passing: u8,
-    pub punching: u8,
-    pub reflexes: u8,
-    pub rushing_out: u8,
-    pub throwing: u8,
+    pub aerial_reach: SkillRating,
+    pub command_of_area: SkillRating,
+    pub communication: SkillRating,
+    pub eccentricity: SkillRating,
+    pub first_touch: SkillRating,
+    pub handling: SkillRating,
+    pub kicking: SkillRating,
+    pub one_on_ones: SkillRating,
+    pub passing: SkillRating,
+    pub punching: SkillRating,
+    pub reflexes: SkillRating,
+    pub rushing_out: SkillRating,
+    pub throwing: SkillRating,
 }
 
 pub struct PlayerAttributesDto {
@@ -560,74 +583,102 @@ impl PlayerAttributesDto {
 }
 
 impl PlayerSkillsDto {
-    fn build(player: &Player) -> PlayerSkillsDto {
+    fn build(player: &Player, now: NaiveDate, i18n: &I18n) -> PlayerSkillsDto {
+        let comparison = player.development_comparison(now);
+        let rating = |key: SkillKey, raw| {
+            SkillRating::new(raw, comparison.map(|(_, values)| values[key.idx()]))
+        };
         PlayerSkillsDto {
+            explanation: comparison.map(|(since, _)| {
+                i18n.t("skill_movement_since")
+                    .replace("{date}", &i18n.format_date(since))
+            }),
             technical: TechnicalDto {
-                corners: player.skills.technical.corners.floor() as u8,
-                crossing: player.skills.technical.crossing.floor() as u8,
-                dribbling: player.skills.technical.dribbling.floor() as u8,
-                finishing: player.skills.technical.finishing.floor() as u8,
-                first_touch: player.skills.technical.first_touch.floor() as u8,
-                free_kick_taking: player.skills.technical.free_kicks.floor() as u8,
-                heading: player.skills.technical.heading.floor() as u8,
-                long_shots: player.skills.technical.long_shots.floor() as u8,
-                long_throws: player.skills.technical.long_throws.floor() as u8,
-                marking: player.skills.technical.marking.floor() as u8,
-                passing: player.skills.technical.passing.floor() as u8,
-                penalty_taking: player.skills.technical.penalty_taking.floor() as u8,
-                tackling: player.skills.technical.tackling.floor() as u8,
-                technique: player.skills.technical.technique.floor() as u8,
+                corners: rating(SkillKey::Corners, player.skills.technical.corners),
+                crossing: rating(SkillKey::Crossing, player.skills.technical.crossing),
+                dribbling: rating(SkillKey::Dribbling, player.skills.technical.dribbling),
+                finishing: rating(SkillKey::Finishing, player.skills.technical.finishing),
+                first_touch: rating(SkillKey::FirstTouch, player.skills.technical.first_touch),
+                free_kick_taking: rating(SkillKey::FreeKicks, player.skills.technical.free_kicks),
+                heading: rating(SkillKey::Heading, player.skills.technical.heading),
+                long_shots: rating(SkillKey::LongShots, player.skills.technical.long_shots),
+                long_throws: rating(SkillKey::LongThrows, player.skills.technical.long_throws),
+                marking: rating(SkillKey::Marking, player.skills.technical.marking),
+                passing: rating(SkillKey::Passing, player.skills.technical.passing),
+                penalty_taking: rating(
+                    SkillKey::PenaltyTaking,
+                    player.skills.technical.penalty_taking,
+                ),
+                tackling: rating(SkillKey::Tackling, player.skills.technical.tackling),
+                technique: rating(SkillKey::Technique, player.skills.technical.technique),
             },
             mental: MentalDto {
-                aggression: player.skills.mental.aggression.floor() as u8,
-                anticipation: player.skills.mental.anticipation.floor() as u8,
-                bravery: player.skills.mental.bravery.floor() as u8,
-                composure: player.skills.mental.composure.floor() as u8,
-                concentration: player.skills.mental.concentration.floor() as u8,
-                decisions: player.skills.mental.decisions.floor() as u8,
-                determination: player.skills.mental.determination.floor() as u8,
-                flair: player.skills.mental.flair.floor() as u8,
-                leadership: player.skills.mental.leadership.floor() as u8,
-                off_the_ball: player.skills.mental.off_the_ball.floor() as u8,
-                positioning: player.skills.mental.positioning.floor() as u8,
-                teamwork: player.skills.mental.teamwork.floor() as u8,
-                vision: player.skills.mental.vision.floor() as u8,
-                work_rate: player.skills.mental.work_rate.floor() as u8,
+                aggression: rating(SkillKey::Aggression, player.skills.mental.aggression),
+                anticipation: rating(SkillKey::Anticipation, player.skills.mental.anticipation),
+                bravery: rating(SkillKey::Bravery, player.skills.mental.bravery),
+                composure: rating(SkillKey::Composure, player.skills.mental.composure),
+                concentration: rating(SkillKey::Concentration, player.skills.mental.concentration),
+                decisions: rating(SkillKey::Decisions, player.skills.mental.decisions),
+                determination: rating(SkillKey::Determination, player.skills.mental.determination),
+                flair: rating(SkillKey::Flair, player.skills.mental.flair),
+                leadership: rating(SkillKey::Leadership, player.skills.mental.leadership),
+                off_the_ball: rating(SkillKey::OffTheBall, player.skills.mental.off_the_ball),
+                positioning: rating(SkillKey::Positioning, player.skills.mental.positioning),
+                teamwork: rating(SkillKey::Teamwork, player.skills.mental.teamwork),
+                vision: rating(SkillKey::Vision, player.skills.mental.vision),
+                work_rate: rating(SkillKey::WorkRate, player.skills.mental.work_rate),
             },
             physical: PhysicalDto {
-                acceleration: player.skills.physical.acceleration.floor() as u8,
-                agility: player.skills.physical.agility.floor() as u8,
-                jumping_reach: player.skills.physical.jumping.floor() as u8,
-                natural_fitness: player.skills.physical.natural_fitness.floor() as u8,
-                pace: player.skills.physical.pace.floor() as u8,
-                stamina: player.skills.physical.stamina.floor() as u8,
-                strength: player.skills.physical.strength.floor() as u8,
+                acceleration: rating(SkillKey::Acceleration, player.skills.physical.acceleration),
+                agility: rating(SkillKey::Agility, player.skills.physical.agility),
+                jumping_reach: rating(SkillKey::Jumping, player.skills.physical.jumping),
+                natural_fitness: rating(
+                    SkillKey::NaturalFitness,
+                    player.skills.physical.natural_fitness,
+                ),
+                pace: rating(SkillKey::Pace, player.skills.physical.pace),
+                stamina: rating(SkillKey::Stamina, player.skills.physical.stamina),
+                strength: rating(SkillKey::Strength, player.skills.physical.strength),
             },
             goalkeeping: GoalkeepingDto {
-                aerial_reach: player.skills.goalkeeping.aerial_reach.floor() as u8,
-                command_of_area: player.skills.goalkeeping.command_of_area.floor() as u8,
-                communication: player.skills.goalkeeping.communication.floor() as u8,
-                eccentricity: player.skills.goalkeeping.eccentricity.floor() as u8,
-                first_touch: player.skills.goalkeeping.first_touch.floor() as u8,
-                handling: player.skills.goalkeeping.handling.floor() as u8,
-                kicking: player.skills.goalkeeping.kicking.floor() as u8,
-                one_on_ones: player.skills.goalkeeping.one_on_ones.floor() as u8,
-                passing: player.skills.goalkeeping.passing.floor() as u8,
-                punching: player.skills.goalkeeping.punching.floor() as u8,
-                reflexes: player.skills.goalkeeping.reflexes.floor() as u8,
-                rushing_out: player.skills.goalkeeping.rushing_out.floor() as u8,
-                throwing: player.skills.goalkeeping.throwing.floor() as u8,
+                aerial_reach: rating(
+                    SkillKey::GkAerialReach,
+                    player.skills.goalkeeping.aerial_reach,
+                ),
+                command_of_area: rating(
+                    SkillKey::GkCommandOfArea,
+                    player.skills.goalkeeping.command_of_area,
+                ),
+                communication: rating(
+                    SkillKey::GkCommunication,
+                    player.skills.goalkeeping.communication,
+                ),
+                eccentricity: rating(
+                    SkillKey::GkEccentricity,
+                    player.skills.goalkeeping.eccentricity,
+                ),
+                first_touch: rating(
+                    SkillKey::GkFirstTouch,
+                    player.skills.goalkeeping.first_touch,
+                ),
+                handling: rating(SkillKey::GkHandling, player.skills.goalkeeping.handling),
+                kicking: rating(SkillKey::GkKicking, player.skills.goalkeeping.kicking),
+                one_on_ones: rating(SkillKey::GkOneOnOnes, player.skills.goalkeeping.one_on_ones),
+                passing: rating(SkillKey::GkPassing, player.skills.goalkeeping.passing),
+                punching: rating(SkillKey::GkPunching, player.skills.goalkeeping.punching),
+                reflexes: rating(SkillKey::GkReflexes, player.skills.goalkeeping.reflexes),
+                rushing_out: rating(
+                    SkillKey::GkRushingOut,
+                    player.skills.goalkeeping.rushing_out,
+                ),
+                throwing: rating(SkillKey::GkThrowing, player.skills.goalkeeping.throwing),
             },
             is_goalkeeper: player.position().is_goalkeeper(),
         }
     }
 }
 
-/// One-shot Overview-stats builder. Wraps the projection call plus the
-/// SimulatorData / i18n lookups needed to resolve cup-row display names
-/// so the three view-model fields (league, friendly, cup list) come out
-/// of a single source. Lives here rather than in `core` so the i18n /
-/// `find_*` plumbing stays out of the projection layer.
+/// Current-season competition rows for the player profile.
 struct PlayerOverviewStatsBuilder<'a> {
     data: &'a SimulatorData,
     i18n: &'a I18n,
@@ -638,23 +689,8 @@ impl<'a> PlayerOverviewStatsBuilder<'a> {
         Self { data, i18n }
     }
 
-    /// Project the active spell's per-competition Overview rows from the
-    /// central [`PlayerStatisticsProjection`] and order them the way the
-    /// panel reads: the Friendly bucket (youth/U18 leagues) first, then
-    /// the cups in the projection's domestic-before-continental order,
-    /// and the League aggregate last.
-    ///
-    /// Each row carries its display label: the real league / competition
-    /// name when the projection pinned a single source, the generic kind
-    /// label otherwise.
-    ///
-    /// The rating column is the plain arithmetic mean over rated
-    /// appearances — FM's `Av Rat` — via
-    /// [`PlayerStatistics::display_average_rating`]. Sample-size
-    /// regression is a sort key and a decision currency, never a printed
-    /// number: this panel sits on the same page as the player's match
-    /// list, so an average that doesn't reconcile against it is a bug no
-    /// matter how well-calibrated the shrinkage is.
+    /// Youth and friendly competitions come first, followed by domestic
+    /// and continental cups, senior leagues and finally international games.
     fn build(&self, player: &Player, team: Option<&Team>) -> Vec<CompetitionStatisticsRow> {
         let domestic_override = self.domestic_cup_override(player);
         let live_cups: Vec<LiveCupSlice<'_>> = player
@@ -662,89 +698,43 @@ impl<'a> PlayerOverviewStatsBuilder<'a> {
             .iter()
             .map(|c| LiveCupSlice {
                 competition_slug: c.competition_slug.as_str(),
-                competition_name: self.resolve_competition_name(&c.competition_slug),
+                competition_name: String::new(),
                 statistics: &c.statistics,
             })
             .collect();
-        // Same source resolution as the History page, so a youth-squad
-        // player's live friendly slice carries its real league slug
-        // ("premier-league-u19") and the row below can wear that name.
-        let friendly_source_slug = FriendlySourceSlug::resolve(player, team, self.data);
         let live_input = PlayerLiveStatsInput {
             league: &player.statistics,
             friendly: &player.friendly_statistics,
             cups: &live_cups,
-            friendly_source_slug: &friendly_source_slug,
+            friendly_source_slug: player.friendly_source_slug.as_deref().unwrap_or_default(),
         };
-        let rows = PlayerStatisticsProjection::player_overview_statistics(
-            &player.statistics_history,
+        let rows = PlayerStatisticsProjection::overview_for_player(
+            player,
+            team,
+            self.data,
             &live_input,
             domestic_override.as_ref(),
-            self.data.date.date(),
         );
-
-        let mut league: Option<CompetitionStatisticsRow> = None;
-        let mut friendly: Option<CompetitionStatisticsRow> = None;
-        let mut cups: Vec<CompetitionStatisticsRow> = Vec::new();
-
+        let mut ordered = Vec::with_capacity(rows.len());
+        let mut leagues = Vec::new();
         for row in rows {
-            match row.competition_kind {
-                PlayerStatCompetitionKind::League => {
-                    league = Some(CompetitionStatisticsRow {
-                        competition_name: self.league_row_label(
-                            &row.competition_slug,
-                            &row.competition_name,
-                            "league",
-                        ),
-                        stats: Self::to_dto(&row.statistics),
-                    });
-                }
-                PlayerStatCompetitionKind::Friendly => {
-                    friendly = Some(CompetitionStatisticsRow {
-                        competition_name: self.league_row_label(
-                            &row.competition_slug,
-                            "",
-                            "friendly",
-                        ),
-                        stats: Self::to_dto(&row.statistics),
-                    });
-                }
-                PlayerStatCompetitionKind::UnspecifiedCup => {
-                    cups.push(CompetitionStatisticsRow {
-                        competition_name: self.i18n.t("cup").to_string(),
-                        stats: Self::to_dto(&row.statistics),
-                    });
-                }
-                PlayerStatCompetitionKind::DomesticCup
-                | PlayerStatCompetitionKind::ContinentalCup => {
-                    cups.push(CompetitionStatisticsRow {
-                        competition_name: row.competition_name,
-                        stats: Self::to_dto(&row.statistics),
-                    });
-                }
+            let item = CompetitionStatisticsRow {
+                competition_name: PlayerCompetitionLabel::resolve(self.data, self.i18n, &row),
+                stats: Self::to_dto(&row.statistics),
+            };
+            if row.competition_kind == PlayerStatCompetitionKind::League {
+                leagues.push(item);
+            } else {
+                ordered.push(item);
             }
         }
-
-        let mut ordered = Vec::with_capacity(cups.len() + 2);
-        // No games in the friendly bucket → no Friendly row at all. The
-        // legacy 0-app placeholder rendered a generic "Friendly" line
-        // that told the reader nothing (user: "Remove friendly as is") —
-        // when the bucket has games the projection emits the row and it
-        // wears its real source league's name instead.
-        ordered.extend(friendly);
-        ordered.append(&mut cups);
-        // The League line always shows, at 0 apps when the projection has
-        // no current-season entry — an empty league row still tells the
-        // reader which competition the player is registered for.
-        ordered.push(league.unwrap_or_else(|| CompetitionStatisticsRow {
-            competition_name: self.i18n.t("league").to_string(),
-            stats: Self::empty_dto(),
-        }));
-        // National-team football goes last, after the club lines it sits
-        // outside of. A cap is earned for a country, so it is never
-        // folded into the League row the way a continental club tie is —
-        // it gets its own line or none at all. Scoped to the season in
-        // progress like every row above it; see `international_rows`.
+        if leagues.is_empty() {
+            ordered.push(CompetitionStatisticsRow {
+                competition_name: self.i18n.t("league").to_string(),
+                stats: Self::empty_dto(),
+            });
+        }
+        ordered.extend(leagues);
         ordered.extend(self.international_rows(player));
         ordered
     }
@@ -846,37 +836,6 @@ impl<'a> PlayerOverviewStatsBuilder<'a> {
         }
     }
 
-    /// Display label for an aggregated League / Friendly row. The
-    /// projection stamps the row's `competition_slug` when every merged
-    /// entry came from ONE league ("first-league",
-    /// "premier-league-u19"); resolve it to the live league name, an
-    /// i18n entry, or the ledger-frozen name. An empty slug — mixed
-    /// sources, or a friendly with no specific source league — falls
-    /// back to the generic kind label.
-    fn league_row_label(&self, slug: &str, ledger_name: &str, generic_key: &str) -> String {
-        if !slug.is_empty() {
-            if let Some(name) = self
-                .data
-                .indexes
-                .as_ref()
-                .and_then(|idx| idx.slug_indexes.get_league_by_slug(slug))
-                .and_then(|id| self.data.league(id))
-                .map(|l| l.name.clone())
-            {
-                return name;
-            }
-            let key = slug.replace('-', "_");
-            let translated = self.i18n.t(&key);
-            if translated != key.as_str() {
-                return translated.to_string();
-            }
-            if !ledger_name.is_empty() {
-                return ledger_name.to_string();
-            }
-        }
-        self.i18n.t(generic_key).to_string()
-    }
-
     /// Records-sourced domestic-cup row, used by the projection as the
     /// authoritative cup tally. Returning `None` lets the projection
     /// fall back to the live per-spell slice — fine for players whose
@@ -894,28 +853,6 @@ impl<'a> PlayerOverviewStatsBuilder<'a> {
             competition_name: cup.league.name.clone(),
             statistics: stats,
         })
-    }
-
-    fn resolve_competition_name(&self, slug: &str) -> String {
-        if let Some(name) = self
-            .data
-            .indexes
-            .as_ref()
-            .and_then(|idx| idx.slug_indexes.get_league_by_slug(slug))
-            .and_then(|id| self.data.league(id))
-            .map(|l| l.name.clone())
-        {
-            return name;
-        }
-        // Slugs are hyphenated (`"copa-libertadores"`) while i18n keys
-        // use underscores; `I18n::t` returns the key unchanged on miss.
-        let key = slug.replace('-', "_");
-        let translated = self.i18n.t(&key);
-        if translated == key.as_str() {
-            self.i18n.t("cup").to_string()
-        } else {
-            translated.to_string()
-        }
     }
 
     fn to_dto(s: &SeasonStatistics) -> PlayerStatistics {
@@ -1063,12 +1000,12 @@ impl PlayerViewModel {
                 .as_ref()
                 .map(PlayerContractDto::from_contract),
             age: player.age(now),
-            team_slug: team.slug.clone(),
+            contract_team: ContractTeam::for_club(data, team.club_id),
             team_name: team.name.clone(),
             country_slug,
             country_code,
             country_name,
-            skills: PlayerSkillsDto::build(player),
+            skills: PlayerSkillsDto::build(player, now, i18n),
             conditions: PlayerConditions::of(player),
             current_ability: stars.current,
             potential_ability: stars.potential,
@@ -1105,12 +1042,12 @@ impl PlayerViewModel {
             id: player.id,
             contract: None,
             age: player.age(now),
-            team_slug: String::new(),
+            contract_team: None,
             team_name: String::new(),
             country_slug,
             country_code,
             country_name,
-            skills: PlayerSkillsDto::build(player),
+            skills: PlayerSkillsDto::build(player, now, i18n),
             conditions: PlayerConditions::of(player),
             current_ability: stars.current,
             potential_ability: stars.potential,

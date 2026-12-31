@@ -9,7 +9,7 @@ func _run() -> void:
 		_fail("autoload_not_ready")
 		return
 	var club_ids := TestDatabase.get_team_ids("K2")
-	var fixtures := SeasonSchedule.generate_k2_triple_round_robin_pairings(2027)
+	var fixtures: Array = SeasonSchedule.generate_k2_triple_round_robin_pairings(2027)
 	if fixtures.size() != 273:
 		_fail("fixture_count expected=273 actual=%d error=%s" % [fixtures.size(), SeasonSchedule.load_error])
 		return

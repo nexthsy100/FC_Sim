@@ -174,49 +174,8 @@ impl EffectiveSkill {
     /// one outcome.
     #[inline]
     pub fn apply(player: &MatchPlayer, base: f32, ctx: ActionContext) -> f32 {
-        static HOME_SKILL_APPLY_DIAG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let diag_index = HOME_SKILL_APPLY_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if diag_index < 2048 {
-            println!("[FC_Sim][HomeAdvantageSkillApply] player_id={} minute={} crowd={:.5} memo_current={}",
-                player.id, ctx.minute, player.crowd_arousal,
-                player.current_skill_bands(ctx.minute).is_some());
-        }
-        if let Some(bands) = player.current_skill_bands_ref(ctx.minute) {
-            static HOME_SKILL_OBJECT_DIAG: std::sync::atomic::AtomicU64 =
-                std::sync::atomic::AtomicU64::new(0);
-            let object_diag_index =
-                HOME_SKILL_OBJECT_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            if object_diag_index < 2048 {
-                println!(
-                    "[FC_Sim][HomeAdvantageSkillObject] player_id={} team_id={} minute={} live_object_ptr={:#x} bands_object_ptr={:#x} live_crowd={:.5} bands_crowd={:.5}",
-                    player.id, player.team_id, ctx.minute,
-                    player as *const MatchPlayer as usize,
-                    bands as *const SkillBands as usize,
-                    player.crowd_arousal, bands.crowd,
-                );
-            }
+        if let Some(bands) = player.current_skill_bands(ctx.minute) {
             let v = bands.apply(base, ctx.category);
-            static HOME_SKILL_EFFECTIVE_DIAG: std::sync::atomic::AtomicU64 =
-                std::sync::atomic::AtomicU64::new(0);
-            let effective_index =
-                HOME_SKILL_EFFECTIVE_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            if effective_index < 128 {
-                println!(
-                    "[FC_Sim][HomeAdvantageSkillEffective] player_id={} team_id={} minute={} category={:?} base={:.5} effective={:.5} crowd={:.5} recovered={:.5} extra={:.5} settling={:.5} settledness={:.5} form={:.5} injury={:.5}",
-                    player.id, player.team_id, ctx.minute, ctx.category, base, v,
-                    bands.crowd,
-                    match ctx.category {
-                        SkillCategory::Technical => bands.recovered_technical,
-                        SkillCategory::Mental => bands.recovered_mental,
-                        SkillCategory::Explosive => bands.recovered_explosive,
-                    },
-                    match ctx.category {
-                        SkillCategory::Mental => bands.extra_mental,
-                        _ => 1.0,
-                    },
-                    bands.settling, bands.settledness, bands.matchday_form, bands.injury,
-                );
-            }
             debug_assert_eq!(
                 v.to_bits(),
                 Self::direct(player, base, ctx).to_bits(),
@@ -243,7 +202,7 @@ impl EffectiveSkill {
     /// `MatchContext::players` never have one).
     fn direct(player: &MatchPlayer, base: f32, ctx: ActionContext) -> f32 {
         let cond_pct = (player.player_attributes.condition as f32 / 10_000.0).clamp(0.0, 1.0);
-        let band = Self::band_multipliers(cond_pct, ctx.category);
+        let band = Self::band_multiplier(Self::fatigue_curve(cond_pct), ctx.category);
         // Mitigate the penalty: elite stamina recovers a fraction of the
         // lost band, with the cap tapered by condition so deep exhaustion
         // cannot be cancelled by fitness alone.
@@ -272,19 +231,17 @@ impl EffectiveSkill {
         }
     }
 
-    /// Internal: smooth fatigue multiplier per category. Returned value is
-    /// the **effective fraction** of the base skill (1.00 = no penalty,
-    /// ~0.68 = explosive at 0% condition). The legacy stepwise bands lived
-    /// here; the curve below hits the same anchor values without the cliffs
-    /// between bands that produced visible state-change artefacts.
-    fn band_multipliers(condition_pct: f32, category: SkillCategory) -> f32 {
-        let p = condition_pct.clamp(0.0, 1.0);
-        if p >= FRESH_CONDITION {
-            return 1.00;
+    /// All skill categories use the same curve of the normalized condition.
+    fn fatigue_curve(condition_pct: f32) -> f32 {
+        if condition_pct >= FRESH_CONDITION {
+            return 0.0;
         }
-        // Deficit in [0, 1]: 0 at the freshness threshold, 1 at zero condition.
-        let deficit = ((FRESH_CONDITION - p) / FRESH_CONDITION).clamp(0.0, 1.0);
-        let curve = deficit.powf(PENALTY_EXPONENT);
+        let deficit = ((FRESH_CONDITION - condition_pct) / FRESH_CONDITION).clamp(0.0, 1.0);
+        deficit.powf(PENALTY_EXPONENT)
+    }
+
+    #[inline]
+    fn band_multiplier(curve: f32, category: SkillCategory) -> f32 {
         (1.0 - Self::max_penalty(category) * curve).clamp(0.40, 1.00)
     }
 
@@ -395,14 +352,6 @@ pub struct SkillBands {
 }
 
 impl SkillBands {
-    /// The crowd-arousal multiplier captured when these bands were priced.
-    /// Exposed read-only so diagnostics can verify the cached value without
-    /// making the underlying pricing fields public.
-    #[inline]
-    pub fn crowd_multiplier(&self) -> f32 {
-        self.crowd
-    }
-
     /// The bands for this `(player, minute)`: the player's memoized set
     /// while it is current (see `MatchPlayer::refresh_skill_reads`),
     /// priced afresh otherwise.
@@ -425,13 +374,14 @@ impl SkillBands {
         let cond_pct = (player.player_attributes.condition as f32 / 10_000.0).clamp(0.0, 1.0);
         let mitigation = EffectiveSkill::mitigation_score(player);
         let cap = EffectiveSkill::mitigation_cap(cond_pct);
+        let curve = EffectiveSkill::fatigue_curve(cond_pct);
         // Same expression as `effective_skill_direct`'s `recovered`, per
         // category.
         let recover = |category: SkillCategory| -> f32 {
-            let band = EffectiveSkill::band_multipliers(cond_pct, category);
+            let band = EffectiveSkill::band_multiplier(curve, category);
             1.0 - (1.0 - band) * (1.0 - mitigation * cap)
         };
-        let bands = SkillBands {
+        SkillBands {
             recovered_technical: recover(SkillCategory::Technical),
             recovered_mental: recover(SkillCategory::Mental),
             recovered_explosive: recover(SkillCategory::Explosive),
@@ -447,31 +397,7 @@ impl SkillBands {
             settledness: player.settledness,
             matchday_form: player.matchday_form,
             injury: player.injury_handicap(),
-        };
-        // Keep a separate diagnostic budget per team. A single global
-        // counter can be exhausted by the first team's pricing pass, hiding
-        // the opponent team entirely from ON/FLAT comparison logs.
-        static HOME_SKILL_PRICED_HOME_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        static HOME_SKILL_PRICED_AWAY_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        static HOME_SKILL_PRICED_OTHER_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        let priced_index = match player.team_id {
-            1 => HOME_SKILL_PRICED_HOME_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
-            2 => HOME_SKILL_PRICED_AWAY_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
-            _ => HOME_SKILL_PRICED_OTHER_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
-        };
-        if priced_index < 44 {
-            println!(
-                "[FC_Sim][HomeAdvantageSkillPriced] player_id={} team_id={} minute={} condition={} crowd={:.5} recovered_technical={:.5} recovered_mental={:.5} recovered_explosive={:.5} settling={:.5} settledness={:.5} form={:.5} injury={:.5}",
-                player.id, player.team_id, minute, player.player_attributes.condition,
-                bands.crowd, bands.recovered_technical, bands.recovered_mental,
-                bands.recovered_explosive, bands.settling, bands.settledness,
-                bands.matchday_form, bands.injury,
-            );
         }
-        bands
     }
 
     /// Effective skill for `base` in the given category. Bit-identical to

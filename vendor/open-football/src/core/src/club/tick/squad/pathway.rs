@@ -32,6 +32,7 @@ use crate::club::tick::tick::ClubTickResult;
 use crate::club::tick::tick::{ClubSystem, ClubTickContext};
 use crate::system::{Cadence, SystemId, SystemMeta, SystemOutcome};
 use crate::transfers::loan::PlacementRequest;
+use crate::transfers::loan::observation::LoanLook;
 use chrono::NaiveDate;
 use rustc_hash::FxHashSet;
 
@@ -45,16 +46,17 @@ use crate::club::staff::perception::{AbilityEstimator, PotentialEstimator};
 use crate::transfers::deal::offer::PromisedSquadStatus;
 use crate::transfers::loan::LoanAssetGuard;
 use crate::transfers::loan::agreement::ParentWillingness;
-use crate::transfers::pipeline::{
-    LoanDestinationPreference, LoanOutCandidate, LoanOutReason, LoanOutStatus,
-};
+use crate::transfers::loan::release::ReleaseGround;
+use crate::transfers::pipeline::{LoanOutCandidate, LoanOutReason, LoanOutStatus};
 use crate::transfers::squad::LevelBand;
 use crate::transfers::squad::ledger::{LedgerContext, LedgerPressure};
 use crate::transfers::value::PlayerValuationCalculator;
+use crate::transfers::view::world::WorldPool;
 use crate::{
     Club, ClubLevelAnchor, ClubPhilosophy, LoanSpellRecord, LoanSpellVerdict, PathwayStage, Person,
-    Player, PlayerFieldPositionGroup, PlayerPlan, PlayerPlanRole, Team, TeamType,
+    Player, PlayerFieldPositionGroup, PlayerPlan, PlayerPlanRole, PlayerStatusType, Team, TeamType,
 };
+use std::mem::take;
 
 use super::SeniorKeeperRoles;
 use super::depth::PromotionBar;
@@ -315,15 +317,13 @@ impl PathwayReview {
     }
 
     fn development_runway(signals: &PathwaySignals, plan: &PlayerPlan) -> bool {
-        let disappointment = matches!(
+        let needs_better_role = matches!(
             plan.last_verdict,
             Some(LoanSpellVerdict::Peripheral | LoanSpellVerdict::Struggled)
         );
-        let uncertainty = if disappointment { 0.07 } else { 0.025 };
-        let patience = signals.runway - uncertainty * f32::from(plan.loans_used.min(5));
         signals.contract_days >= Self::SHORT_CONTRACT_DAYS
-            && patience >= Self::EXIT_LOAN_RUNWAY
-            && (plan.loans_used == 0 || signals.upside_gap >= Self::BLOCKED_GAP)
+            && signals.runway >= Self::EXIT_LOAN_RUNWAY
+            && (!needs_better_role || signals.upside_gap >= Self::BLOCKED_GAP)
     }
 
     /// The verdict table a finished spell resolves to — the club's read of
@@ -337,11 +337,8 @@ impl PathwayReview {
         plan: &PlayerPlan,
         philosophy: &ClubPhilosophy,
     ) -> LoanReturnVerdict {
-        let blocked = signals.home_share.map_or_else(
-            || {
-                signals.rank_in_group >= Self::BLOCKED_RANK
-                    && signals.gap_to_best >= Self::BLOCKED_GAP
-            },
+        let blocked = signals.home_share.map_or(
+            signals.rank_in_group >= Self::BLOCKED_RANK && signals.gap_to_best >= Self::BLOCKED_GAP,
             |share| share < Self::PLAYING_SHARE,
         );
         match verdict {
@@ -447,7 +444,7 @@ impl LoanReturnVerdict {
         match assessment.route {
             LoanRoute::Restart => Self::hold(),
             LoanRoute::ChangeRole => Self::loan_again(LoanOutReason::NeedsFirstTeamMinutes, band),
-            LoanRoute::StrongerLoan if self.asking_multiple.is_none() => Self::loan_again(
+            LoanRoute::StrongerLoan => Self::loan_again(
                 LoanOutReason::BlockedByDepth,
                 (band - 0.5 * LevelBand::ONE_LEVEL).max(LevelBand::MIN),
             ),
@@ -590,7 +587,10 @@ impl Club {
             .iter()
             .flat_map(|team| team.players.iter())
             .filter(|p| due(p))
-            .filter(|p| !LoanAssetGuard::willingness_for(self, p, date).entertains())
+            .filter(|p| {
+                !p.placement_term_available(date)
+                    || !LoanAssetGuard::willingness_for(self, p, date).entertains()
+            })
             .map(|p| p.id)
             .collect();
 
@@ -657,7 +657,9 @@ impl Club {
             }
         }
         for (player_id, purpose) in staged_loans {
-            self.on_pathway_loan_staged(player_id, purpose, date);
+            if !self.active_loan_search(player_id) {
+                self.on_pathway_loan_staged(player_id, purpose, date);
+            }
         }
         self.review_development(date);
     }
@@ -789,6 +791,15 @@ impl Player {
         };
         if let Some(plan) = self.plan.as_mut() {
             football.review(plan, next, date);
+            // Only stage_loan can confirm that a release and a market
+            // candidate exist. Revisit a blocked proposal at the short review.
+            if next == PathwayStage::LoanOut {
+                plan.defer_review(date, PlayerPlan::SHORT_REVIEW_DAYS);
+                return Some(
+                    plan.loan_purpose
+                        .unwrap_or_else(|| PathwayReview::exit_loan_reason(&signals)),
+                );
+            }
             plan.move_to(next, date, review_days);
         }
         if next != from {
@@ -797,17 +808,11 @@ impl Player {
             // as it is on the return path. Without this the monthly pass
             // produced a stage that nothing downstream acted on.
             if next == PathwayStage::MoveOn && !self.held_for_campaign(date) {
-                self.on_listed_by_club("dec_reason_pathway_exhausted", date);
+                self.consider_sale(date);
                 if let Some(plan) = self.plan.as_mut() {
                     plan.asking_multiple = Some(PathwayReview::MOVE_ON_MULTIPLE);
                 }
             }
-        }
-        // A staged loan is only an intention until the market can see it. The
-        // monthly pass produced the stage and nothing put the man on the loan
-        // list.
-        if next == PathwayStage::LoanOut && (next != from || self.loan_purpose().is_none()) {
-            return Some(PathwayReview::exit_loan_reason(&signals));
         }
         None
     }
@@ -825,11 +830,13 @@ impl Player {
             let plan = self.default_plan(PlayerPlanRole::Development, PathwayStage::Reassess, date);
             self.assign_pathway(club_id, plan, date);
         }
+        let planned_return = self.return_job(club_id, date).is_some();
         if let Some(plan) = self.plan.as_mut() {
             use crate::club::player::squad::plan::{
                 OwnershipIntention, OwnershipObjective, PlanMilestone, PlanReason,
             };
-            if decision.stage.is_some_and(PathwayStage::is_first_team) && decision.promise.is_some()
+            if decision.stage.is_some_and(PathwayStage::is_first_team)
+                && (decision.promise.is_some() || planned_return)
             {
                 let current = plan.intention;
                 plan.revise_with_evidence(
@@ -851,11 +858,16 @@ impl Player {
             plan.last_loan_reviewed_on = Some(date);
             plan.last_verdict = Some(spell.verdict);
             plan.loans_used = plan.loans_used.saturating_add(1);
+            // Permission and terms belonged to the registration before the
+            // spell. A failed follow-on discussion must leave a real review
+            // due, without advertising the previous job.
+            if plan.stage == PathwayStage::LoanOut {
+                plan.move_to(PathwayStage::Reassess, date, decision.review_in_days);
+            }
+            plan.release = None;
         }
         match decision.stage {
-            // A second loan is the club's own decision, so the one
-            // club-side producer states it — stage, purpose, row and the
-            // player's reaction, once.
+            // Only stage a second spell after the owner has agreed again.
             Some(PathwayStage::Reassess) if decision.loan_purpose.is_some() => {}
             Some(stage) => {
                 self.on_pathway_advanced(club_id, stage, decision.review_in_days, date);
@@ -873,7 +885,7 @@ impl Player {
         // ever built from. Writing it to the team's own list instead put
         // a number where no market code reads one.
         if let Some(multiple) = decision.asking_multiple {
-            self.on_listed_by_club("dec_reason_pathway_exhausted", date);
+            self.consider_sale(date);
             if let Some(plan) = self.plan.as_mut() {
                 plan.asking_multiple = Some(multiple);
             }
@@ -961,6 +973,14 @@ impl Club {
             return None;
         }
 
+        if player.return_job(self.id, date).is_some() {
+            let plan = LoanReturnVerdict {
+                stage: Some(PathwayStage::Rotation),
+                review_in_days: 42,
+                ..LoanReturnVerdict::hold()
+            };
+            return Some((plan, true, None));
+        }
         let market = ReturnMarket::read(self, player, bid, date);
         let (rank, best) = ranks
             .iter()
@@ -1033,6 +1053,7 @@ impl Club {
             return;
         };
         player.review_returned_spell(club_id, decision, spell, date);
+        player.review_return_objective(club_id, keep_on_main, date);
         if let Some(plan) = player.plan()
             && let Some(&revision) = plan.revisions.last().filter(|r| r.date == date)
         {
@@ -1040,7 +1061,9 @@ impl Club {
                 .mandate_ledger
                 .record_revision(player_id, plan.started, revision);
         }
-        if let Some(purpose) = decision.loan_purpose {
+        if let Some(purpose) = decision.loan_purpose
+            && self.decide_release(team_idx, player_id, date, ReleaseGround::Blocked)
+        {
             match decision.loan_band_target {
                 Some(band) => self.on_pathway_loan_staged_at(player_id, purpose, band, date),
                 None => self.on_pathway_loan_staged(player_id, purpose, date),
@@ -1085,6 +1108,111 @@ impl Club {
         self.stage_loan(player_id, purpose, Some(band_target), date);
     }
 
+    // A return is reviewed before the next season's squad is assembled.
+    // If the market entry vanished during that interval, take the plan
+    // back to the staff. A new home role or a withdrawn release still wins.
+    pub(super) fn review_return_searches(&mut self, date: NaiveDate) {
+        let mut due = Vec::new();
+        for (index, team) in self.teams.teams.iter().enumerate() {
+            for p in team.players.iter() {
+                let Some(plan) = p.plan() else { continue };
+                let Some(back) = plan.last_loan_reviewed_on else {
+                    continue;
+                };
+                let Some(purpose) = plan.loan_purpose else {
+                    continue;
+                };
+                if plan.owner == Some(self.id)
+                    && plan.stage == PathwayStage::LoanOut
+                    && Some(back) == p.last_transfer_date
+                    && (1..=PlayerPlan::REVIEW_DAYS).contains(&(date - back).num_days())
+                    && !p.is_on_loan()
+                    && !p.player_attributes.is_injured
+                    && !p.mind.career.history.home.internal
+                    && !p.established_home_role(self.id, back, date)
+                    && p.placement_term_available(date)
+                    && !self.active_loan_search(p.id)
+                    && !self.transfer_plan.loan_withdrawals.contains(&p.id)
+                    && p.release_decision(self.id, date)
+                        .is_some_and(|r| r.approved() || r == ReleaseGround::Expired)
+                {
+                    due.push((index, p.id, purpose, plan.band_target));
+                }
+            }
+        }
+        for (index, id, purpose, band) in due {
+            if self.decide_release(index, id, date, ReleaseGround::Blocked) {
+                self.stage_loan(id, purpose, Some(band), date);
+            }
+        }
+    }
+
+    pub(super) fn active_loan_search(&self, id: u32) -> bool {
+        let Some(p) = self
+            .teams
+            .find_team_with_player(id)
+            .and_then(|t| t.players.find(id))
+        else {
+            return false;
+        };
+        p.pathway_stage() == PathwayStage::LoanOut
+            && p.loan_purpose().is_some()
+            && self.transfer_plan.loan_out_candidates.iter().any(|c| {
+                c.player_id == id
+                    && c.status != LoanOutStatus::Completed
+                    && (c.status != LoanOutStatus::Listed || p.statuses.has(PlayerStatusType::Loa))
+            })
+    }
+
+    fn can_stage_loan(
+        &mut self,
+        team_idx: usize,
+        player_id: u32,
+        purpose: LoanOutReason,
+        date: NaiveDate,
+    ) -> bool {
+        let club_id = self.id;
+        let Some(p) = self.teams.teams[team_idx].players.find(player_id) else {
+            return false;
+        };
+        // A preseason reassessment can clear the previous release before
+        // the next staff recommendation. The return still belongs to this
+        // signing, even when there have been no home fixtures since.
+        let returned = p.plan().is_some_and(|plan| {
+            plan.owner == Some(club_id)
+                && plan.last_loan_reviewed_on.is_some_and(|back| {
+                    Some(back) == p.last_transfer_date
+                        && (0..=PlayerPlan::REVIEW_DAYS).contains(&(date - back).num_days())
+                })
+        });
+        let renew = purpose.expects_guaranteed_minutes()
+            && (p.needs_loan_minutes() || returned)
+            && matches!(
+                p.release_decision(club_id, date),
+                None | Some(ReleaseGround::Expired)
+            );
+        if purpose == LoanOutReason::DevelopmentPathway {
+            if !self.decide_release(team_idx, player_id, date, ReleaseGround::Development) {
+                return false;
+            }
+        } else if renew && !self.decide_release(team_idx, player_id, date, ReleaseGround::Blocked) {
+            return false;
+        }
+        // Every route to a loan comes through here, and not all of them
+        // asked: a depth cap and an unsold listing know nothing of who he is,
+        // or of how often the club has sent him out already.
+        self.teams.teams[team_idx]
+            .players
+            .find(player_id)
+            .is_some_and(|p| {
+                p.placement_term_available(date)
+                    && !self.transfer_plan.keeps_in_the_side(p, date)
+                    && !self.release_conflict(p, purpose, date)
+                    && !(p.held_for_campaign(date) && p.pathway_stage().is_first_team())
+                    && LoanAssetGuard::willingness_for(self, p, date).entertains()
+            })
+    }
+
     fn stage_loan(
         &mut self,
         player_id: u32,
@@ -1101,21 +1229,12 @@ impl Club {
         else {
             return;
         };
-        // Every route to a loan comes through here, and not all of them
-        // asked: a depth cap and an unsold listing know nothing of who he is,
-        // or of how often the club has sent him out already.
-        if self.teams.teams[team_idx]
-            .players
-            .find(player_id)
-            .is_some_and(|p| {
-                p.is_on_loan()
-                    || self.transfer_plan.keeps_in_the_side(p, date)
-                    || (p.held_for_campaign(date) && p.pathway_stage().is_first_team())
-                    || !LoanAssetGuard::willingness_for(self, p, date).entertains()
-            })
-        {
+        if !self.can_stage_loan(team_idx, player_id, purpose, date) {
             return;
         }
+        self.transfer_plan
+            .loan_withdrawals
+            .retain(|&id| id != player_id);
         if let Some(player) = self.teams.teams[team_idx].players.find_mut(player_id) {
             let from = player.plan.as_ref().map(|p| p.stage);
             let mut fresh =
@@ -1124,7 +1243,9 @@ impl Club {
                 Some(plan) => {
                     plan.move_to(PathwayStage::LoanOut, date, PlayerPlan::REVIEW_DAYS);
                     plan.loan_purpose = Some(purpose);
-                    plan.loan_subsidy = None;
+                    if let Some(band) = band_target {
+                        plan.band_target = band;
+                    }
                 }
                 None => {
                     fresh.loan_purpose = Some(purpose);
@@ -1137,29 +1258,34 @@ impl Club {
         }
 
         let team = &self.teams.teams[team_idx];
-        let request = team
-            .players
-            .find(player_id)
-            .and_then(|p| PlacementRequest::recommend(team, p, purpose, date));
+        let Some(player) = team.players.find(player_id) else {
+            return;
+        };
+        let request = PlacementRequest::recommend(team, player, purpose, date);
+        let advertised = player.statuses.has(PlayerStatusType::Loa);
         if let Some(existing) = self
             .transfer_plan
             .loan_out_candidates
             .iter_mut()
             .find(|c| c.player_id == player_id)
         {
-            if existing.status == LoanOutStatus::Completed {
+            // A roster change can remove the listing before the next owner
+            // review. A freshly approved search still needs publication.
+            if existing.status == LoanOutStatus::Completed
+                || existing.status == LoanOutStatus::Listed && !advertised && request.is_some()
+            {
                 existing.status = LoanOutStatus::Identified;
             }
-            existing.placement = existing.placement.or(request);
+            existing.placement = if existing.reason == purpose {
+                existing.placement.or(request)
+            } else {
+                request
+            };
             existing.reason = purpose;
             existing.band_target = band_target;
             return;
         }
-        let preference = self.teams.teams[team_idx]
-            .players
-            .find(player_id)
-            .map(Player::loan_destination_preference)
-            .unwrap_or(LoanDestinationPreference::Any);
+        let preference = player.loan_destination_preference();
         self.transfer_plan
             .loan_out_candidates
             .push(LoanOutCandidate {
@@ -1167,39 +1293,118 @@ impl Club {
                 player_id,
                 reason: purpose,
                 status: LoanOutStatus::Identified,
-                loan_fee: 0.0,
+                // This search explicitly offers football in exchange for
+                // the loan. A board decision can still set a paid price.
+                loan_fee: matches!(
+                    purpose,
+                    LoanOutReason::NeedsGameTime | LoanOutReason::NeedsFirstTeamMinutes
+                )
+                .then_some(0.0),
                 preferred_destination: preference,
                 from_pathway: true,
                 band_target,
             });
     }
 
-    /// The window has shut. Each team chooses its system again for the
-    /// squad it now has. A man the club staged for a loan that never
-    /// happened is not still on his way out: the intent lapses, the badge
-    /// comes off, the row goes, and the club looks at him again shortly.
-    ///
-    /// This is the window on [`PathwayStage::LoanOut`]. Without it the
-    /// stage was the one rung nothing moved a player off, so he carried
-    /// `loan_push` 1.0 and a full parent subsidy for ever.
+    /// Reassess unplaced players at the close, keeping the original quote
+    /// and the contacts when the same job still makes sense.
     pub fn on_window_closed(&mut self, date: NaiveDate) {
-        for team in self.teams.teams.iter_mut() {
-            team.on_window_closed();
+        self.review_loan_window(date, true, WorldPool::empty());
+    }
+
+    /// The two associations need not close together. Defer the "no borrower"
+    /// decision until the other market has finished with the same registration.
+    /// Review expiring releases before settlement, even between windows.
+    pub(crate) fn review_loan_window(
+        &mut self,
+        date: NaiveDate,
+        closing: bool,
+        market: WorldPool<'_>,
+    ) {
+        self.review_pending_releases(date, market);
+        if closing {
+            for team in &mut self.teams.teams {
+                team.on_window_closed();
+            }
+        } else if self.transfer_plan.deferred_loan_reviews.is_empty() {
+            return;
         }
-        let club_id = self.id;
-        let mut lapsed: Vec<u32> = Vec::new();
-        for team in self.teams.teams.iter_mut() {
-            for player in team.players.players.iter_mut() {
-                if player.is_on_loan() || player.pathway_stage() != PathwayStage::LoanOut {
-                    continue;
-                }
-                player.on_pathway_loan_lapsed(club_id, date);
-                lapsed.push(player.id);
+        let deferred = take(&mut self.transfer_plan.deferred_loan_reviews);
+        let due = |p: &Player| closing || deferred.contains(&(p.id, p.registration));
+        let roles = self.senior_keeper_roles(date);
+        let mut renew = FxHashSet::default();
+        for p in self.teams.iter().flat_map(|t| t.players.iter()) {
+            if due(p)
+                && p.pathway_stage() == PathwayStage::LoanOut
+                && !p.is_on_loan()
+                && p.placement_term_available(date)
+                && !roles.contains(p.id)
+                && roles.emergency != Some(p.id)
+                && !self.transfer_plan.keeps_in_the_side(p, date)
+                && (p.needs_loan_minutes()
+                    || p.mind.career.objective.is_some_and(|a| {
+                        a.club == self.id && a.review >= date && a.accepts_placement()
+                    }))
+                && LoanAssetGuard::willingness_for(self, p, date).entertains()
+            {
+                renew.insert(p.id);
             }
         }
-        self.transfer_plan
-            .loan_out_candidates
-            .retain(|c| !lapsed.contains(&c.player_id));
+        for team in &mut self.teams.teams {
+            for p in &mut team.players.players {
+                if !due(p)
+                    || p.is_on_loan()
+                    || p.pathway_stage() != PathwayStage::LoanOut
+                    || p.move_is_agreed()
+                {
+                    continue;
+                }
+                if market.negotiating_loan(self.id, p.id, p.registration) {
+                    self.transfer_plan
+                        .deferred_loan_reviews
+                        .push((p.id, p.registration));
+                    continue;
+                }
+                let candidate = self
+                    .transfer_plan
+                    .loan_out_candidates
+                    .iter_mut()
+                    .find(|c| c.player_id == p.id);
+                if candidate
+                    .as_ref()
+                    .is_some_and(|c| c.status == LoanOutStatus::Negotiating)
+                {
+                    continue;
+                }
+                let (decision, reason) =
+                    if let Some(c) = candidate.filter(|_| renew.contains(&p.id)) {
+                        if let Some(job) = &mut c.placement {
+                            job.review_on = date;
+                        }
+                        if let Some(plan) = &mut p.plan {
+                            plan.defer_review(date, PlayerPlan::SHORT_REVIEW_DAYS);
+                        }
+                        ("renew", "blocked")
+                    } else {
+                        p.on_pathway_loan_lapsed(self.id, date);
+                        // Keep recent contacts dormant for a compatible reassessment.
+                        self.transfer_plan
+                            .loan_out_candidates
+                            .retain(|c| c.player_id != p.id);
+                        self.transfer_plan.loan_broadcasts.remove(&p.id);
+                        ("withdraw", "window_review")
+                    };
+                LoanLook::review(
+                    date,
+                    self.id,
+                    team.team_type,
+                    p,
+                    decision,
+                    reason,
+                    p.plan().map(|plan| plan.review_on),
+                );
+            }
+        }
     }
 
     /// A mandate has ended, because the man it was written for has left.
@@ -1400,6 +1605,7 @@ mod tests {
     use crate::shared::Location;
     use crate::shared::fullname::FullName;
     use crate::transfers::loan::agreement::LoanMoney;
+    use crate::transfers::pipeline::LoanDestinationPreference;
     use crate::transfers::tests::kit::{TestClub, TestPlayer, TestTeam};
     use crate::{
         ClubColors, ClubFacilities, ClubFinances, ClubStatus, ContractType, PersonAttributes,
@@ -1602,7 +1808,7 @@ mod tests {
                 plan.intention.wants_extension(contract.expiration),
                 !observed
             );
-            assert_eq!(contract.is_transfer_listed, observed);
+            assert!(!contract.is_transfer_listed);
             if observed {
                 assert_eq!(plan.stage, PathwayStage::MoveOn);
                 assert_eq!(plan.intention.objective, OwnershipObjective::Sell);
@@ -2105,7 +2311,7 @@ mod tests {
                 player_id: 2,
                 reason: LoanOutReason::Surplus,
                 status: LoanOutStatus::Identified,
-                loan_fee: 0.0,
+                loan_fee: None,
                 preferred_destination: LoanDestinationPreference::Any,
                 from_pathway: false,
                 band_target: None,
@@ -2171,6 +2377,169 @@ mod tests {
             club.teams.teams[0].players.find(1).unwrap().pathway_stage(),
             PathwayStage::LoanOut
         );
+    }
+
+    #[test]
+    fn a_later_staff_recommendation_can_reopen_a_returnees_search() {
+        use crate::club::board::mandate::{MandateAuthor, MandatePurpose};
+        use crate::club::player::mind::GoalKind;
+        use crate::club::player::mind::objective::{Action, Measure, Objective};
+        use crate::transfers::TransferListingType;
+        use crate::transfers::loan::LoanPipeline;
+        use crate::transfers::tests::kit::TestCountry;
+        let day = Fx::date();
+        let back = day + Duration::days(270);
+        let summer = back + Duration::days(48);
+        for permanent in [true, false] {
+            let mut club = Fx::club(
+                (1..=6)
+                    .map(|id| Fx::player(id, if id == 1 { 84 } else { 145 }, 20))
+                    .collect(),
+            );
+            let p = club.teams.teams[0].players.find_mut(1).unwrap();
+            let mandate = SigningMandate::new(
+                MandatePurpose::Prospect,
+                p.position().position_group(),
+                p.age(day),
+                day,
+                MandateAuthor::Board,
+            );
+            p.assign_pathway(100, PlayerPlan::from_mandate(mandate, day), day);
+            p.contract.as_mut().unwrap().squad_status = PlayerSquadStatus::DecentYoungster;
+            p.last_transfer_date = Some(back);
+            p.begin_registration();
+            p.mind.career.objective = Some(Objective {
+                reason: GoalKind::PlayFirstTeamFootball,
+                plan: None,
+                club: 100,
+                action: Action::Move,
+                measure: Measure::Minutes,
+                baseline: 0,
+                progress: 0,
+                target: 180,
+                chosen: back,
+                review: if permanent {
+                    summer
+                } else {
+                    back + Duration::days(21)
+                },
+                fallback: None,
+                strength: 0.8,
+            });
+            let spell = LoanSpellRecord {
+                verdict: LoanSpellVerdict::Successful,
+                eligible_fixtures: 23,
+                starts: 23,
+                appearances: 23,
+                minutes: 1817,
+                ..p.loan_spell_record(back)
+            };
+            let decision = LoanReturnVerdict::loan_again(LoanOutReason::BlockedByDepth, 0.8);
+            club.apply_loan_return(1, 0, 0, decision, false, None, &spell, 0.0, back);
+            assert!(club.transfer_plan.loan_out_candidates.is_empty());
+            let p = club.teams.teams[0].players.find_mut(1).unwrap();
+            assert_eq!(p.release_decision(100, back), Some(ReleaseGround::Choice));
+            // Preseason reassessment clears the old refusal. There is no
+            // current run of missed fixtures to trigger the ordinary review.
+            p.plan
+                .as_mut()
+                .unwrap()
+                .move_to(PathwayStage::Prospect, back + Duration::days(1), 60);
+            assert!(p.protected_acquisition(summer));
+            assert!(!p.needs_loan_minutes());
+            club.on_pathway_loan_staged(1, LoanOutReason::UnsettledAbroad, summer);
+            let mut country = TestCountry::new(1).clubs(vec![club]).build();
+            LoanPipeline::process_loan_out_listings(&mut country, summer);
+            let row = country
+                .transfer_market
+                .public_listing(100, 1, TransferListingType::Loan);
+            assert_eq!(row.is_some(), !permanent);
+            let p = country.clubs[0].teams.teams[0].players.find(1).unwrap();
+            assert_eq!(p.released_for_minutes(summer), !permanent);
+            assert_eq!(p.pathway_stage() == PathwayStage::LoanOut, !permanent);
+        }
+    }
+
+    #[test]
+    fn a_follow_on_loan_needs_a_fresh_decision_for_the_returned_registration() {
+        let day = Fx::date();
+        let back = day + Duration::days(270);
+        for promised in [false, true] {
+            let mut club = Fx::club(
+                (1..=6)
+                    .map(|id| Fx::player(id, if id == 1 { 84 } else { 145 }, 20))
+                    .collect(),
+            );
+            let p = club.teams.teams[0].players.find_mut(1).unwrap();
+            p.plan = Some(Fx::plan(0));
+            p.contract.as_mut().unwrap().squad_status = PlayerSquadStatus::NotYetSet;
+            p.last_transfer_date = Some(day);
+            assert!(club.decide_release(0, 1, day, ReleaseGround::Development));
+            let p = club.teams.teams[0].players.find_mut(1).unwrap();
+            p.last_transfer_date = Some(back);
+            p.begin_registration();
+            if promised {
+                p.on_squad_role_promised(PromisedSquadStatus::FirstTeamSquadRotation, back, 60);
+            }
+            assert_eq!(p.release_decision(100, back), Some(ReleaseGround::Owner));
+            let spell = LoanSpellRecord {
+                verdict: LoanSpellVerdict::Standout,
+                eligible_fixtures: 30,
+                starts: 26,
+                minutes: 2280,
+                appearances: 28,
+                ..p.loan_spell_record(back)
+            };
+            let decision = LoanReturnVerdict::loan_again(LoanOutReason::BlockedByDepth, 0.8);
+            club.apply_loan_return(1, 0, 0, decision, false, None, &spell, 0.0, back);
+            let p = club
+                .teams
+                .find_team_with_player(1)
+                .unwrap()
+                .players
+                .find(1)
+                .unwrap();
+            assert_eq!(p.plan().unwrap().loans_used, 1);
+            assert_eq!(p.plan().unwrap().last_verdict, Some(spell.verdict));
+            let row = club
+                .transfer_plan
+                .loan_out_candidates
+                .iter()
+                .find(|c| c.player_id == 1);
+            if promised {
+                assert!(row.is_none());
+                assert_eq!(p.pathway_stage(), PathwayStage::Reassess);
+                assert!(!p.released_for_minutes(back));
+            } else {
+                assert_eq!(row.unwrap().band_target, Some(0.8));
+                assert_eq!(p.release_decision(100, back), Some(ReleaseGround::Blocked));
+                assert_eq!(p.release_deadline(back), Some(back + Duration::days(28)));
+                assert_eq!(p.pathway_stage(), PathwayStage::LoanOut);
+                club.transfer_plan.loan_out_candidates.clear();
+                let next_window = back + Duration::days(35);
+                club.review_return_searches(next_window);
+                club.review_return_searches(next_window + Duration::days(7));
+                assert_eq!(club.transfer_plan.loan_out_candidates.len(), 1);
+                assert_eq!(
+                    club.transfer_plan.loan_out_candidates[0].band_target,
+                    Some(0.8)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_third_season_can_build_on_useful_minutes_when_home_remains_blocked() {
+        let mut signals = Fx::signals(0.65, 0.8);
+        signals.home_share = Some(0.05);
+        let verdict = PathwayReview::after_loan(
+            LoanSpellVerdict::Successful,
+            &signals,
+            &Fx::plan(2),
+            &ClubPhilosophy::Balanced,
+        );
+        assert_eq!(verdict.loan_purpose, Some(LoanOutReason::BlockedByDepth));
+        assert!(verdict.review_in_days > 0);
     }
 
     #[test]
@@ -2320,7 +2689,7 @@ mod tests {
             PathwayStage::MoveOn,
             "precondition: anyone else in his place is moved on"
         );
-        assert!(listed(2));
+        assert!(!listed(2));
         assert_eq!(stage(1), PathwayStage::Rotation);
         assert!(!listed(1));
     }

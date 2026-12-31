@@ -4,6 +4,7 @@ pub mod routes;
 use purchases::PurchaseRow;
 
 use crate::leagues::address::LeagueAddress;
+use crate::player::loan_returns::LoanReturns;
 use crate::player::{PlayerPageChrome, PlayerPageColors};
 use crate::shared::slug::{PlayerPage, PlayerSlug};
 use crate::views::{ClubCountryFlag, MenuSection, Menus, SubTitleFlag};
@@ -11,9 +12,11 @@ use crate::{ApiError, ApiResult, GameAppData, I18n};
 use askama::Template;
 use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
+use chrono::NaiveDate;
 use core::transfers::deal::reason::TransferReason;
 use core::transfers::{
-    NegotiationPhase, NegotiationStatus, TransferListingStatus, TransferListingType,
+    NegotiationPhase, NegotiationStatus, TransferListing, TransferListingStatus,
+    TransferListingType,
 };
 use core::utils::FormattingUtils;
 use core::{Player, PlayerStatusType, SimulatorData, Team};
@@ -59,7 +62,7 @@ pub struct PlayerTransfersTemplate {
     pub awards_count: u32,
     pub news_count: usize,
     pub transfer_status: PlayerTransferStatusDto,
-    pub listing: Option<PlayerListingDto>,
+    pub listings: Vec<PlayerListingDto>,
     pub interested_clubs: Vec<PlayerInterestedClubDto>,
     pub monitoring: Vec<PlayerMonitoringClubDto>,
     pub monitoring_count: usize,
@@ -72,13 +75,13 @@ pub struct PlayerTransferStatusDto {
     pub value: String,
     pub asking_price: String,
     pub status_keys: Vec<String>,
-    pub reason: String,
 }
 
 pub struct PlayerListingDto {
     pub listing_type_key: String,
     pub asking_price: String,
     pub listed_date: String,
+    pub reason: String,
     pub status_key: String,
 }
 
@@ -152,6 +155,7 @@ pub struct MonitoringLeague {
 }
 
 pub struct PlayerCompletedTransferDto {
+    pub loan: Option<String>,
     pub from_club_name: String,
     pub from_club_slug: String,
     pub to_club_name: String,
@@ -204,28 +208,18 @@ impl TransferReasonView {
     }
 }
 
-/// Why the club put him on the market, beside the listing status: the
-/// reason recorded with the decision that listed him — never whichever
-/// row the register happened to write last — and nothing when he is not
-/// listed at all.
-struct ListingReasonView;
-
-impl ListingReasonView {
-    fn of(player: &Player, statuses: &[PlayerStatusType], i18n: &I18n) -> String {
-        let listed = statuses.iter().any(|s| {
-            matches!(
-                s,
-                PlayerStatusType::Lst | PlayerStatusType::Loa | PlayerStatusType::Frt
-            )
-        });
-        if !listed {
-            return String::new();
+impl PlayerListingDto {
+    fn of(row: &TransferListing, player: &Player, i18n: &I18n) -> Self {
+        Self {
+            listing_type_key: TransferLabels::listing_type(&row.listing_type).to_string(),
+            asking_price: FormattingUtils::format_money(row.asking_price.amount),
+            listed_date: row.listed_date.format("%d.%m.%Y").to_string(),
+            status_key: TransferLabels::listing_status(&row.status).to_string(),
+            reason: row
+                .recorded_reason(player)
+                .map(|key| i18n.t(key).to_string())
+                .unwrap_or_default(),
         }
-        player
-            .decision_history
-            .latest_listing()
-            .map(|d| i18n.t(&d.decision).to_string())
-            .unwrap_or_default()
     }
 }
 
@@ -345,7 +339,7 @@ impl PlayerTransfersPage {
             awards_count: chrome.awards_count,
             news_count: chrome.news_count,
             transfer_status: view.transfer_status,
-            listing: view.listing,
+            listings: view.listings,
             interested_clubs: view.interested_clubs,
             monitoring: view.monitoring,
             monitoring_count: view.monitoring_count,
@@ -359,7 +353,7 @@ impl PlayerTransfersPage {
 
 struct TransfersView {
     transfer_status: PlayerTransferStatusDto,
-    listing: Option<PlayerListingDto>,
+    listings: Vec<PlayerListingDto>,
     interested_clubs: Vec<PlayerInterestedClubDto>,
     monitoring: Vec<PlayerMonitoringClubDto>,
     monitoring_count: usize,
@@ -374,27 +368,9 @@ impl TransfersView {
         team_opt: Option<&Team>,
         data: &SimulatorData,
         i18n: &I18n,
-        now: chrono::NaiveDate,
+        now: NaiveDate,
     ) -> Self {
-        let statuses = player.statuses.get();
-        let transfer_related: Vec<PlayerStatusType> = statuses
-            .iter()
-            .filter(|s| {
-                matches!(
-                    s,
-                    PlayerStatusType::Lst
-                        | PlayerStatusType::Loa
-                        | PlayerStatusType::Frt
-                        | PlayerStatusType::Req
-                        | PlayerStatusType::Trn
-                        | PlayerStatusType::Wnt
-                        | PlayerStatusType::Bid
-                        | PlayerStatusType::Enq
-                        | PlayerStatusType::Unh
-                )
-            })
-            .copied()
-            .collect();
+        let rows = Self::current_listings(player, team_opt, data);
         let league_rep = team_opt
             .and_then(|t| t.league_id)
             .and_then(|lid| data.league(lid))
@@ -403,21 +379,16 @@ impl TransfersView {
         let club_rep = team_opt
             .map(|t| t.reputation.market_value_score())
             .unwrap_or(0);
-        let country = team_opt.and_then(|t| data.country_by_club(t.club_id));
         let monitoring = Self::monitoring(data, player, i18n);
         let monitoring_count: usize = monitoring.iter().map(|club| club.scouts.len()).sum();
 
         Self {
-            transfer_status: Self::transfer_status(
-                player,
-                &transfer_related,
-                now,
-                league_rep,
-                club_rep,
-                i18n,
-            ),
-            listing: Self::listing(country, player),
-            negotiations: Self::negotiations(country, data, player),
+            transfer_status: Self::transfer_status(player, &rows, now, league_rep, club_rep),
+            listings: rows
+                .into_iter()
+                .map(|row| PlayerListingDto::of(row, player, i18n))
+                .collect(),
+            negotiations: Self::negotiations(data, player),
             purchases: PurchaseRow::for_player(data, player.id, i18n),
             interested_clubs: data
                 .clubs_interested_in_player(player.id)
@@ -434,84 +405,98 @@ impl TransfersView {
         }
     }
 
+    fn current_listings<'a>(
+        player: &Player,
+        team: Option<&Team>,
+        data: &'a SimulatorData,
+    ) -> Vec<&'a TransferListing> {
+        let owner = player
+            .contract_loan
+            .as_ref()
+            .and_then(|loan| loan.loan_from_club_id)
+            .or_else(|| team.map(|t| t.club_id));
+        let Some((owner, country)) = owner.and_then(|id| Some((id, data.country_by_club(id)?)))
+        else {
+            return Vec::new();
+        };
+        [
+            TransferListingType::Transfer,
+            TransferListingType::Loan,
+            TransferListingType::EndOfContract,
+        ]
+        .into_iter()
+        .filter_map(|kind| {
+            country
+                .transfer_market
+                .public_listing(owner, player.id, kind)
+        })
+        .collect()
+    }
+
     fn transfer_status(
         player: &Player,
-        transfer_related: &[PlayerStatusType],
-        now: chrono::NaiveDate,
+        rows: &[&TransferListing],
+        now: NaiveDate,
         league_rep: u16,
         club_rep: u16,
-        i18n: &I18n,
     ) -> PlayerTransferStatusDto {
+        let listed = rows.iter().map(|row| match row.listing_type {
+            TransferListingType::Transfer => PlayerStatusType::Lst,
+            TransferListingType::Loan => PlayerStatusType::Loa,
+            TransferListingType::EndOfContract => PlayerStatusType::Frt,
+        });
+        let statuses = player.statuses.get();
+        let other = statuses.iter().copied().filter(|s| {
+            matches!(
+                s,
+                PlayerStatusType::Req
+                    | PlayerStatusType::Trn
+                    | PlayerStatusType::Wnt
+                    | PlayerStatusType::Bid
+                    | PlayerStatusType::Enq
+                    | PlayerStatusType::Unh
+            )
+        });
         PlayerTransferStatusDto {
             value: FormattingUtils::format_money(player.value(now, league_rep, club_rep)),
-            asking_price: player
-                .contract
-                .as_ref()
-                .filter(|_| transfer_related.contains(&PlayerStatusType::Lst))
-                .map(|_| {
-                    FormattingUtils::format_money(player.value(now, league_rep, club_rep) * 1.2)
-                })
-                .unwrap_or_default(),
-            status_keys: transfer_related
+            asking_price: rows
                 .iter()
-                .map(|s| TransferLabels::status(s).to_string())
+                .find(|row| row.is_live_sale())
+                .map(|row| FormattingUtils::format_money(row.asking_price.amount))
+                .unwrap_or_default(),
+            status_keys: listed
+                .chain(other)
+                .map(|s| TransferLabels::status(&s).to_string())
                 .collect(),
-            reason: ListingReasonView::of(player, transfer_related, i18n),
         }
     }
 
-    fn listing(country: Option<&core::Country>, player: &Player) -> Option<PlayerListingDto> {
-        country.and_then(|c| {
-            c.transfer_market
-                .get_listing_by_player(player.id)
-                .map(|l| PlayerListingDto {
-                    listing_type_key: TransferLabels::listing_type(&l.listing_type).to_string(),
-                    asking_price: FormattingUtils::format_money(l.asking_price.amount),
-                    listed_date: l.listed_date.format("%d.%m.%Y").to_string(),
-                    status_key: TransferLabels::listing_status(&l.status).to_string(),
-                })
-        })
-    }
-
-    fn negotiations(
-        country: Option<&core::Country>,
-        data: &SimulatorData,
-        player: &Player,
-    ) -> Vec<PlayerNegotiationDto> {
-        country
-            .map(|c| {
-                c.transfer_market
-                    .negotiations
-                    .values()
-                    .filter(|n| {
-                        n.player_id == player.id
-                            && n.after_loan.is_none()
-                            && (n.status == NegotiationStatus::Pending
-                                || n.status == NegotiationStatus::Countered)
-                    })
-                    .map(|n| {
-                        let buying_club = data.club(n.buying_club_id);
-                        let buying_team = buying_club.and_then(|c| c.teams.teams.first());
-
-                        PlayerNegotiationDto {
-                            buying_club_name: buying_team
-                                .map(|t| t.name.clone())
-                                .unwrap_or_default(),
-                            buying_club_slug: buying_team
-                                .map(|t| t.slug.clone())
-                                .unwrap_or_default(),
-                            offer_amount: FormattingUtils::format_money(
-                                n.current_offer.base_fee.amount,
-                            ),
-                            phase_key: TransferLabels::negotiation_phase(&n.phase).to_string(),
-                            status_key: n.status.as_i18n_key().to_string(),
-                            started_date: n.created_date.format("%d.%m.%Y").to_string(),
-                            is_loan: n.is_loan,
-                        }
-                    })
-                    .collect()
+    fn negotiations(data: &SimulatorData, player: &Player) -> Vec<PlayerNegotiationDto> {
+        data.continents
+            .iter()
+            .flat_map(|area| &area.countries)
+            .flat_map(|country| country.transfer_market.negotiations.values())
+            .filter(|n| {
+                n.player_id == player.id
+                    && n.after_loan.is_none()
+                    && (n.status == NegotiationStatus::Pending
+                        || n.status == NegotiationStatus::Countered)
             })
-            .unwrap_or_default()
+            .map(|n| {
+                let buying_club = data.club(n.buying_club_id);
+                let buying_team = buying_club.and_then(|c| c.teams.teams.first());
+
+                PlayerNegotiationDto {
+                    buying_club_name: buying_team.map(|t| t.name.clone()).unwrap_or_default(),
+                    buying_club_slug: buying_team.map(|t| t.slug.clone()).unwrap_or_default(),
+                    offer_amount: FormattingUtils::format_money(n.current_offer.base_fee.amount),
+                    phase_key: TransferLabels::negotiation_phase(&n.phase).to_string(),
+                    status_key: n.status.as_i18n_key().to_string(),
+                    started_date: n.created_date.format("%d.%m.%Y").to_string(),
+                    is_loan: n.is_loan,
+                }
+            })
+            .collect()
     }
 
     fn monitoring(
@@ -605,12 +590,10 @@ impl TransfersView {
         player: &Player,
         i18n: &I18n,
     ) -> Vec<PlayerCompletedTransferDto> {
-        let mut transfers: Vec<_> = data
-            .continents
+        let history = LoanReturns::new(data, player, i18n);
+        history
+            .receipts
             .iter()
-            .flat_map(|cont| &cont.countries)
-            .flat_map(|c| &c.transfer_market.transfer_history)
-            .filter(|t| t.player_id == player.id)
             .map(|t| {
                 let from_slug = data
                     .club(t.from_club_id)
@@ -629,48 +612,40 @@ impl TransfersView {
                     TransferType::Free => "transfer_type_free",
                 };
 
-                (
-                    t.transfer_date,
-                    PlayerCompletedTransferDto {
-                        from_club_name: if t.from_club_id == 0 {
-                            i18n.t("free_agent").to_string()
-                        } else {
-                            t.from_team_name.clone()
-                        },
-                        from_club_slug: from_slug,
-                        to_club_name: if t.to_club_id == 0 {
-                            i18n.t("free_agent").to_string()
-                        } else {
-                            t.to_team_name.clone()
-                        },
-                        to_club_slug: to_slug,
-                        fee: if t.fee.amount > 0.0 {
-                            FormattingUtils::format_money(t.fee.amount)
-                        } else {
-                            i18n.t("fee_free").to_string()
-                        },
-                        date: t.transfer_date.format("%d.%m.%Y").to_string(),
-                        transfer_type_key: transfer_type_key.to_string(),
-                        reason: TransferReasonView::motive(i18n, &t.reason),
-                        scout: TransferReasonView::scout(i18n, &t.reason),
+                PlayerCompletedTransferDto {
+                    loan: history.transfer(t),
+                    from_club_name: if t.from_club_id == 0 {
+                        i18n.t("free_agent").to_string()
+                    } else {
+                        t.from_team_name.clone()
                     },
-                )
+                    from_club_slug: from_slug,
+                    to_club_name: if t.to_club_id == 0 {
+                        i18n.t("free_agent").to_string()
+                    } else {
+                        t.to_team_name.clone()
+                    },
+                    to_club_slug: to_slug,
+                    fee: if t.fee.amount > 0.0 {
+                        FormattingUtils::format_money(t.fee.amount)
+                    } else {
+                        i18n.t("fee_free").to_string()
+                    },
+                    date: i18n.format_date(t.transfer_date),
+                    transfer_type_key: transfer_type_key.to_string(),
+                    reason: TransferReasonView::motive(i18n, &t.reason),
+                    scout: TransferReasonView::scout(i18n, &t.reason),
+                }
             })
-            .collect();
-        transfers.sort_by_key(|t| Reverse(t.0));
-        // Deduplicate cross-country transfers (stored in both countries' histories)
-        transfers.dedup_by(|a, b| {
-            a.0 == b.0
-                && a.1.from_club_name == b.1.from_club_name
-                && a.1.to_club_name == b.1.to_club_name
-        });
-        transfers.into_iter().map(|(_, dto)| dto).collect()
+            .collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
     mod career;
+    mod listings;
+    mod returns;
     use super::*;
     use crate::routes::ServerRoutes;
     use axum::body::{Body, to_bytes};
@@ -883,23 +858,6 @@ mod tests {
             "dec_decided_board".to_string(),
         );
         player
-    }
-
-    #[test]
-    fn a_pathway_change_after_the_listing_does_not_replace_its_reason() {
-        let i18n = I18n::for_test(en_map());
-        let player = loan_listed_then_pathway_changed();
-        assert_eq!(
-            ListingReasonView::of(&player, &[PlayerStatusType::Loa], &i18n),
-            i18n.t("dec_reason_development_pathway")
-        );
-    }
-
-    #[test]
-    fn an_unlisted_player_shows_no_listing_reason() {
-        let i18n = I18n::for_test(en_map());
-        let player = loan_listed_then_pathway_changed();
-        assert!(ListingReasonView::of(&player, &[PlayerStatusType::Unh], &i18n).is_empty());
     }
 
     fn observation_date(day: u32) -> NaiveDate {
@@ -1375,6 +1333,13 @@ mod tests {
         let i18n = Arc::new(crate::I18nManager::new());
         let mut world = monitoring_world();
         add_appearance_history(&mut world);
+        use core::club::player::happiness::LoanReturnReason;
+        use returns::LoanStory;
+        LoanStory::add(
+            &mut world,
+            4,
+            Some(LoanReturnReason::Release(LoanStory::review())),
+        );
         let counterparts = [
             (11, "Amkar", 1, TransferType::Permanent),
             (99, "Recorded Club", 1, TransferType::Permanent),
@@ -1430,6 +1395,9 @@ mod tests {
                     &app,
                     format!("/{lang}/players/{player}-seb-nava/events"),
                 ));
+                if player == 1 {
+                    LoanStory::assert_page(&feed, &localization);
+                }
                 for key in [
                     "pledge_agreed",
                     "pledge_football_review",
@@ -1462,6 +1430,7 @@ mod tests {
                 &app,
                 format!("/{lang}/players/1-seb-nava/transfers"),
             ));
+            LoanStory::assert_page(&html, &localization);
             let unmonitored = runtime.block_on(transfer_page_html(
                 &app,
                 format!("/{lang}/players/3-seb-nava/transfers"),

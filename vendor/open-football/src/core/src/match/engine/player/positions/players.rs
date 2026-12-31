@@ -25,6 +25,7 @@ pub struct PlayerFieldMetadata {
     pub side: PlayerSide,
     pub position: Vector3<f32>,
     pub velocity: Vector3<f32>,
+    pub(crate) keeper_anchor: Option<Vector3<f32>>,
     /// False while the player is mid-way through a physical action they
     /// cannot abort — see [`PlayerState::is_committed_action`]. The
     /// loose-ball chase table skips these entries, so the "closest
@@ -32,10 +33,6 @@ pub struct PlayerFieldMetadata {
     /// the ball instead of yanking a diving keeper or a player already
     /// in the air out of their action.
     pub chase_eligible: bool,
-    /// True when this player has left the active match roster (sent off or
-    /// otherwise taken off). He remains in the field store for lifecycle /
-    /// recording references, but must not enter on-pitch tactical queries.
-    pub off_pitch: bool,
     /// Multiplier on this player's time to a loose ball in the chase
     /// election — see [`Self::chase_bias_for`].
     pub chase_bias: f32,
@@ -61,8 +58,8 @@ impl Default for PlayerFieldMetadata {
             side: PlayerSide::Left,
             position: Vector3::zeros(),
             velocity: Vector3::zeros(),
+            keeper_anchor: None,
             chase_eligible: true,
-            off_pitch: false,
             chase_bias: 1.0,
             max_speed: 0.0,
             read: 0.5,
@@ -201,15 +198,6 @@ impl PlayerFieldData {
             .map(|idx| unsafe { self.items.get_unchecked(idx) })
     }
 
-    /// Whether this id belongs to an active on-pitch player. Sent-off
-    /// players remain in the field store, so the on-pitch index boundary
-    /// alone is not sufficient.
-    #[inline]
-    pub fn is_on_pitch(&self, player_id: u32) -> bool {
-        self.lookup_index(player_id)
-            .is_some_and(|idx| idx < self.on_pitch && !self.items[idx].off_pitch)
-    }
-
     #[inline]
     pub fn has_player(&self, player_id: u32) -> bool {
         self.lookup_index(player_id).is_some()
@@ -286,8 +274,8 @@ impl PlayerFieldData {
                         .unwrap_or_else(|| panic!("unknown player side, player_id = {}", p.id)),
                     position: p.position,
                     velocity: p.velocity,
-                    chase_eligible: !p.state.is_committed_action(),
-                    off_pitch: p.off_pitch,
+                    keeper_anchor: p.keeper_anchor(),
+                    chase_eligible: !p.off_pitch && !p.state.is_committed_action(),
                     chase_bias: PlayerFieldMetadata::chase_bias_for(
                         p.tactical_position.current_position.position_group(),
                     ),
@@ -312,8 +300,8 @@ impl PlayerFieldData {
             {
                 self.items[i].position = p.position;
                 self.items[i].velocity = p.velocity;
-                self.items[i].chase_eligible = !p.state.is_committed_action();
-                self.items[i].off_pitch = p.off_pitch;
+                self.items[i].keeper_anchor = p.keeper_anchor();
+                self.items[i].chase_eligible = !p.off_pitch && !p.state.is_committed_action();
                 self.items[i].max_speed = p.max_speed_with_condition_cached();
                 self.items[i].refresh_read(p, minute);
             }

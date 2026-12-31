@@ -19,8 +19,13 @@
 
 mod timing;
 use super::MoveTiming;
+#[cfg(feature = "career-census")]
+use super::observation::Decision;
 use crate::club::mind::organs::memory::{ActorRef, FactClaim};
+use crate::club::player::transfer::LevelFloor;
 use crate::club::staff::DossierTuning;
+use crate::club::staff::coach::projection::ProjectionSquad;
+use crate::transfers::loan::{LoanPipeline, LoanTerm};
 use crate::transfers::scouting::tournament::TournamentCoverage;
 use chrono::NaiveDate;
 
@@ -37,7 +42,7 @@ use crate::transfers::{
 };
 use crate::{Club, Country, Player, PlayerFieldPositionGroup};
 use rustc_hash::FxHashMap;
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 
 /// One account of a buying club, taken once for a pass: the division its
 /// first team plays in, its standing, what it could hold for one shirt, the
@@ -73,6 +78,10 @@ pub(crate) struct Suitor<'a> {
     scout_coverage: FxHashMap<u32, u8>,
     /// Reach memoised by `(nationality, country he plays in)`.
     reach: RefCell<FxHashMap<(u32, u32), f32>>,
+    /// Valid only for this immutable club and date. Reservations and the
+    /// candidate's own role are still evaluated on every enquiry.
+    incumbents: ProjectionSquad,
+    loan_end: OnceCell<NaiveDate>,
 }
 
 impl<'a> Suitor<'a> {
@@ -137,7 +146,15 @@ impl<'a> Suitor<'a> {
             owner_envelope: unnamed.owner_subsidy,
             scout_coverage,
             reach: RefCell::new(FxHashMap::default()),
+            incumbents: ProjectionSquad::default(),
+            loan_end: OnceCell::new(),
         }
+    }
+
+    fn loan_end(&self) -> NaiveDate {
+        *self
+            .loan_end
+            .get_or_init(|| LoanPipeline::season_end(self.country, self.club.id, self.date))
     }
 
     /// What the club may put toward a fee this window — its budget, halved
@@ -166,12 +183,11 @@ impl<'a> Suitor<'a> {
     /// The most the club could hold for his shirt — [`WagePower`] at the
     /// level wage its standing implies for him.
     pub(crate) fn wage_ceiling_for(&self, target: &PlayerSummary) -> f64 {
-        WagePower::of_parts(
-            self.level_wage_for(target) as f64,
-            self.shirt_room,
-            self.owner_envelope,
-        )
-        .ceiling
+        self.wage_ceiling(self.level_wage_for(target))
+    }
+
+    fn wage_ceiling(&self, level_wage: u32) -> f64 {
+        WagePower::of_parts(f64::from(level_wage), self.shirt_room, self.owner_envelope).ceiling
     }
 
     /// Whether the club could hold `wage` for his shirt. The room and the
@@ -258,7 +274,20 @@ impl TransferMovePlausibility {
         market_reach: f32,
     ) -> TransferMoveAssessment {
         let reading = Self::assess(&MoveInputs::of(suitor, target, terms, market_reach));
-        reading.for_timing(suitor, target, terms)
+        let assessment = reading.for_timing(suitor, target, terms);
+        #[cfg(feature = "career-census")]
+        if terms.fee.is_some() {
+            Decision::Approach {
+                date: suitor.date,
+                market: suitor.country_id,
+                buyer: suitor.club.id,
+                target,
+                terms,
+                assessment,
+            }
+            .record();
+        }
+        assessment
     }
 }
 
@@ -293,6 +322,41 @@ impl MoveTerms {
 struct MoveInputs;
 
 impl MoveInputs {
+    fn conditions(
+        suitor: &Suitor<'_>,
+        target: &PlayerSummary,
+        terms: MoveTerms,
+    ) -> (LevelFloor, bool) {
+        let options = target.options;
+        let seller = target.seller();
+        let mut floor = options.floor(
+            terms.level_floor(target),
+            seller.market_resignation,
+            suitor.club.id,
+        );
+        let mut parent_may_pay = false;
+        if terms.is_loan {
+            let end = suitor.loan_end();
+            let term = LoanTerm {
+                start: suitor.date,
+                end,
+            };
+            let fee = terms.fee.or(target.listed_loan_fee).unwrap_or_default();
+            let quoted = target.loan_support.quote(suitor.club.id, fee, end);
+            parent_may_pay = target.loan_support.available(suitor.club.id, quoted, end);
+            // A preliminary enquiry is for the requested job. The borrower
+            // must still support the actual duty before consent is priced.
+            if let Some(request) = target.placement
+                && let Some(p) = request.preference
+                && options.protected(term.start, Some(term.end), false)
+                && request.approved(p.preferred, term)
+            {
+                floor = floor.for_loan(Some(p), p.preferred, term);
+            }
+        }
+        (floor, parent_may_pay)
+    }
+
     fn of(
         suitor: &Suitor<'_>,
         target: &PlayerSummary,
@@ -301,6 +365,9 @@ impl MoveInputs {
     ) -> TransferPlausibilityInputs {
         let seller = target.seller();
         let authority = target.authority();
+        let options = target.options;
+        let (floor, parent_may_pay) = Self::conditions(suitor, target, terms);
+        let expected_annual_wage = suitor.level_wage_for(target);
         let same_country = authority.map_or(target.country_id, |a| a.country) == suitor.country_id;
         let same_league_or_division = same_country
             && match (suitor.league_id, seller.league_id) {
@@ -328,6 +395,8 @@ impl MoveInputs {
             squad_status: seller.squad_status.clone(),
             contract_months_remaining: target.contract_months_remaining,
             current_salary: target.salary,
+            loan_support: target.loan_support,
+            parent_may_pay,
             estimated_value: terms.fee.unwrap_or(target.estimated_value),
             // Borrower starts describe his form, not his importance to the owner.
             player_appearances: if authority.is_some() {
@@ -345,7 +414,7 @@ impl MoveInputs {
             is_unsolicited: terms.unsolicited,
             seller_in_debt: seller.in_debt,
             release_clause_triggered: terms.release_clause_triggered,
-            listing_resignation: seller.market_resignation,
+            listing_resignation: options.pressure(seller.market_resignation, suitor.club.id),
             player_plan: target.career_plan,
             anchors: target.anchors,
             international_apps: target.international_apps,
@@ -361,7 +430,7 @@ impl MoveInputs {
             buyer_total_wages: suitor
                 .total_wages
                 .saturating_sub(terms.replaced_wage(suitor, target)),
-            expected_annual_wage: suitor.level_wage_for(target),
+            expected_annual_wage,
             player_stage_inclination: seller.big_stage_inclination,
             // The reach is already the product of the corridor and what the
             // club knows of it, so it rides the affinity term whole.
@@ -372,10 +441,10 @@ impl MoveInputs {
             buyer_top_earner: suitor.top_earner,
             parent_subsidy: target.parent_subsidy,
             pathway_stage: target.pathway_stage,
-            level_floor: terms.level_floor(target),
+            level_floor: floor,
             asking_wage: target.asking_wage,
             refusal_price: target.refusal_price,
-            wage_ceiling: suitor.wage_ceiling_for(target),
+            wage_ceiling: suitor.wage_ceiling(expected_annual_wage),
         }
     }
 }

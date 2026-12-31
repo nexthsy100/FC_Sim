@@ -5,6 +5,7 @@ use super::ceilings::PositionalSkillCeilings;
 use super::skills_array::SKILL_COUNT;
 use crate::club::player::maturation::MaturationGroup;
 use chrono::{Datelike, NaiveDate};
+use serde::{Deserialize, Serialize};
 
 /// Where a change of attributes came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14,21 +15,23 @@ pub enum GrowthSource {
     Maturation = 2,
     Ageing = 3,
     Layoff = 4,
+    Mentoring = 5,
 }
 
 impl GrowthSource {
-    pub const COUNT: usize = 5;
+    pub const COUNT: usize = 6;
     pub const ALL: [GrowthSource; Self::COUNT] = [
         GrowthSource::Sessions,
         GrowthSource::Matches,
         GrowthSource::Maturation,
         GrowthSource::Ageing,
         GrowthSource::Layoff,
+        GrowthSource::Mentoring,
     ];
 }
 
 /// One season of a player's development.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct SeasonGrowth {
     /// Attribute points changed, by source and maturation family.
     change: [[f32; MaturationGroup::COUNT]; GrowthSource::COUNT],
@@ -133,7 +136,7 @@ impl DevelopmentRead {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct GrowthLedger {
     season: u16,
     /// Whether `last` is a season he was followed through.
@@ -179,7 +182,7 @@ impl GrowthLedger {
     }
 
     /// The season a date belongs to, by the year it starts in July.
-    fn season_of(date: NaiveDate) -> u16 {
+    pub(super) fn season_of(date: NaiveDate) -> u16 {
         let year = if date.month() >= 7 {
             date.year()
         } else {

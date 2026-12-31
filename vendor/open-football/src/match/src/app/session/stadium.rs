@@ -261,10 +261,10 @@ impl Stadium {
         self.shadows(surface, view, players, drawn.is_some())?;
         let gl = &surface.gl;
         gl.clear_color(0.024, 0.025, 0.029, 1.);
-        targets.begin()?;
+        let size = targets.begin()?;
         let light = &self.daylight;
         let samples = quality.samples();
-        light.begin(surface, view.clip, view.eye(), self.shadow.as_ref())?;
+        light.begin(surface, size, view.clip, view.eye(), self.shadow.as_ref())?;
         let bind = |m: &Material<Map>| light.material(gl, m, samples);
         self.ground.draws.draw(surface, Held::Ground, bind)?;
         for bank in self.terraces.visible(view.eye()) {
@@ -278,7 +278,13 @@ impl Stadium {
         if drawn.is_some() {
             self.ball.draws.draw(surface, Held::Ground, bind)?;
         }
-        let visible = players.draw(surface, light, samples, view.lineup.on())?;
+        let visible = players.draw(
+            surface,
+            light,
+            samples,
+            view.lineup.on(),
+            view.subject.first_person(),
+        )?;
         players.patches.draw(surface, Held::Squad, bind)?;
         if drawn.is_some() {
             self.ball.patch.draw(surface, Held::Ground, bind)?;

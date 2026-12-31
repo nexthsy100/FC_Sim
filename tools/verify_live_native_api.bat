@@ -24,9 +24,14 @@ if not exist "%GODOT_EXE%" (
     call :fail GODOT_PATH_CHECK !RC! "Godot executable does not exist: %GODOT_EXE%"
     exit /b !RC!
 )
-if not exist "bin\windows\debug\fc_sim_native.dll" (
+if not exist "dll\fc_sim_native.dll" (
     set "RC=2"
-    call :fail NATIVE_DLL_CHECK !RC! "Debug native DLL is missing. Run native\build_windows.bat first."
+    call :fail NATIVE_DLL_CHECK !RC! "Shared native Release DLL is missing. Run native\build_windows.bat to build and install dll\fc_sim_native.dll."
+    exit /b !RC!
+)
+if not exist "dll\fc_sim_native.gdextension" (
+    set "RC=2"
+    call :fail GDEXTENSION_CONFIG_CHECK !RC! "GDExtension config is missing. Run native\build_windows.bat to generate dll\fc_sim_native.gdextension."
     exit /b !RC!
 )
 echo [25%%] STAGE=GODOT_EXTENSION_LOAD_AND_KICKOFF_CHECK

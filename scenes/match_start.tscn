@@ -1,11 +1,21 @@
-[gd_scene format=3 uid="uid://bdk7schcp0fh8"]
+[gd_scene load_steps=10 format=3 uid="uid://bdk7schcp0fh8"]
 
 [ext_resource type="Script" uid="uid://1e5nicac4x26" path="res://scripts/screens/match_start.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/mobile_readable_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" uid="uid://okaijoyorc6m" path="res://assets/ui/Sample/Sample_BG.png" id="3_background"]
+[ext_resource type="Texture2D" uid="uid://by60j4kq6kxb4" path="res://assets/ui/panels/panel_default.png" id="4_kdjqv"]
 [ext_resource type="Texture2D" uid="uid://imn8ts1dmj61" path="res://assets/ui/GamePlay/Soccer_Ground.png" id="4_m3bw3"]
 [ext_resource type="Texture2D" uid="uid://dmm401tcq1e8a" path="res://assets/ui/GamePlay/Match_Pitch_Turf_Portrait.svg" id="4_pitch"]
 [ext_resource type="Script" uid="uid://b7tapbkwuj2vc" path="res://scripts/ui/pitch_line_overlay.gd" id="5_lines"]
+
+[ext_resource type="PackedScene" path="res://scenes/common/buttons/fixed_back_button.tscn" id="fixed_back_8"]
+
+[sub_resource type="StyleBoxTexture" id="PanelStyle"]
+texture = ExtResource("4_kdjqv")
+texture_margin_left = 30.0
+texture_margin_top = 30.0
+texture_margin_right = 30.0
+texture_margin_bottom = 30.0
 
 [node name="MatchStart" type="Control" unique_id=1883389894]
 layout_mode = 3
@@ -45,17 +55,6 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="BackButton" type="Button" parent="." unique_id=471757456]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = 16.0
-offset_top = 14.0
-offset_right = 148.0
-offset_bottom = 62.0
-grow_horizontal = 0
-text = "‹ 뒤로"
 
 [node name="SettingsButton" type="Button" parent="." unique_id=574985655]
 layout_mode = 1
@@ -68,15 +67,6 @@ offset_right = -16.0
 offset_bottom = 62.0
 grow_horizontal = 0
 text = "⚙ 설정"
-
-[node name="SettingsDialog" type="AcceptDialog" parent="." unique_id=810830299]
-title = "설정"
-ok_button_text = "확인"
-dialog_text = "FC_Sim 게임 설정
-화면 방향: 세로
-기준 해상도: 1080 × 2340
-
-세부 설정 항목은 순차적으로 연결합니다."
 
 [node name="SafeArea" type="MarginContainer" parent="." unique_id=884053093]
 layout_mode = 1
@@ -95,28 +85,37 @@ theme_override_constants/margin_bottom = 16
 layout_mode = 2
 theme_override_constants/separation = 9
 
-[node name="Title" type="Label" parent="SafeArea/Content" unique_id=1496182812]
+[node name="MatchTitle" type="PanelContainer" parent="SafeArea/Content" unique_id=1201188465]
 layout_mode = 2
-theme_override_font_sizes/font_size = 27
-text = "경기 시작"
+theme_override_styles/panel = SubResource("PanelStyle")
 
-[node name="MatchTitle" type="Label" parent="SafeArea/Content" unique_id=1372076212]
+[node name="FixtureColumn" type="VBoxContainer" parent="SafeArea/Content/MatchTitle" unique_id=774544204]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Matchup" type="Label" parent="SafeArea/Content/MatchTitle/FixtureColumn" unique_id=2125913810]
 layout_mode = 2
 theme_override_font_sizes/font_size = 21
+text = "홈팀 vs 원정팀"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="MatchMeta" type="Label" parent="SafeArea/Content" unique_id=1291739874]
+[node name="Score" type="Label" parent="SafeArea/Content/MatchTitle/FixtureColumn" unique_id=187731480]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.843, 0.714, 0.42, 1)
+theme_override_font_sizes/font_size = 24
+text = "0  -  0"
+horizontal_alignment = 1
+
+[node name="Clock" type="Label" parent="SafeArea/Content/MatchTitle/FixtureColumn" unique_id=115754758]
+layout_mode = 2
+text = "경기 시작 전"
 horizontal_alignment = 1
 
 [node name="PitchStage" type="Control" parent="SafeArea/Content" unique_id=797331796]
-custom_minimum_size = Vector2(0, 420)
+custom_minimum_size = Vector2(0, 1500)
 clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
 
 [node name="PitchBoard" type="TextureRect" parent="SafeArea/Content/PitchStage" unique_id=134714638]
 layout_mode = 1
@@ -141,25 +140,13 @@ mouse_filter = 2
 script = ExtResource("5_lines")
 pitch_texture = ExtResource("4_pitch")
 
-[node name="BallMarker" type="ColorRect" parent="SafeArea/Content/PitchStage" unique_id=1228663069]
+[node name="BallMarker" type="TextureRect" parent="SafeArea/Content/PitchStage" unique_id=1228663069]
 visible = false
 z_index = 10
 layout_mode = 0
 offset_right = 9.0
 offset_bottom = 9.0
 mouse_filter = 2
-color = Color(0.957, 0.827, 0.369, 1)
-
-[node name="Score" type="Label" parent="SafeArea/Content" unique_id=187731480]
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "0  -  0"
-horizontal_alignment = 1
-
-[node name="Clock" type="Label" parent="SafeArea/Content" unique_id=115754758]
-layout_mode = 2
-text = "경기 시작 전"
-horizontal_alignment = 1
 
 [node name="ActionTitle" type="Label" parent="SafeArea/Content" unique_id=817018808]
 layout_mode = 2
@@ -191,15 +178,40 @@ size_flags_horizontal = 3
 disabled = true
 text = "드리블"
 
-[node name="ActionStatus" type="Label" parent="SafeArea/Content" unique_id=770338961]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.663, 0.741, 0.808, 1)
-theme_override_font_sizes/font_size = 12
-text = "내 선수가 공을 소유하면 행동을 선택할 수 있습니다."
-
 [node name="Status" type="Label" parent="SafeArea/Content" unique_id=1179623761]
 layout_mode = 2
 text = "경기 엔진 연결 확인 중..."
+autowrap_mode = 3
+
+[node name="Event" type="PanelContainer" parent="SafeArea/Content" unique_id=1796045861]
+custom_minimum_size = Vector2(0, 360)
+layout_mode = 2
+theme_override_styles/panel = SubResource("PanelStyle")
+
+[node name="EventColumn" type="VBoxContainer" parent="SafeArea/Content/Event"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="EventTitle" type="Label" parent="SafeArea/Content/Event/EventColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.843, 0.714, 0.42, 1)
+theme_override_font_sizes/font_size = 16
+text = "경기 중계"
+
+[node name="EventScroll" type="ScrollContainer" parent="SafeArea/Content/Event/EventColumn"]
+custom_minimum_size = Vector2(0, 300)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="EventList" type="VBoxContainer" parent="SafeArea/Content/Event/EventColumn/EventScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="EmptyEventMessage" type="Label" parent="SafeArea/Content/Event/EventColumn/EventScroll/EventList"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.663, 0.741, 0.808, 1)
+text = "실제 경기 이벤트가 발생하면 여기에 표시됩니다."
 autowrap_mode = 3
 
 [node name="StartButton" type="Button" parent="SafeArea/Content" unique_id=1381633675]
@@ -209,7 +221,17 @@ size_flags_horizontal = 3
 disabled = true
 text = "경기 시작"
 
-[connection signal="pressed" from="BackButton" to="." method="_go_back_to_preparation"]
+[node name="FixedBackButton" parent="." instance=ExtResource("fixed_back_8")]
+z_index = 100
+layout_mode = 1
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 128.0
+offset_bottom = 62.0
+navigate_to_career_home = false
+
+
 [connection signal="pressed" from="SettingsButton" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="SafeArea/Content/ActionRow/PassButton" to="." method="_on_pass_pressed"]
 [connection signal="pressed" from="SafeArea/Content/ActionRow/ShootButton" to="." method="_on_shoot_pressed"]

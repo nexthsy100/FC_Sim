@@ -1,5 +1,6 @@
 use super::{
-    ContractRenewalManager, ProcessContractHandler, RenewalCandidate, WageStructureSnapshot,
+    ContractRenewalManager, ProcessContractHandler, RenewalCandidate, RenewingClub,
+    WageStructureSnapshot,
 };
 use crate::{Club, Player, PlayerContractProposal, PlayerResult};
 use chrono::NaiveDate;
@@ -15,6 +16,10 @@ struct ExpiringPlayer<'a> {
 }
 
 impl ContractRenewalManager {
+    fn answer_expiry_offer(player: &mut Player, terms: PlayerContractProposal, date: NaiveDate) {
+        ProcessContractHandler::process(player, terms, date, &mut PlayerResult::new(player.id));
+    }
+
     /// Settle the owner's deals in renewal priority order. Earlier offers
     /// already reserve their raises until the player accepts or declines.
     pub(crate) fn settle_expiries(
@@ -30,6 +35,7 @@ impl ContractRenewalManager {
         };
         let (coach, skill, judgement) = Self::resolve_staff(main);
         let reputation = main.reputation.overall_score();
+        let owner = RenewingClub::of(club.id, Some(main));
         let budget = club
             .finance
             .wage_budget
@@ -48,6 +54,13 @@ impl ContractRenewalManager {
                 let salary = player.contract.as_ref().map_or(0, |c| c.salary);
                 if due.contains(&player.id) {
                     let pending = player.mailbox.take_expiry_offer();
+                    if player.pending_pre_contract().is_some() {
+                        if let Some(mut offer) = pending {
+                            offer.renewing_club = Some(owner);
+                            Self::answer_expiry_offer(player, offer, date);
+                        }
+                        continue;
+                    }
                     if let Some(candidate) = Self::evaluate_for_expiry(player, date) {
                         let reserved = pending
                             .as_ref()
@@ -79,7 +92,8 @@ impl ContractRenewalManager {
         } in expiring
         {
             outstanding = outstanding.saturating_sub(u64::from(reserved));
-            let proposal = if let Some(terms) = pending {
+            let proposal = if let Some(mut terms) = pending {
+                terms.renewing_club = Some(owner);
                 terms
             } else {
                 let pricing = WageStructureSnapshot {
@@ -90,6 +104,7 @@ impl ContractRenewalManager {
                 };
                 let Some(terms) = Self::offer_for(
                     player,
+                    owner,
                     &candidate,
                     date,
                     skill,
@@ -106,12 +121,7 @@ impl ContractRenewalManager {
                 terms
             };
             let match_highest = proposal.match_highest_earner;
-            ProcessContractHandler::process(
-                player,
-                proposal,
-                date,
-                &mut PlayerResult::new(player.id),
-            );
+            Self::answer_expiry_offer(player, proposal, date);
             if let Some(contract) = player.contract.as_ref().filter(|c| c.expiration > date) {
                 structure.note_offer(player.id, salary, contract.salary);
                 highest |= match_highest;

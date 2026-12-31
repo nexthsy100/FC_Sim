@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="SpriteFrames" path="res://assets/match/quarter/player_red.tres" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="sm"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 0.35)
+
+[sub_resource type="CylinderMesh" id="sh"]
+material = SubResource("sm")
+top_radius = 0.55
+bottom_radius = 0.55
+height = 0.01
+radial_segments = 20
+rings = 0
+
+[node name="Player" type="Node3D"]
+
+[node name="Sprite" type="AnimatedSprite3D" parent="."]
+offset = Vector2(0, 23)
+billboard = 1
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+pixel_size = 0.064
+sprite_frames = ExtResource("1")
+animation = &"idle_2"
+
+[node name="Number" type="Label3D" parent="."]
+position = Vector3(0, 3.6, 0)
+billboard = 1
+pixel_size = 0.064
+font_size = 12
+outline_size = 4
+no_depth_test = true
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.05, 0)
+mesh = SubResource("sh")

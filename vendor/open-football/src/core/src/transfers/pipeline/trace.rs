@@ -295,15 +295,6 @@ impl MarketSwitches {
         *OFF.get_or_init(|| Self::read("OF_LOAN_AGREEMENT_OFF"))
     }
 
-    /// The borrower's REGISTRATION arm: disarmed, a league's foreigner
-    /// quota says nothing about how badly a club wants a loanee, which is
-    /// HEAD — the quota was read by the free-agent matcher, the domestic
-    /// broadcast and the buy-side scan, and by no loan appetite anywhere.
-    pub fn loan_slots_off() -> bool {
-        static OFF: OnceLock<bool> = OnceLock::new();
-        *OFF.get_or_init(|| Self::read("OF_LOAN_SLOTS_OFF"))
-    }
-
     /// The borrower's REACH arm on a loan: disarmed, the cross-border loan
     /// scan hands the staged plausibility model no market reach and
     /// `thresholds::MARKET_REACH_FLOOR` is dead on that path, which is
@@ -319,6 +310,12 @@ impl MarketSwitches {
     pub fn loan_placement_off() -> bool {
         static OFF: OnceLock<bool> = OnceLock::new();
         *OFF.get_or_init(|| Self::read("OF_LOAN_PLACEMENT_OFF"))
+    }
+
+    /// Experimental spending on new offers. Existing contracts keep their terms.
+    pub(crate) fn start_bonus_enabled() -> bool {
+        static ENABLED: OnceLock<bool> = OnceLock::new();
+        *ENABLED.get_or_init(|| Self::read("OF_LOAN_START_BONUS"))
     }
 
     /// The player's FAMILIARITY arm: disarmed, a man asked to spend a year

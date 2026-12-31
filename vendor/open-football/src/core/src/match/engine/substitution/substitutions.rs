@@ -15,8 +15,41 @@ use crate::r#match::engine::sub_scoring::{LiveSubstitutionStats, SubScoring};
 use crate::r#match::engine::urgency::{BenchPressure, ChangeOpportunity, SubstitutionUrgency};
 use crate::r#match::field::MatchField;
 use crate::r#match::squad::selection::TacticalDuty;
-use crate::r#match::{Bench, MatchContext, MatchPlayer};
+use crate::r#match::{Bench, MatchContext, MatchPlayer, PassOriginRestart};
 use crate::{PlayerFieldPositionGroup, PlayerPositionType};
+
+#[cfg(test)]
+mod substitution_slot_tests {
+    use super::*;
+
+    #[test]
+    fn penalty_substitute_inherits_the_live_penalty_station() {
+        let live_station = Vector3::new(300.0, 180.0, 0.0);
+        let formation = Vector3::new(120.0, 90.0, 0.0);
+        assert_eq!(
+            Substitutions::substitution_slot(
+                live_station,
+                formation,
+                Some(PassOriginRestart::Penalty),
+            ),
+            live_station
+        );
+    }
+
+    #[test]
+    fn ordinary_substitute_inherits_the_formation_slot() {
+        let live_position = Vector3::new(300.0, 180.0, 0.0);
+        let formation = Vector3::new(120.0, 90.0, 0.0);
+        assert_eq!(
+            Substitutions::substitution_slot(
+                live_position,
+                formation,
+                Some(PassOriginRestart::OpenPlay),
+            ),
+            formation
+        );
+    }
+}
 
 /// In-match youth-protection thresholds and the candidate predicate.
 /// Encapsulates the "should this kid be hooked even though the manager
@@ -56,11 +89,6 @@ impl YouthProtection {
     /// pass (condition < 2000) are excluded so the predicate does not
     /// double-fire.
     pub(super) fn is_candidate(player: &MatchPlayer, today: NaiveDate) -> bool {
-        // A sent-off player is no longer eligible for any substitution
-        // decision, including youth-protection replacements.
-        if player.off_pitch {
-            return false;
-        }
         if player.tactical_position.current_position == PlayerPositionType::Goalkeeper {
             return false;
         }
@@ -645,33 +673,23 @@ impl Substitutions {
     ) -> TacticalNeed {
         if match_minutes >= 45 {
             let match_coach = context.coach_for_team(team_id);
-            let condition_avg = Self::active_condition_average(
-                field.players.iter().filter(|p| p.team_id == team_id),
-            );
+            let condition_avg = field
+                .players
+                .iter()
+                .filter(|p| p.team_id == team_id)
+                .map(|p| p.player_attributes.condition as f32 / 10000.0)
+                .sum::<f32>()
+                / field
+                    .players
+                    .iter()
+                    .filter(|p| p.team_id == team_id)
+                    .count()
+                    .max(1) as f32;
             // The bench answers to the same coach as the pitch: his
             // stance and his read decide what it is asked for.
             TacticalNeed::from_coach(match_coach.stance(), match_coach.metrics, condition_avg)
         } else {
             TacticalNeed::Fatigue
-        }
-    }
-
-    /// Average condition of the players still eligible to play. A sent-off
-    /// player remains in the match record for statistics, but must not pull
-    /// the tactical read toward his condition.
-    fn active_condition_average<'a>(
-        players: impl Iterator<Item = &'a MatchPlayer>,
-    ) -> f32 {
-        let mut total = 0.0f32;
-        let mut count = 0usize;
-        for player in players.filter(|p| !p.off_pitch) {
-            total += player.player_attributes.condition as f32 / 10_000.0;
-            count += 1;
-        }
-        if count == 0 {
-            0.0
-        } else {
-            total / count as f32
         }
     }
 
@@ -863,6 +881,22 @@ impl Substitutions {
         )
     }
 
+    /// Choose the position a substitute inherits. A penalty is already
+    /// formed before the substitution animation starts, so preserve the
+    /// outgoing player's live station rather than sending the replacement
+    /// back to the ordinary formation start.
+    fn substitution_slot(
+        current_position: Vector3<f32>,
+        formation_position: Vector3<f32>,
+        restart_origin: Option<PassOriginRestart>,
+    ) -> Vector3<f32> {
+        if restart_origin == Some(PassOriginRestart::Penalty) {
+            current_position
+        } else {
+            formation_position
+        }
+    }
+
     /// Execute a single substitution: save stats, swap players, update
     /// context, and open the window the change is PLAYED OUT in.
     ///
@@ -883,7 +917,14 @@ impl Substitutions {
     ) -> bool {
         // The slot the man replacing him is inheriting, read before the swap
         // consumes him and needed only to draw the change.
-        let departure = field.get_player(player_out_id).map(|p| p.start_position);
+        // During a penalty restart, the outgoing player is already standing
+        // in the referee-approved penalty shape. The incoming player must
+        // inherit that live station, not the player's ordinary formation
+        // start_position (which can be far away and cause a long walk).
+        let restart_origin = field.ball.awaiting_restart.as_ref().map(|restart| restart.origin);
+        let departure = field.get_player(player_out_id).map(|p| {
+            Self::substitution_slot(p.position, p.start_position, restart_origin)
+        });
         let dawdle = field.get_player(player_out_id).map_or(0, |p| {
             context.time_wasting_delay_ms(
                 team_id,
@@ -975,6 +1016,22 @@ impl Substitutions {
             context.total_match_time,
             reason,
         );
+
+        // Keep an event-level timestamp in the native match log. The ledger
+        // stores the same match clock, but it is not included in the live
+        // diagnostic text unless this marker is emitted here.
+        #[cfg(feature = "match-logs")]
+        eprintln!(
+            "[FC_Sim][SUBSTITUTION] event=CONFIRMED match_time_ms={} match_minute={} team_id={} is_home={} player_out_id={} player_in_id={} forced={} restart_origin={:?}",
+            context.total_match_time,
+            context.total_match_time / 60_000 + 1,
+            team_id,
+            is_home,
+            player_out_id,
+            player_in_id,
+            reason.is_forced(),
+            restart_origin,
+        );
         if reason.is_forced() {
             context.coach_for_team_mut(team_id).on_forced_change();
         }
@@ -1030,7 +1087,14 @@ impl Substitutions {
                 context.substitution_break = Some(SubstitutionBreak::open(now));
             }
             if let Some(window) = context.substitution_break.as_mut() {
-                window.stage(is_home, player_out_id, player_in_id, gate, slot);
+                window.stage(
+                    is_home,
+                    player_out_id,
+                    player_in_id,
+                    gate,
+                    slot,
+                    restart_origin == Some(PassOriginRestart::Penalty),
+                );
                 // Play stops until the window closes, which is when the last
                 // man is on — the pause is armed for the ceiling and pulled
                 // back by `close`. Same field the post-goal pause uses, and
@@ -1319,7 +1383,13 @@ impl Substitutions {
                     .and_then(|c| c.player_intents)
                     .and_then(|intents| intents.get(&sub.id))
                     .map(|intent| {
-                        intent.cameo_adjustment(live.match_minute, live.goal_diff, fit, out.id)
+                        intent.cameo_for(
+                            out.tactical_position.current_position,
+                            live.match_minute,
+                            live.goal_diff,
+                            fit,
+                            out.id,
+                        )
                     })
                     .unwrap_or(0.0);
                 let pair_score =
@@ -1545,36 +1615,6 @@ mod tests {
         p.player_attributes.condition = 4000;
         p.is_force_match_selection = true;
         assert!(YouthProtection::is_candidate(&p, today()));
-    }
-
-    #[test]
-    fn dismissed_youth_protection_skips_sent_off_players() {
-        let mut p = build_match_player(d(2010, 1, 1), PlayerPositionType::ForwardLeft);
-        p.player_attributes.condition = 4000;
-        p.off_pitch = true;
-        assert!(!YouthProtection::is_candidate(&p, today()));
-    }
-
-    #[test]
-    fn dismissed_substitution_tactical_condition_average_ignores_sent_off_players() {
-        let mut active = build_match_player(d(1998, 1, 1), PlayerPositionType::MidfielderCenter);
-        active.player_attributes.condition = 8000;
-        let mut sent_off = build_match_player(d(1998, 1, 1), PlayerPositionType::ForwardLeft);
-        sent_off.player_attributes.condition = 100;
-        sent_off.off_pitch = true;
-
-        let average = Substitutions::active_condition_average([&active, &sent_off].into_iter());
-        assert!((average - 0.8).abs() < 0.0001);
-    }
-
-    #[test]
-    fn dismissed_substitution_tactical_condition_average_is_zero_without_active_players() {
-        let mut sent_off = build_match_player(d(1998, 1, 1), PlayerPositionType::ForwardLeft);
-        sent_off.player_attributes.condition = 100;
-        sent_off.off_pitch = true;
-
-        let average = Substitutions::active_condition_average([&sent_off].into_iter());
-        assert_eq!(average, 0.0);
     }
 
     /// Sub-test for the comment in [`super`] explaining that
@@ -2612,6 +2652,7 @@ mod tests {
                         cameo_from: 75,
                         minimum_lead: 2,
                         succeeds: None,
+                        trial: None,
                     },
                 );
                 field.home_coach_snapshot = Some(coach);

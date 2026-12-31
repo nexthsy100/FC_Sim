@@ -2,6 +2,7 @@ use crate::club::staff::perception::AbilityEstimator;
 use crate::country::CountryRegulations;
 use crate::transfers::pipeline::RecruitmentHorizon;
 use crate::{Club, Person, PlayerFieldPositionGroup, TeamType};
+use chrono::NaiveDate;
 
 /// The registration rules a buying club is bound by, in the shape the buy
 /// side needs them: what the league allows and whose passport is domestic.
@@ -36,13 +37,12 @@ impl SquadRegistrationLimits {
                     .map(|team| {
                         team.players
                             .iter()
-                            .filter(|p| p.country_id != self.club_country_id)
+                            .filter(|p| !p.is_on_loan() && p.country_id != self.club_country_id)
                             .count()
                     })
                     .unwrap_or(0);
                 limit as i32 - foreigners as i32
             }),
-            limit: self.foreign_player_limit,
             club_country_id: self.club_country_id,
         }
     }
@@ -59,9 +59,6 @@ pub(crate) struct ForeignSlotCount {
     /// Registered-foreigner slots still free in the main squad, or `None`
     /// where the country runs no quota.
     free: Option<i32>,
-    /// What the league allows in total — the denominator the continuous
-    /// read needs.
-    limit: Option<u8>,
     club_country_id: u32,
 }
 
@@ -82,52 +79,6 @@ impl ForeignSlotCount {
         }
         matches!(self.free, Some(free) if free <= 0)
     }
-
-    /// What a club at or over its quota still gives a foreign passport.
-    ///
-    /// Not zero, and the census is why. The shipped squads breach these
-    /// limits routinely — a third of every loan into a quota league lands
-    /// at a club already over it — so a term that reads zero there reads
-    /// zero for the life of the save, and the leagues with the tightest
-    /// quotas stop borrowing at all rather than borrowing rarely. Every
-    /// other term in the agreement ramps to a floor; this one is no
-    /// different, and a full quota is a reason to look elsewhere rather
-    /// than a registration the club cannot file.
-    const OVER_QUOTA: f32 = 0.1;
-
-    /// How much registration room this passport has here, 0..1.
-    ///
-    /// The same fact [`Self::would_block`] answers yes or no to, read
-    /// continuously: a club with one slot of eight left may spend it, and
-    /// it spends it on the man it most wants rather than on whoever asks
-    /// first. 1.0 for a domestic passport and for a league that runs no
-    /// quota.
-    pub fn room_for(&self, candidate_country_id: u32) -> f32 {
-        if candidate_country_id == 0 || candidate_country_id == self.club_country_id {
-            return 1.0;
-        }
-        match (self.free, self.limit) {
-            (Some(free), Some(limit)) if limit > 0 => {
-                (free as f32 / limit as f32).clamp(Self::OVER_QUOTA, 1.0)
-            }
-            _ => 1.0,
-        }
-    }
-
-    /// The same read with in-flight approaches already spending slots —
-    /// a club three deep in loan talks has not got four slots free.
-    pub fn room_after(&self, candidate_country_id: u32, pending_foreign: u32) -> f32 {
-        self.after_pending(pending_foreign)
-            .room_for(candidate_country_id)
-    }
-
-    pub(crate) fn after_pending(&self, pending_foreign: u32) -> Self {
-        Self {
-            free: self.free.map(|free| free - pending_foreign as i32),
-            limit: self.limit,
-            club_country_id: self.club_country_id,
-        }
-    }
 }
 
 /// Buy-side mirror of the club's own surplus machinery.
@@ -145,7 +96,7 @@ impl ForeignSlotCount {
 ///
 /// Precomputed per (club, position group); `Copy` so the pure
 /// recruitment evaluators can carry it in their context structs.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct SquadFitSnapshot {
     /// Main-squad average current ability — the listing sweep's yardstick.
     pub squad_avg_ability: u8,
@@ -207,79 +158,70 @@ impl SquadFitSnapshot {
     pub fn build(
         club: &Club,
         group: PlayerFieldPositionGroup,
-        date: chrono::NaiveDate,
+        date: NaiveDate,
         registration: SquadRegistrationLimits,
     ) -> Self {
-        let main = club.teams.iter().find(|t| t.team_type == TeamType::Main);
-        let (squad_avg_ability, quality_gap) = match main {
-            Some(team) => (
-                AbilityEstimator::squad_level(&team.players, date),
-                team.reputation.level().surplus_quality_gap(),
-            ),
-            None => (0, 0),
-        };
-
-        let group_cap = group.main_depth_cap();
-        let mut group_abilities: Vec<u8> = main
-            .map(|team| {
-                team.players
-                    .iter()
-                    .filter(|p| {
-                        p.position().position_group() == group
-                            && p.committed_departure().is_none_or(|end| end > date)
-                    })
-                    .map(|p| AbilityEstimator::level_on(p, date))
-                    .collect()
-            })
-            .unwrap_or_default();
-        group_abilities.sort_unstable_by(|a, b| b.cmp(a));
-
-        let group_size = group_abilities.len();
-        let group_cap_bar = if group_size >= group_cap {
-            group_abilities
-                .get(group_cap.saturating_sub(1))
-                .copied()
-                .unwrap_or(0)
-        } else {
-            0
-        };
-
-        // Development-band bodies at this group anywhere in the club —
-        // main, reserve or youth rosters alike. Loan-ins belong to another
-        // club and don't stock the desk.
-        let prospect_stock = club
-            .teams
-            .teams
-            .iter()
-            .flat_map(|t| t.players.players.iter())
-            .filter(|p| {
-                !p.is_on_loan()
-                    && p.committed_departure().is_none_or(|end| end > date)
-                    && p.position().position_group() == group
-                    && p.age(date) <= Self::PROSPECT_BAND_AGE_MAX
-            })
-            .count();
-        let prospect_desk_full = prospect_stock >= Self::prospect_stock_allowance(group);
-
-        // Foreigner slots left in the squad that would have to REGISTER
-        // him. Counts the main roster only: that is the list the quota
-        // applies to, and it is the list a signing lands on.
-        let foreign_slots_free = registration.count(club).free();
-
-        SquadFitSnapshot {
-            squad_avg_ability,
-            quality_gap,
-            group_size,
-            group_cap,
-            group_cap_bar,
-            prospect_desk_full,
-            foreign_slots_free,
-            club_country_id: registration.club_country_id,
-        }
+        Self::by_group(club, date, registration)[group.index()]
     }
 
-    /// Neutral snapshot for callers (and tests) that opt out of the fit
-    /// gate — every field zeroed, so [`Self::would_be_surplus`] never fires.
+    /// The club average and foreign quota apply across the formation.
+    /// Read each senior's ability once. Committed departures still count
+    /// towards today's average, but leave a place in their line.
+    pub(crate) fn by_group(
+        club: &Club,
+        date: NaiveDate,
+        registration: SquadRegistrationLimits,
+    ) -> [Self; PlayerFieldPositionGroup::COUNT] {
+        let mut levels: [Vec<u8>; PlayerFieldPositionGroup::COUNT] = Default::default();
+        let main = club.teams.iter().find(|t| t.team_type == TeamType::Main);
+        let quality_gap = main.map_or(0, |t| t.reputation.level().surplus_quality_gap());
+        let squad_avg_ability = AbilityEstimator::average_level(
+            main.into_iter()
+                .flat_map(|team| team.players.iter())
+                .map(|p| {
+                    let level = AbilityEstimator::level_on(p, date);
+                    if p.committed_departure().is_none_or(|end| end > date) {
+                        levels[p.position().position_group().index()].push(level);
+                    }
+                    level
+                }),
+        );
+        let mut prospects = [0usize; PlayerFieldPositionGroup::COUNT];
+        for p in club.teams.iter().flat_map(|t| t.players.iter()) {
+            if !p.is_on_loan()
+                && p.committed_departure().is_none_or(|end| end > date)
+                && p.age(date) <= Self::PROSPECT_BAND_AGE_MAX
+            {
+                prospects[p.position().position_group().index()] += 1;
+            }
+        }
+        let foreign_slots_free = registration.count(club).free();
+        PlayerFieldPositionGroup::ALL.map(|group| {
+            let group_cap = group.main_depth_cap();
+            let abilities = &mut levels[group.index()];
+            let group_size = abilities.len();
+            let group_cap_bar = if group_size >= group_cap {
+                abilities.sort_unstable_by(|a, b| b.cmp(a));
+                abilities[group_cap - 1]
+            } else {
+                0
+            };
+            Self {
+                squad_avg_ability,
+                quality_gap,
+                group_size,
+                group_cap,
+                group_cap_bar,
+                prospect_desk_full: prospects[group.index()]
+                    >= Self::prospect_stock_allowance(group),
+                foreign_slots_free,
+                club_country_id: registration.club_country_id,
+            }
+        })
+    }
+
+    /// Neutral snapshot for tests of other gates.
+    #[cfg(test)]
     pub fn disabled() -> Self {
         SquadFitSnapshot {
             squad_avg_ability: 0,
@@ -361,6 +303,61 @@ impl SquadFitSnapshot {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn grouped_fit_preserves_individual_depth_quota_and_the_full_squad_average() {
+        use crate::club::player::statistics::TestDisplay;
+        use crate::transfers::tests::kit::{TestClub, TestDate, TestPlayer};
+        use crate::{PlayerClubContract, PlayerPositionType};
+        let day = TestDate::on(2030, 7, 1);
+        let mut players: Vec<_> = (1..=5)
+            .map(|id| {
+                let slot = if id == 5 {
+                    PlayerPositionType::Striker
+                } else {
+                    PlayerPositionType::Goalkeeper
+                };
+                let mut p = TestPlayer::new(id).age(19).position(slot).on(day).build();
+                TestDisplay::at_level(&mut p, day, 60 + id as u8 * 12);
+                p
+            })
+            .collect();
+        players[3].contract_loan = Some(PlayerClubContract::new_loan(8_000, day, 1, 10, 7));
+        let club = TestClub::new(1).players(players).build();
+        let registration = SquadRegistrationLimits {
+            club_country_id: 1,
+            foreign_player_limit: Some(3),
+        };
+        let groups = SquadFitSnapshot::by_group(&club, day, registration);
+        let team = club.teams.main().unwrap();
+        let average = AbilityEstimator::squad_level(&team.players, day);
+        let mut keepers = team
+            .players
+            .iter()
+            .filter(|p| p.position().is_goalkeeper() && !p.is_on_loan())
+            .map(|p| AbilityEstimator::level_on(p, day))
+            .collect::<Vec<_>>();
+        keepers.sort_unstable();
+        assert_eq!(keepers.len(), 3);
+        for group in PlayerFieldPositionGroup::ALL {
+            let fit = groups[group.index()];
+            assert_eq!(fit.squad_avg_ability, average);
+            assert_eq!(fit.foreign_slots_free, registration.count(&club).free());
+            assert_eq!(fit.group_cap, group.main_depth_cap());
+            if group == PlayerFieldPositionGroup::Goalkeeper {
+                assert_eq!(fit.group_size, 3);
+                assert_eq!(fit.group_cap_bar, keepers[0]);
+                assert!(fit.prospect_desk_full);
+            } else {
+                assert_eq!(
+                    fit.group_size,
+                    usize::from(group == PlayerFieldPositionGroup::Forward)
+                );
+                assert_eq!(fit.group_cap_bar, 0);
+                assert!(!fit.prospect_desk_full);
+            }
+        }
+    }
 
     fn snapshot(avg: u8, gap: i16, size: usize, cap: usize, bar: u8) -> SquadFitSnapshot {
         SquadFitSnapshot {
@@ -452,49 +449,11 @@ mod tests {
     fn a_full_foreigner_quota_blocks_only_foreigners() {
         let full = ForeignSlotCount {
             free: Some(0),
-            limit: Some(8),
             club_country_id: 7,
         };
         assert!(full.would_block(9), "a foreigner needs a slot");
         assert!(!full.would_block(7), "a domestic signing is always free");
         assert!(!full.would_block(0), "an unknown passport never blocks");
-        assert_eq!(
-            full.room_for(9),
-            ForeignSlotCount::OVER_QUOTA,
-            "a full quota is a reason to look elsewhere, not a closed league"
-        );
-        assert_eq!(full.room_for(7), 1.0, "his own league is always room");
-    }
-
-    /// The same fact, read continuously: the quota is a scarce thing
-    /// before it is a full one.
-    #[test]
-    fn slots_narrow_as_the_quota_fills() {
-        let half = ForeignSlotCount {
-            free: Some(4),
-            limit: Some(8),
-            club_country_id: 7,
-        };
-        assert!((half.room_for(9) - 0.5).abs() < 1e-6);
-        assert!(
-            half.room_after(9, 3) < half.room_for(9),
-            "approaches in flight are slots already spent"
-        );
-        let over = ForeignSlotCount {
-            free: Some(-6),
-            limit: Some(8),
-            club_country_id: 7,
-        };
-        assert_eq!(
-            over.room_for(9),
-            ForeignSlotCount::OVER_QUOTA,
-            "a squad shipped over its own limit still borrows, rarely"
-        );
-        assert_eq!(
-            ForeignSlotCount::default().room_for(9),
-            1.0,
-            "a league with no quota never counts passports"
-        );
     }
 
     #[test]
@@ -503,13 +462,11 @@ mod tests {
         assert!(!unlimited.would_block(9));
         let one_left = ForeignSlotCount {
             free: Some(1),
-            limit: Some(8),
             club_country_id: 7,
         };
         assert!(!one_left.would_block(9), "a club with a slot may use it");
         let over = ForeignSlotCount {
             free: Some(-2),
-            limit: Some(8),
             club_country_id: 7,
         };
         assert!(over.would_block(9), "and one already over may not");

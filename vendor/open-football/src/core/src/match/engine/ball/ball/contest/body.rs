@@ -57,7 +57,7 @@ use crate::r#match::PlayerSide;
 use crate::r#match::engine::ball::ball::boundary::frame::GoalFrame;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::knock_diag::KnockSource;
-use crate::r#match::engine::ball::ball::{Ball, BallRoll};
+use crate::r#match::engine::ball::ball::{Ball, BallRoll, KeeperContact, KeeperResult};
 use crate::r#match::goalkeepers::states::state::GoalkeeperState;
 use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::strategies::players::ops::effective_skill::{
@@ -249,6 +249,20 @@ impl KeeperBody {
     /// only his hips move. A keeper down injured, or still on the floor
     /// after a dive, is flat out where he lies.
     fn topple(player: &MatchPlayer) -> f32 {
+        if let Some(m) = player.keeper_motion
+            && let Some(a) = m.action.filter(|a| a.goes_down())
+        {
+            let inclination = if a.flying() {
+                // A drive under the bar needs an almost upright shoulder
+                // until the tip. Roll onto the side on the way down.
+                let high = ((a.target.z - 0.8) / 1.45).clamp(0.0, 1.0);
+                let descending = m.now.saturating_sub(a.meeting) as f32 / 200.0;
+                1.0 - 0.92 * high * (1.0 - descending).max(0.0)
+            } else {
+                1.0
+            };
+            return a.extension(m.now) * inclination;
+        }
         match player.state {
             PlayerState::Goalkeeper(GoalkeeperState::Diving) => {
                 ((player.in_state_time as f32 + Self::TOPPLE_AT_TAKEOFF) / Self::TOPPLE_TICKS)
@@ -267,6 +281,14 @@ impl KeeperBody {
     /// read, and the fallback is the axis a keeper's dive lies along
     /// essentially always: across his goal, which on this pitch is `y`.
     fn lie(player: &MatchPlayer) -> Vector3<f32> {
+        if let Some(m) = player.keeper_motion {
+            if let Some(a) = m.action {
+                return a.axis;
+            }
+            if player.velocity.xy().norm() <= 0.05 {
+                return m.facing;
+            }
+        }
         let speed = player.velocity.x.hypot(player.velocity.y);
         if speed > 0.05 {
             Vector3::new(player.velocity.x / speed, player.velocity.y / speed, 0.0)
@@ -487,6 +509,17 @@ impl KeeperBody {
         (t, Self::gap(p0 + step * t, feet, head))
     }
 
+    /// Unlike a rebound, a contested touch can start inside the capsule.
+    pub(crate) fn intersects(&self, from: Vector3<f32>, to: Vector3<f32>) -> bool {
+        let start = Self::metric(from);
+        let step = Self::metric(to) - start;
+        let feet = Self::metric(self.feet);
+        let head = Self::metric(self.head);
+        Self::gap(start, feet, head) <= Self::CONTACT
+            || Self::gap(start + step, feet, head) <= Self::CONTACT
+            || Self::closest_approach(start, step, feet, head).1 <= Self::CONTACT
+    }
+
     /// Stored mixed frame → metres.
     fn metric(v: Vector3<f32>) -> Vector3<f32> {
         Vector3::new(v.x * Self::M_PER_U, v.y * Self::M_PER_U, v.z)
@@ -547,6 +580,29 @@ impl KeeperBody {
             ball.position.z = 0.0;
         }
     }
+
+    /// Replay the production rebound from a captured live collision snapshot.
+    /// Coordinates use the engine's mixed frame (x/y game units, z metres).
+    pub fn replay_rebound_state(
+        incoming_position: Vector3<f32>,
+        incoming_velocity: Vector3<f32>,
+        contact_position: Vector3<f32>,
+        contact_normal: Vector3<f32>,
+        travel: f32,
+        cushion: f32,
+    ) -> (Vector3<f32>, Vector3<f32>) {
+        let mut ball = Ball::with_coord(0.0, 0.0);
+        ball.position = incoming_position;
+        ball.velocity = incoming_velocity;
+        let hit = BodyHit {
+            position: contact_position,
+            normal: contact_normal,
+            travel,
+            along: 0.0,
+        };
+        Self::rebound(&mut ball, &hit, cushion);
+        (ball.position, ball.velocity)
+    }
 }
 
 /// **How much of his goal a keeper fills before he leaves his feet.**
@@ -564,6 +620,48 @@ impl KeeperBody {
 /// the save curve is scored on comes out the same at every depth he
 /// might advance to. A width he simply HAS does not divide out.
 pub struct KeeperSpread;
+
+impl KeeperBody {
+    /// A set man still has the step modelled by SaveModel. Once he has
+    /// pushed, only the span on the committed side remains. Work in metres
+    /// to test the closest point of this tick's swept ball.
+    pub(crate) fn reaches_shot(
+        player: &MatchPlayer,
+        from: Vector3<f32>,
+        step: Vector3<f32>,
+    ) -> bool {
+        let Some(m) = player.keeper_motion else {
+            return true;
+        };
+        let Some(a) = m.action.filter(|a| a.goes_down()) else {
+            return true;
+        };
+        let d = Self::metric(from - player.position);
+        let v = Self::metric(step);
+        let t = (-d.dot(&v) / v.norm_squared().max(1.0e-6)).clamp(0.0, 1.0);
+        let at = d + v * t;
+        // GettingUp is still a grounded, fully toppled posture. Its
+        // keeper_motion may retain the preceding dive action, but that
+        // action's extension clock must not shrink the body back to an
+        // airborne sliver while he is lying on the turf.
+        let grounded = matches!(
+            player.state,
+            PlayerState::Goalkeeper(GoalkeeperState::GettingUp) | PlayerState::Injured
+        );
+        let over = if grounded { 1.0 } else { a.extension(m.now) };
+        let along = at.dot(&a.axis);
+        let side = at.x * a.axis.y - at.y * a.axis.x;
+        let width = 0.95 + 0.55 * over;
+        // This ellipse limits only the committed dive's horizontal
+        // reach. It is a torso/body envelope, not a glove-height test:
+        // SaveModel::climb_gap prices the actual hand height, and applies
+        // the separate HANDS_LYING ceiling when the keeper is grounded.
+        // Rejecting a high ball here would prevent fingertip contacts from
+        // ever reaching the save model (including legitimate tips over bar).
+        along >= -0.95 + over * 0.50
+            && (along / width).powi(2) + (side / 1.05).powi(2) <= 1.0
+    }
+}
 
 impl KeeperSpread {
     /// Half the goal he covers spread, in metres — no dive, no time,
@@ -738,7 +836,27 @@ impl Ball {
             return;
         }
 
+        self.keeper_contacts.push(KeeperContact {
+            id: keeper_id,
+            result: KeeperResult::Block,
+            centre: hit.position,
+        });
+        // Preserve the complete physical state around the body collision so
+        // the offline audit can replay the exact contact/rebound, not infer it
+        // from scalar speed and contact coordinates.
+        #[cfg(feature = "match-logs")]
+        let incoming_ball_position = self.position;
+        #[cfg(feature = "match-logs")]
+        let incoming_ball_velocity = self.velocity;
+        #[cfg(feature = "match-logs")]
+        let contact_normal = hit.normal;
+        #[cfg(feature = "match-logs")]
+        let contact_travel = hit.travel;
         KeeperBody::rebound(self, &hit, cushion);
+        #[cfg(feature = "match-logs")]
+        let rebound_ball_position = self.position;
+        #[cfg(feature = "match-logs")]
+        let rebound_ball_velocity = self.velocity;
         // A ball that has come off a man who was not gathering it. See
         // [`knock_diag`](crate::r#match::engine::ball::ball::knock_diag) —
         // the chain, not this contact, is what the report is about.
@@ -761,6 +879,65 @@ impl Ball {
         if saved_a_shot && let Some(shooter_id) = self.previous_owner {
             self.pending_save_credit = Some((keeper_id, shooter_id));
             self.pending_save_on_frame = true;
+            #[cfg(feature = "match-logs")]
+            {
+                // KeeperBody is an independent contact path: it does not run
+                // SaveModel::roll_save or Ball::keeper_contact. Preserve its
+                // actual evidence under the original strike key without
+                // manufacturing SaveModel probability or roll fields.
+                let original_shooter_id = self.last_shot_shooter_id.unwrap_or(shooter_id);
+                let shot_id = (original_shooter_id, self.last_shot_struck_tick);
+                self.pending_save_observation_shot_id = Some(shot_id);
+                self.pending_save_body_log = Some(format!(
+                    "SHOT_OUTCOME_BODY_SAVE shot_id={}:{} shooter={} goalkeeper={} minute={} ball_speed={:.5} ball_x={:.5} ball_y={:.5} ball_z={:.5} ball_vx={:.5} ball_vy={:.5} ball_vz={:.5} hit_normal_x={:.6} hit_normal_y={:.6} hit_normal_z={:.6} hit_travel={:.7} cushion={:.6} rebound_x={:.5} rebound_y={:.5} rebound_z={:.5} rebound_vx={:.5} rebound_vy={:.5} rebound_vz={:.5} goalkeeper_x={:.5} goalkeeper_y={:.5} goalkeeper_z={:.5} hit_x={:.5} hit_y={:.5} hit_z={:.5} hit_along={:.5} scaled_handling={:.5} goalkeeper_reflexes_raw={:.5} goalkeeper_handling_raw={:.5} goalkeeper_one_on_ones_raw={:.5} goalkeeper_aerial_reach_raw={:.5} goalkeeper_punching_raw={:.5} goalkeeper_positioning_raw={:.5} goalkeeper_concentration_raw={:.5} goalkeeper_agility_raw={:.5} goalkeeper_strength_raw={:.5} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} on_frame=true result=BODY_CONTACT_SAVE",
+                    original_shooter_id,
+                    self.last_shot_struck_tick,
+                    original_shooter_id,
+                    keeper_id,
+                    minute,
+                    incoming_ball_velocity.norm(),
+                    incoming_ball_position.x,
+                    incoming_ball_position.y,
+                    incoming_ball_position.z,
+                    incoming_ball_velocity.x,
+                    incoming_ball_velocity.y,
+                    incoming_ball_velocity.z,
+                    contact_normal.x,
+                    contact_normal.y,
+                    contact_normal.z,
+                    contact_travel,
+                    cushion,
+                    rebound_ball_position.x,
+                    rebound_ball_position.y,
+                    rebound_ball_position.z,
+                    rebound_ball_velocity.x,
+                    rebound_ball_velocity.y,
+                    rebound_ball_velocity.z,
+                    keeper.position.x,
+                    keeper.position.y,
+                    keeper.position.z,
+                    hit.position.x,
+                    hit.position.y,
+                    hit.position.z,
+                    hit.along,
+                    scaled_handling,
+                    keeper.skills.goalkeeping.reflexes,
+                    keeper.skills.goalkeeping.handling,
+                    keeper.skills.goalkeeping.one_on_ones,
+                    keeper.skills.goalkeeping.aerial_reach,
+                    keeper.skills.goalkeeping.punching,
+                    keeper.skills.mental.positioning,
+                    keeper.skills.mental.concentration,
+                    keeper.skills.physical.agility,
+                    keeper.skills.physical.strength,
+                    (keeper.player_attributes.condition as f32 / 10_000.0).clamp(0.0, 1.0),
+                    (keeper.player_attributes.jadedness as f32 / 10_000.0).clamp(0.0, 1.0),
+                ));
+                self.pending_save_contact_log = Some(format!(
+                    "SHOT_OUTCOME_KEEPER_CONTACT shot_id={}:{} goalkeeper={} result=BLOCK",
+                    original_shooter_id, self.last_shot_struck_tick, keeper_id,
+                ));
+            }
             #[cfg(feature = "match-logs")]
             PENDING_STAGED.fetch_add(1, atomic::Ordering::Relaxed);
             // Its own accounting site: this is not a parry — a parry is a
@@ -930,6 +1107,32 @@ mod tests {
 
     /// The capsule is a footballer-sized object: 1.83 m end to end,
     /// standing on the grass rather than hovering above it or buried in it.
+    #[test]
+    fn captured_body_contact_replays_the_exact_production_rebound() {
+        let incoming_position = Vector3::new(-4.0, 0.0, 1.1);
+        let incoming_velocity = Vector3::new(2.4, 0.0, 0.0);
+        let hit = BodyHit {
+            position: Vector3::new(-2.0, 0.0, 1.1),
+            normal: Vector3::new(-8.0, 0.0, 0.0),
+            travel: 0.5,
+            along: 0.15,
+        };
+        let mut production_ball = Ball::with_coord(840.0, 545.0);
+        production_ball.position = incoming_position;
+        production_ball.velocity = incoming_velocity;
+        KeeperBody::rebound(&mut production_ball, &hit, 0.85);
+        let (replayed_position, replayed_velocity) = KeeperBody::replay_rebound_state(
+            incoming_position,
+            incoming_velocity,
+            hit.position,
+            hit.normal,
+            hit.travel,
+            0.85,
+        );
+        assert_eq!(replayed_position, production_ball.position);
+        assert_eq!(replayed_velocity, production_ball.velocity);
+    }
+
     #[test]
     fn the_capsule_is_a_footballer_sized_object() {
         let body = standing();

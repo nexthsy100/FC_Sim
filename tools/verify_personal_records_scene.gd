@@ -57,7 +57,7 @@ func _run() -> void:
 			"season and career summary values populate")
 		_check(match_label != null and not match_label.text.is_empty() and training_label != null and not training_label.text.is_empty(),
 			"recent match and training history states populate")
-		_check(screen.get_node_or_null("BackButton") != null and screen.get_node_or_null("SettingsButton") != null,
+		_check(screen.get_node_or_null("FixedBackButton") != null and screen.get_node_or_null("SettingsButton") != null,
 			"fixed back and settings controls exist")
 		_check(screen.get_node_or_null("InfoPopup") != null, "shared popup scene is reused")
 		screen.queue_free()

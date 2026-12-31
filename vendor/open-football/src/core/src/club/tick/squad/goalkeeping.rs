@@ -165,7 +165,7 @@ impl KeeperRoom {
             plan.credibility(),
         );
         if let Some(outcome) = GoalkeepingDepartment::review(&room, &plan, authority, date) {
-            plan.commit(outcome, date);
+            plan.update_order(outcome, date);
         } else {
             plan.vacate_room();
         }
@@ -301,23 +301,38 @@ impl Club {
         let mut plan = previous;
         let changes = plan.commit(outcome, date);
 
-        let lead_id = self.teams.teams[main_idx]
-            .staffs
-            .goalkeeping_lead()
-            .map(|s| s.id);
-        if let Some(lead) = self.teams.teams[main_idx].staffs.goalkeeping_lead_mut() {
-            lead.keeper_plan = plan;
+        self.store_keeper_plan(plan);
+        changes
+    }
+
+    /// Record the order the department actually chose on a loan's arrival.
+    /// Otherwise every matchday challenges the pre-transfer incumbent again,
+    /// even after the recruit has won the shirt and played in it.
+    pub(crate) fn review_keeper_loan(&mut self, date: NaiveDate) {
+        let Some(main) = self.teams.main() else {
+            return;
+        };
+        if let Cow::Owned(plan) = KeeperRoom::usable_plan(&self.teams.teams, main, date) {
+            self.store_keeper_plan(plan);
         }
+    }
+
+    fn store_keeper_plan(&mut self, plan: KeeperRoomPlan) {
+        let Some(main) = self.teams.main_mut() else {
+            return;
+        };
+        let Some(lead) = main.staffs.goalkeeping_lead_mut() else {
+            return;
+        };
+        let lead_id = lead.id;
+        lead.keeper_plan = plan;
         // Exactly one live plan. Without this, a plan left on a previous
         // holder would keep answering `keeper_plan()` after the desk moved.
-        if let Some(lead_id) = lead_id {
-            for staff in self.teams.teams[main_idx].staffs.iter_mut() {
-                if staff.id != lead_id && !staff.keeper_plan.is_empty() {
-                    staff.keeper_plan.clear();
-                }
+        for staff in main.staffs.iter_mut() {
+            if staff.id != lead_id && !staff.keeper_plan.is_empty() {
+                staff.keeper_plan.clear();
             }
         }
-        changes
     }
 
     /// The standing order when available, or a fresh reading of the current members.
@@ -578,6 +593,57 @@ mod tests {
     }
 
     #[test]
+    fn a_borrowed_keeper_keeps_the_order_he_won_until_the_next_review() {
+        use crate::country::result::transfers::execution::TransferExecution;
+        use chrono::Duration;
+
+        for (grade, confirmed, first) in [(195, true, 5), (195, false, 1), (102, true, 1)] {
+            let mut club = Gk::club(true);
+            let opening = Gk::date();
+            club.review_goalkeeping_department(opening);
+            let credit = club.keeper_plan().unwrap().credibility();
+            let date = opening + Duration::days(12);
+            let mut recruit = Gk::keeper(5, 19, 110);
+            recruit.statistics = Default::default();
+            let mut loan =
+                PlayerClubContract::new_loan(0, date + Duration::days(120), 200, 20, club.id)
+                    .starting_on(date);
+            loan.loan_arrival_assessment = Some((date, grade));
+            loan.loan_drills_confirmed = confirmed;
+            recruit.contract_loan = Some(loan);
+            TransferExecution::register_signing(&mut club, recruit, None, date);
+            let plan = club.keeper_plan().unwrap();
+            assert_eq!(plan.number_one(), Some(first));
+            assert_eq!(plan.last_reviewed(), Some(opening));
+            assert_eq!(plan.credibility(), credit);
+            let recruit = club.teams.main_mut().unwrap().players.find_mut(5).unwrap();
+            let loan = recruit.contract_loan.as_mut().unwrap();
+            loan.loan_arrival_assessment = None;
+            loan.loan_drills_confirmed = false;
+            let next_week = date + Duration::weeks(1);
+            assert_eq!(
+                club.keeper_selection_brief(next_week).unwrap().number_one,
+                Some(first)
+            );
+
+            let due = opening + Duration::days(KeeperRoomPlan::REVIEW_DAYS);
+            TestDisplay::at_level(
+                club.teams.main_mut().unwrap().players.find_mut(5).unwrap(),
+                next_week,
+                65,
+            );
+            club.review_goalkeeping_department(due);
+            let plan = club.keeper_plan().unwrap();
+            assert_eq!(plan.last_reviewed(), Some(due));
+            assert_eq!(
+                plan.number_one(),
+                Some(1),
+                "stronger incumbent can win the job back"
+            );
+        }
+    }
+
+    #[test]
     fn quiet_club_seasons_support_the_deputy_after_his_recent_stats_reset() {
         use std::sync::Arc;
         let mut club = Gk::club(true);
@@ -609,12 +675,17 @@ mod tests {
 
     #[test]
     fn loan_cover_uses_the_gloves_available_during_the_term() {
+        use crate::club::team::fitness::fixture_window::FixtureRun;
         use crate::transfers::squad::arrival::LoanPromise;
         use crate::transfers::tests::kit::{TestClub, TestCountry};
+        use chrono::Duration;
 
         let date = Gk::date();
         let mut buyer = Gk::club(true);
         buyer.review_goalkeeping_department(date);
+        let fixtures: Vec<_> = (1..=21).map(|w| date + Duration::weeks(w)).collect();
+        buyer.teams.main_mut().unwrap().fixture_window.domestic =
+            FixtureRun::dated(&fixtures, &[], 0.6);
         let seller = TestClub::new(200)
             .players(vec![Gk::keeper(999, 25, 140)])
             .build();
@@ -622,7 +693,7 @@ mod tests {
             let world = TestCountry::new(1)
                 .clubs(vec![club.clone(), seller.clone()])
                 .build();
-            let end = start + chrono::Duration::days(days);
+            let end = start + Duration::days(days);
             LoanPromise::domestic(&world, 100, 200, 999, false, end, start)
                 .and_then(|terms| terms.playing_time)
                 .map_or(0.0, |role| role.share)
@@ -646,6 +717,11 @@ mod tests {
         let short = share(&buyer, date, 30);
         let longer = share(&buyer, date, 150);
         assert!(short > longer && longer > 0.0);
+        let mut break_only = buyer.clone();
+        break_only.teams.main_mut().unwrap().fixture_window.domestic =
+            FixtureRun::dated(&fixtures[4..], &[], 0.6);
+        assert_eq!(share(&break_only, date, 30), 0.0);
+        assert!(share(&break_only, date, 150) < longer);
         buyer
             .teams
             .main_mut()
@@ -661,7 +737,7 @@ mod tests {
         }
         let vacant = share(&buyer, date, 150);
         assert!(vacant >= short);
-        let next = date + chrono::Duration::days(60);
+        let next = date + Duration::days(60);
         buyer.review_goalkeeping_department(next);
         assert!(buyer.keeper_plan().is_none());
         assert_eq!(share(&buyer, next, 150), vacant);

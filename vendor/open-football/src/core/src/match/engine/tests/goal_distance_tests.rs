@@ -70,6 +70,11 @@ fn strike_from(
         reason: "goal_distance_tests",
         tick: context.current_tick(),
         shot_type: ShotType::FootOpenPlay,
+        // This test measures strike distance only; provide explicit neutral
+        // context values required by the expanded production event contract.
+        shot_clarity: 1.0,
+        has_clear_shot: true,
+        is_sprinting_or_recent_sprint: false,
     }));
     let mut match_data = ResultMatchPositionData::empty();
     EventDispatcher::dispatch(&mut events, field, context, &mut match_data, true);

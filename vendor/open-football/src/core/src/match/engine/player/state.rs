@@ -6,7 +6,6 @@ use crate::r#match::defenders::states::DefenderState;
 use crate::r#match::engine::ball::ball::AerialReach;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::flight_diag::FlightDiag;
-use crate::r#match::engine::flow::goal::GOAL_HEIGHT;
 use crate::r#match::events::EventCollection;
 use crate::r#match::forwarders::states::ForwardState;
 use crate::r#match::goalkeepers::states::shared::{KeeperDebug, KeeperSplitStep};
@@ -16,6 +15,7 @@ use crate::r#match::midfielders::states::MidfielderState;
 use crate::r#match::player::diagnostics::keeper_census::ClaimEnd;
 #[cfg(feature = "match-logs")]
 use crate::r#match::player::diagnostics::motion_diag::StateCensus;
+use crate::r#match::player::keeper_motion::LowInterception;
 #[cfg(feature = "match-logs")]
 use crate::r#match::player::strategies::players::ops::forward_shot_decision::time_band_diag::QUEUED_SHOT_LOST;
 #[cfg(feature = "match-logs")]
@@ -24,12 +24,28 @@ use crate::r#match::player::strategies::players::ops::skill_composites as sc;
 use crate::r#match::player::transition::TransitionSource;
 use crate::r#match::shared_states::ChallengeKind;
 use crate::r#match::{
-    ClaimIntent, GameTickContext, MatchContext, MatchPlayer, MovementEffort, StateProcessingResult,
+    ClaimIntent, GameTickContext, MatchContext, MatchPlayer, MovementEffort, PassOriginRestart,
+    StateProcessingContext, StateProcessingResult,
 };
 #[cfg(feature = "match-logs")]
 use crate::mid_run_diag::KeeperActionDiag;
 #[cfg(feature = "match-logs")]
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+// Per-player trace budgets keep FC_Sim transition diagnostics useful without
+// allowing a pathological Passing <-> Running loop to flood the match log.
+#[cfg(feature = "match-logs")]
+static PASSING_RUNNING_TRACE_COUNTS: [AtomicU64; 4096] =
+    [const { AtomicU64::new(0) }; 4096];
+#[cfg(feature = "match-logs")]
+static PASSING_RUNNING_DECISION_COUNTS: [AtomicU64; 4096] =
+    [const { AtomicU64::new(0) }; 4096];
+#[cfg(feature = "match-logs")]
+static PASSING_PATH_COUNTS: [AtomicU64; 4096] =
+    [const { AtomicU64::new(0) }; 4096];
+#[cfg(feature = "match-logs")]
+static RUNNING_PATH_COUNTS: [AtomicU64; 4096] =
+    [const { AtomicU64::new(0) }; 4096];
 
 use nalgebra::Vector3;
 use std::fmt::Display;
@@ -59,30 +75,14 @@ impl UserActionCommand {
     /// Resolve only to an action state the current role actually implements.
     pub fn destination(self, group: PlayerFieldPositionGroup) -> Option<PlayerState> {
         match (group, self) {
-            (PlayerFieldPositionGroup::Defender, Self::Pass) => {
-                Some(PlayerState::Defender(DefenderState::Passing))
-            }
-            (PlayerFieldPositionGroup::Defender, Self::Shoot) => {
-                Some(PlayerState::Defender(DefenderState::Shooting))
-            }
-            (PlayerFieldPositionGroup::Midfielder, Self::Pass) => {
-                Some(PlayerState::Midfielder(MidfielderState::Passing))
-            }
-            (PlayerFieldPositionGroup::Midfielder, Self::Shoot) => {
-                Some(PlayerState::Midfielder(MidfielderState::Shooting))
-            }
-            (PlayerFieldPositionGroup::Midfielder, Self::Dribble) => {
-                Some(PlayerState::Midfielder(MidfielderState::Dribbling))
-            }
-            (PlayerFieldPositionGroup::Forward, Self::Pass) => {
-                Some(PlayerState::Forward(ForwardState::Passing))
-            }
-            (PlayerFieldPositionGroup::Forward, Self::Shoot) => {
-                Some(PlayerState::Forward(ForwardState::Shooting))
-            }
-            (PlayerFieldPositionGroup::Forward, Self::Dribble) => {
-                Some(PlayerState::Forward(ForwardState::Dribbling))
-            }
+            (PlayerFieldPositionGroup::Defender, Self::Pass) => Some(PlayerState::Defender(DefenderState::Passing)),
+            (PlayerFieldPositionGroup::Defender, Self::Shoot) => Some(PlayerState::Defender(DefenderState::Shooting)),
+            (PlayerFieldPositionGroup::Midfielder, Self::Pass) => Some(PlayerState::Midfielder(MidfielderState::Passing)),
+            (PlayerFieldPositionGroup::Midfielder, Self::Shoot) => Some(PlayerState::Midfielder(MidfielderState::Shooting)),
+            (PlayerFieldPositionGroup::Midfielder, Self::Dribble) => Some(PlayerState::Midfielder(MidfielderState::Dribbling)),
+            (PlayerFieldPositionGroup::Forward, Self::Pass) => Some(PlayerState::Forward(ForwardState::Passing)),
+            (PlayerFieldPositionGroup::Forward, Self::Shoot) => Some(PlayerState::Forward(ForwardState::Shooting)),
+            (PlayerFieldPositionGroup::Forward, Self::Dribble) => Some(PlayerState::Forward(ForwardState::Dribbling)),
             _ => None,
         }
     }
@@ -441,6 +441,7 @@ pub(crate) struct ResolvedDecision {
     pub events: Option<EventCollection>,
     pub shot_reason: Option<&'static str>,
     pub dive_aim: Option<f32>,
+    pub low: Option<Box<LowInterception>>,
     /// The first claim intent any state on the way committed him to.
     pub claim_intent: Option<ClaimIntent>,
     /// The state he was tried in went in and missed.
@@ -497,9 +498,6 @@ impl DecisionResolver {
             if outcome.start_tackle_cooldown {
                 player.start_tackle_cooldown();
             }
-            if outcome.start_keeper_cooldown {
-                player.start_keeper_cooldown();
-            }
             if outcome.missed_challenge.is_some() {
                 return ResolvedDecision {
                     performer: Some(at),
@@ -526,6 +524,7 @@ impl DecisionResolver {
                 return ResolvedDecision {
                     landing: Some(next),
                     performer: acted.then_some(at),
+                    low: outcome.low,
                     events: acted.then_some(outcome.events),
                     shot_reason: outcome.shot_reason,
                     dive_aim: outcome.dive_aim,
@@ -534,6 +533,16 @@ impl DecisionResolver {
                 };
             }
             if visited[..seen].contains(&next.compact_id()) {
+                #[cfg(feature = "match-logs")]
+                println!(
+                    "[FC_Sim][StateCycleDiag] player_id={} current_state={} first_state={} from_state={} repeated_state={} in_state_time={}",
+                    player.id,
+                    player.state.compact_id(),
+                    first.compact_id(),
+                    at.compact_id(),
+                    next.compact_id(),
+                    player.in_state_time
+                );
                 return ResolvedDecision::default();
             }
             visited[seen] = next.compact_id();
@@ -553,6 +562,7 @@ struct TransitionOutcome {
     shot_reason: Option<&'static str>,
     chain_dive: Option<f32>,
     chain_claim: Option<ClaimIntent>,
+    low: Option<LowInterception>,
 }
 
 /// The speed cap this tick may move under, and the athlete's raw sprint
@@ -572,17 +582,14 @@ impl PlayerMatchState {
         events: &mut EventCollection,
     ) {
         let player_position_group = player.tactical_position.current_position.position_group();
-
-        // A live user input is an intent, not a direct ball/player mutation.
-        // Consume it only on a full AI tick, and let the existing role-specific
-        // state handler perform the football action and its normal evaluation.
+        // Treat player input as an intent; the normal role state handler still
+        // owns the actual pass, shot, or dribble decision and execution.
         if let Some(command) = player.pending_user_action.take()
             && tick_context.ball.current_owner == Some(player.id)
             && !player.off_pitch
             && !player.state.is_committed_action()
         {
-            let destination = command.destination(player_position_group);
-            if let Some(destination) = destination {
+            if let Some(destination) = command.destination(player_position_group) {
                 if command == UserActionCommand::Shoot {
                     player.pending_shot_reason = Some("USER_COMMAND");
                 }
@@ -595,6 +602,41 @@ impl PlayerMatchState {
 
         let state_change_result =
             Self::run_handler(player, player_position_group, context, tick_context);
+
+        // Capture the raw state-handler velocity decision before transition
+        // resolution and movement limiting. The player movement-window
+        // diagnostics consume this sample on the subsequent move_to() call.
+        #[cfg(feature = "match-logs")]
+        {
+            let decision_state = player.state;
+            let result_present = state_change_result.velocity.is_some();
+            let result_velocity = state_change_result.velocity.unwrap_or_default();
+            let trace = &mut player.motion_trace;
+            trace.last_velocity_result_present = result_present;
+            trace.last_velocity_update_kind = "FULL_AI";
+            trace.last_velocity_result = result_velocity;
+            trace.last_velocity_result_state = Some(decision_state);
+            trace.win_full_ai_ticks += 1;
+            if result_present {
+                trace.win_velocity_result_ticks += 1;
+                if result_velocity.norm() <= 0.001 {
+                    trace.win_zero_velocity_result_ticks += 1;
+                }
+            } else {
+                trace.win_no_velocity_result_ticks += 1;
+            }
+            if decision_state.is_take_ball() {
+                trace.win_takeball_full_ai_ticks += 1;
+                if result_present {
+                    trace.win_takeball_velocity_result_ticks += 1;
+                    if result_velocity.norm() <= 0.001 {
+                        trace.win_takeball_zero_velocity_result_ticks += 1;
+                    }
+                } else {
+                    trace.win_takeball_no_velocity_result_ticks += 1;
+                }
+            }
+        }
         #[cfg(feature = "match-logs")]
         if player_position_group == PlayerFieldPositionGroup::Goalkeeper
             && (state_before_overrides.compact_id() != player.state.compact_id()
@@ -609,17 +651,88 @@ impl PlayerMatchState {
                 target.goal_line_z
             );
             println!(
-                "[FC_Sim][KeeperShotStateTrack] shot_key={} shot_tick={} shooter_id={} keeper_id={} keeper_state={} keeper_x={:.3} keeper_y={:.3}",
+                "[FC_Sim][KeeperShotStateTrack] shot_key={} keeper_id={} keeper_state={} keeper_x={:.3} keeper_y={:.3}",
                 shot_key,
-                tick_context.ball.census_shot_tick,
-                tick_context.ball.census_shot_shooter_id,
                 player.id,
                 player.state,
                 player.position.x,
                 player.position.y
             );
         }
+        #[cfg(feature = "match-logs")]
+        let requested_state = state_change_result.state;
+        #[cfg(feature = "match-logs")]
+        {
+            let is_passing = |state: PlayerState| {
+                matches!(
+                    state,
+                    PlayerState::Forward(ForwardState::Passing)
+                        | PlayerState::Midfielder(MidfielderState::Passing)
+                )
+            };
+            let is_running = |state: PlayerState| {
+                matches!(
+                    state,
+                    PlayerState::Forward(ForwardState::Running)
+                        | PlayerState::Midfielder(MidfielderState::Running)
+                )
+            };
+            let requested_or_current = requested_state;
+            let passing_active = is_passing(state_before_overrides)
+                || requested_or_current.is_some_and(is_passing);
+            let running_active = is_running(state_before_overrides)
+                || requested_or_current.is_some_and(is_running);
+            // Record state entry, explicit hand-off decisions, and a bounded
+            // periodic sample while a player remains in Passing/Running.
+            let sample_due = player.in_state_time == 0
+                || player.in_state_time % 50 == 0
+                || requested_state.is_some();
+            if sample_due && (passing_active || running_active) {
+                let slot = (player.id as usize) & (PASSING_PATH_COUNTS.len() - 1);
+                let counter = if passing_active {
+                    &PASSING_PATH_COUNTS[slot]
+                } else {
+                    &RUNNING_PATH_COUNTS[slot]
+                };
+                let trace_index = counter.fetch_add(1, Ordering::Relaxed);
+                if trace_index < 32 {
+                    let handler_velocity = state_change_result.velocity.unwrap_or_default();
+                    let velocity_present = state_change_result.velocity.is_some();
+                    let ball_position = tick_context.positions.ball.position;
+                    let waypoint_count = player.get_waypoints_as_vectors().len();
+                    let tag = if passing_active {
+                        "PassingPathDiag"
+                    } else {
+                        "RunningPathDiag"
+                    };
+                    println!(
+                        "[FC_Sim][{}] player_id={} t_ms={} state={:?} requested_state={:?} state_ticks={} handler_velocity_present={} handler_velocity=({:.3},{:.3}) applied_velocity=({:.3},{:.3}) player_pos=({:.2},{:.2}) ball_pos=({:.2},{:.2}) ball_owner={:?} waypoint_index={} waypoint_count={} trace_index={}",
+                        tag,
+                        player.id,
+                        context.total_match_time,
+                        state_before_overrides,
+                        requested_state,
+                        player.in_state_time,
+                        velocity_present,
+                        handler_velocity.x,
+                        handler_velocity.y,
+                        player.velocity.x,
+                        player.velocity.y,
+                        player.position.x,
+                        player.position.y,
+                        ball_position.x,
+                        ball_position.y,
+                        tick_context.ball.current_owner,
+                        player.waypoint_manager.current_index,
+                        waypoint_count,
+                        trace_index + 1
+                    );
+                }
+            }
+        }
         let new_state = Self::held_state(player, &state_change_result);
+        #[cfg(feature = "match-logs")]
+        let candidate_state = new_state;
 
         #[cfg(feature = "match-logs")]
         if state_before_overrides.compact_id() != player.state.compact_id()
@@ -637,6 +750,77 @@ impl PlayerMatchState {
             new_state,
         );
         let new_state = outcome.state;
+
+        // Record attempted Passing/Running hand-offs as well as successful
+        // transitions. This separates handler requests held by commitment
+        // from requests rejected by the resolver/cycle guard.
+        #[cfg(feature = "match-logs")]
+        if let Some(requested) = requested_state
+            && requested.compact_id() != state_before_overrides.compact_id()
+            && (matches!(
+                state_before_overrides,
+                PlayerState::Forward(ForwardState::Passing | ForwardState::Running)
+            ) || matches!(
+                requested,
+                PlayerState::Forward(ForwardState::Passing | ForwardState::Running)
+            ))
+        {
+            let slot = (player.id as usize) & (PASSING_RUNNING_DECISION_COUNTS.len() - 1);
+            let trace_index =
+                PASSING_RUNNING_DECISION_COUNTS[slot].fetch_add(1, Ordering::Relaxed);
+            if trace_index < 32 {
+                let status = if candidate_state.is_none() {
+                    "HELD_OR_FILTERED"
+                } else if new_state.is_none() {
+                    "RESOLVER_REJECTED_OR_CYCLE"
+                } else {
+                    "RESOLVED"
+                };
+                println!(
+                    "[FC_Sim][PassingRunningDecisionDiag] player_id={} from_state={} requested_state={} candidate_state={} resolved_state={} status={} state_ticks={} trace_index={}",
+                    player.id,
+                    state_before_overrides.compact_id(),
+                    requested.compact_id(),
+                    candidate_state.map_or(-1_i32, |state| state.compact_id() as i32),
+                    new_state.map_or(-1_i32, |state| state.compact_id() as i32),
+                    status,
+                    player.in_state_time,
+                    trace_index + 1
+                );
+            }
+        }
+
+        // Trace actual Passing/Running reversals with a bounded per-player budget.
+        #[cfg(feature = "match-logs")]
+        if let Some(to_state) = new_state
+            && let Some(direction) = match (state_before_overrides, to_state) {
+                (
+                    PlayerState::Forward(ForwardState::Passing),
+                    PlayerState::Forward(ForwardState::Running),
+                ) => Some("PASSING_TO_RUNNING"),
+                (
+                    PlayerState::Forward(ForwardState::Running),
+                    PlayerState::Forward(ForwardState::Passing),
+                ) => Some("RUNNING_TO_PASSING"),
+                _ => None,
+            }
+        {
+            let slot = (player.id as usize) & (PASSING_RUNNING_TRACE_COUNTS.len() - 1);
+            let trace_index =
+                PASSING_RUNNING_TRACE_COUNTS[slot].fetch_add(1, Ordering::Relaxed);
+            if trace_index < 32 {
+                println!(
+                    "[FC_Sim][PassingRunningTransitionDiag] player_id={} direction={} from_state={} to_state={} state_ticks={} trace_index={}",
+                    player.id,
+                    direction,
+                    state_before_overrides.compact_id(),
+                    to_state.compact_id(),
+                    player.in_state_time,
+                    trace_index + 1
+                );
+            }
+        }
+
         Self::commit_shot_reason(
             player,
             context,
@@ -657,8 +841,7 @@ impl PlayerMatchState {
                 tick_context,
                 &state_change_result,
                 state,
-                outcome.chain_dive,
-                outcome.chain_claim,
+                &outcome,
             );
         } else {
             #[cfg(feature = "match-logs")]
@@ -670,7 +853,8 @@ impl PlayerMatchState {
 
         Self::apply_split_step(player, player_position_group, tick_context);
 
-        if let Some(velocity) = state_change_result.velocity {
+        if state_change_result.velocity.is_some() || player.keeper_motion.is_some() {
+            let velocity = state_change_result.velocity.unwrap_or_default();
             Self::apply_velocity(
                 player,
                 context,
@@ -679,6 +863,19 @@ impl PlayerMatchState {
                 &state_change_result,
                 velocity,
             );
+        }
+
+        #[cfg(feature = "match-logs")]
+        {
+            let applied_speed = player.velocity.norm();
+            let trace = &mut player.motion_trace;
+            trace.last_velocity_applied = player.velocity;
+            if applied_speed <= 0.001 {
+                trace.win_zero_applied_velocity_ticks += 1;
+                if player.state.is_take_ball() {
+                    trace.win_takeball_zero_applied_velocity_ticks += 1;
+                }
+            }
         }
 
         Self::note_tick(player, tick_context, player_position_group);
@@ -709,9 +906,6 @@ impl PlayerMatchState {
 
         if state_change_result.start_tackle_cooldown {
             player.start_tackle_cooldown();
-        }
-        if state_change_result.start_keeper_cooldown {
-            player.start_keeper_cooldown();
         }
 
         // Decision commitment: a transition that merely undoes the last
@@ -794,6 +988,11 @@ impl PlayerMatchState {
             ),
             None => (new_state, None, None, None),
         };
+        let low = state_change_result
+            .low
+            .as_deref()
+            .or_else(|| resolved.as_ref()?.low.as_deref())
+            .copied();
         let shot_reason = state_change_result.shot_reason.or(chain_reason);
         if let Some(ResolvedDecision {
             performer: Some(performer),
@@ -822,6 +1021,7 @@ impl PlayerMatchState {
             shot_reason,
             chain_dive,
             chain_claim,
+            low,
         }
     }
 
@@ -887,23 +1087,20 @@ impl PlayerMatchState {
         tick_context: &GameTickContext,
         state_change_result: &StateProcessingResult,
         state: PlayerState,
-        chain_dive: Option<f32>,
-        chain_claim: Option<ClaimIntent>,
+        outcome: &TransitionOutcome,
     ) {
-        #[cfg(not(feature = "match-logs"))]
-        let _ = context;
         Self::change_state(player, state);
         // A committed dive keeps the side it committed to for as long
         // as it lasts, and no longer — see `MatchPlayer::dive_aim`.
         player.dive_aim = if state == PlayerState::Goalkeeper(GoalkeeperState::Diving) {
-            state_change_result.dive_aim.or(chain_dive)
+            state_change_result.dive_aim.or(outcome.chain_dive)
         } else {
             None
         };
         // A claim lasts while he is in the states it is made in.
         match state {
             PlayerState::Goalkeeper(keeper) if keeper.is_claim() => {
-                if let Some(intent) = state_change_result.claim_intent.or(chain_claim) {
+                if let Some(intent) = state_change_result.claim_intent.or(outcome.chain_claim) {
                     player.claim_intent = Some(intent);
                 }
             }
@@ -922,7 +1119,28 @@ impl PlayerMatchState {
         // and outside everything below — see `MatchPlayer::vertical_speed`
         // for why a metric axis cannot travel inside a vector the
         // horizontal speed limits are going to normalise.
-        let aerial_height = Self::aerial_height(player, tick_context, state);
+        if let Some(mut motion) = player.keeper_motion {
+            motion.commit(
+                &StateProcessingContext {
+                    player,
+                    context,
+                    tick_context,
+                    in_state_time: player.in_state_time,
+                },
+                outcome.low.as_ref(),
+            );
+            if motion
+                .action
+                .is_some_and(|a| a.challenge.is_some() && !a.launched)
+                && outcome.low.is_some()
+            {
+                player.start_keeper_cooldown();
+                #[cfg(feature = "match-logs")]
+                KeeperActionDiag::note(11);
+            }
+            player.keeper_motion = Some(motion);
+        }
+        let aerial_height = tick_context.positions.ball.position.z;
         let apex = Self::leap_apex(player, state, aerial_height);
         #[cfg(feature = "match-logs")]
         if matches!(
@@ -937,31 +1155,6 @@ impl PlayerMatchState {
         if let Some(apex) = apex {
             player.leap(apex);
         }
-    }
-
-    fn aerial_height(
-        player: &MatchPlayer,
-        tick_context: &GameTickContext,
-        state: PlayerState,
-    ) -> f32 {
-        // How high the ball will be when he MEETS it. For everybody
-        // else that is where it is now; for a keeper leaving his feet
-        // at a shot in flight it is the projected crossing height,
-        // because that is the whole difference between a dive along
-        // the floor and one into the top corner — and the ball is
-        // typically fifteen metres away and still climbing at the
-        // moment he commits (see `KeeperShotDive`).
-        let mut aerial_height = tick_context.positions.ball.position.z;
-        if state == PlayerState::Goalkeeper(GoalkeeperState::Diving)
-            && let Some(target) = tick_context
-                .ball
-                .cached_shot_target
-                .as_ref()
-                .filter(|t| Some(t.defending_side) == player.side)
-        {
-            aerial_height = target.goal_line_z;
-        }
-        aerial_height
     }
 
     #[cfg(feature = "match-logs")]
@@ -1027,7 +1220,17 @@ impl PlayerMatchState {
             player_position_group,
             state_change_result,
         );
-        Self::integrate_velocity(player, context, player_position_group, &ceiling, velocity);
+        if let Some(motion) = player.keeper_motion {
+            let ctx = StateProcessingContext {
+                player,
+                context,
+                tick_context,
+                in_state_time: player.in_state_time,
+            };
+            player.keeper_motion = Some(motion.request(&ctx, velocity, ceiling.max_speed));
+        } else {
+            Self::integrate_velocity(player, context, &ceiling, velocity);
+        }
     }
 
     fn speed_ceiling(
@@ -1149,8 +1352,31 @@ impl PlayerMatchState {
                 minute,
                 player.player_attributes.condition_percentage(),
             );
+            max_speed = Self::reception_speed(player, tick_context, max_speed);
         }
         max_speed
+    }
+
+    /// Cushioning a ball that comes across the body takes some of the
+    /// first stride. A runner fed in stride can keep his pace. Base the
+    /// recovery on the touch, independently of any changes of AI state.
+    pub(crate) fn reception_speed(player: &MatchPlayer, tick: &GameTickContext, full: f32) -> f32 {
+        let ball = &tick.ball;
+        if ball.control_ticks >= 120 || ball.controlled_by != Some(player.id) {
+            return full;
+        }
+        let Some(touch) = ball.reception.filter(|r| r.by == player.id) else {
+            return full;
+        };
+        let incoming = touch.velocity.xy();
+        let pace = incoming.norm();
+        let along = incoming.dot(&player.velocity.xy()) / pace.max(0.01);
+        let in_stride = (along / full.max(0.01)).clamp(0.0, 1.0);
+        let skill = (player.skills.technical.first_touch + player.skills.physical.agility) / 40.0;
+        let time = 120.0 - 70.0 * skill.clamp(0.0, 1.0);
+        let remaining = (1.0 - ball.control_ticks as f32 / time).max(0.0);
+        let brake = (pace / 1.2).min(1.0) * (1.0 - in_stride) * remaining;
+        full * (1.0 - 0.55 * brake)
     }
 
     fn off_ball_speed_ceiling(
@@ -1214,8 +1440,78 @@ impl PlayerMatchState {
                 .min(1.0)
                 .max(state_change_result.shape_recall_pull)
                 .max(state_change_result.effort_floor);
+            max_speed = Self::positioning_speed(player, context, tick_context, max_speed);
         }
         max_speed
+    }
+
+    /// Pace a positional adjustment by how soon the ball can reach it.
+    /// A target in the formation shifts on every pass, including passes
+    /// on the far side. Do not spend a sprint on each of those shifts.
+    pub(crate) fn positioning_speed(
+        player: &MatchPlayer,
+        context: &MatchContext,
+        tick: &GameTickContext,
+        requested: f32,
+    ) -> f32 {
+        if tick.ball.restart_taker.is_some() || tick.ball.pass_target == Some(player.id) {
+            return requested;
+        }
+        let ball = tick.positions.ball.position;
+        let Some(side) = player.side else {
+            return requested;
+        };
+        let progress = side.attacking_progress_x(ball.x, context.field_size.width as f32);
+        let danger = match player.state {
+            PlayerState::Defender(DefenderState::Marking | DefenderState::HoldingLine)
+            | PlayerState::Midfielder(MidfielderState::Guarding) => 1.0 - progress,
+            PlayerState::Midfielder(MidfielderState::AttackSupporting)
+            | PlayerState::Forward(ForwardState::CrossReceiving) => progress,
+            PlayerState::Defender(
+                DefenderState::Walking | DefenderState::PushingUp | DefenderState::Returning,
+            )
+            | PlayerState::Midfielder(
+                MidfielderState::Walking
+                | MidfielderState::HoldingShape
+                | MidfielderState::HoldingWidth
+                | MidfielderState::Returning,
+            )
+            | PlayerState::Forward(
+                ForwardState::Walking
+                | ForwardState::HoldingShape
+                | ForwardState::HoldingWidth
+                | ForwardState::Returning,
+            ) => 0.0,
+            // Pressing, recovery runs, interceptions and runs in behind
+            // already have their own urgency and physical limits.
+            _ => return requested,
+        };
+        let distance = (ball - player.position).xy().norm();
+        let nearby = (1.0 - distance / 144.0).clamp(0.0, 1.0);
+        let final_third = ((danger - 0.66) / 0.22).clamp(0.0, 1.0);
+        let urgency = nearby.max(final_third);
+        let walk = 0.12;
+        requested.min(walk + (requested - walk).max(0.0) * urgency)
+    }
+
+    /// Speed fraction for the restart taker while fetching or carrying the dead ball.
+    /// The current owner is the carrier in v2.0.0; restart_taker identifies the
+    /// designated player for both legs of the retrieval sequence.
+    fn restart_taker_speed_fraction(state: PlayerState, carrying: bool) -> Option<f32> {
+        const RESTART_FETCH_SPEED_FRACTION: f32 = 0.90;
+        const RESTART_CARRY_SPEED_FRACTION: f32 = 0.68;
+        if carrying {
+            Some(RESTART_CARRY_SPEED_FRACTION)
+        } else if matches!(
+            state,
+            PlayerState::Defender(DefenderState::TakeBall)
+                | PlayerState::Midfielder(MidfielderState::TakeBall)
+                | PlayerState::Forward(ForwardState::TakeBall)
+        ) {
+            Some(RESTART_FETCH_SPEED_FRACTION)
+        } else {
+            None
+        }
     }
 
     fn dead_ball_speed_ceiling(
@@ -1226,9 +1522,33 @@ impl PlayerMatchState {
         sprint_capability: f32,
         mut max_speed: f32,
     ) -> f32 {
+        // A keeper retrieving and placing a dead ball normally walks.
+        // He can hurry when chasing a result. The run-up is a separate
+        // phase and keeps its normal acceleration.
+        if tick_context.ball.restart_taker == Some(player.id)
+            && tick_context.ball.pass_origin_restart == PassOriginRestart::GoalKick
+            && player_position_group == PlayerFieldPositionGroup::Goalkeeper
+            && tick_context.ball.restart_mark.is_none()
+        {
+            let hurry = context.restart_hurry(player.team_id);
+            return max_speed.min(0.14 + (max_speed - 0.14).max(0.0) * hurry);
+        }
         if let Some(team) = tick_context.ball.restarting_team
             && player_position_group != PlayerFieldPositionGroup::Goalkeeper
         {
+            // Retrieving and returning the dead ball is presentation downtime,
+            // not live-play movement. Keep the taker's speed physical and
+            // bounded by his conditioned sprint capability, but avoid the
+            // ordinary dead-ball shuffle. In v2.0.0 current_owner is the
+            // carrying signal that replaced the old restart_carrier field.
+            if tick_context.ball.restart_taker == Some(player.id)
+                && let Some(fraction) = Self::restart_taker_speed_fraction(
+                    player.state,
+                    tick_context.ball.current_owner == Some(player.id),
+                )
+            {
+                return sprint_capability * fraction;
+            }
             max_speed = max_speed.min(
                 sprint_capability
                     * MovementEffort::dead_ball_ceiling(
@@ -1243,7 +1563,6 @@ impl PlayerMatchState {
     fn integrate_velocity(
         player: &mut MatchPlayer,
         context: &MatchContext,
-        player_position_group: PlayerFieldPositionGroup,
         ceiling: &SpeedCeiling,
         velocity: Vector3<f32>,
     ) {
@@ -1257,9 +1576,7 @@ impl PlayerMatchState {
         let finite = velocity.x.is_finite() && velocity.y.is_finite() && velocity.z.is_finite();
         let velocity = if finite { velocity } else { Vector3::zeros() };
 
-        if player_position_group == PlayerFieldPositionGroup::Goalkeeper
-            || MovementEffort::ramp_legacy()
-        {
+        if MovementEffort::ramp_legacy() {
             Self::apply_twitch_limit(player, context, ceiling, velocity);
         } else {
             let minute = sc::minute_from_ms(context.total_match_time);
@@ -1377,33 +1694,8 @@ impl PlayerMatchState {
     ) {
     }
 
-    /// How high a player takes himself, in metres, on entering `state` —
-    /// `None` for every state that keeps both feet on the grass.
-    ///
-    /// Scaled by `jumping`, which is the attribute that means exactly this.
-    /// The numbers are the rise of the player's HIPS, so they can be checked
-    /// against a human being: a poor leaper gets about a third of a metre off
-    /// the ground and a good one three quarters, which puts a keeper's gloves
-    /// comfortably over a 2.44 m crossbar.
-    ///
-    /// # Outfielders used to be in the `None` arm, all of them
-    ///
-    /// Only the two goalkeeper states below ever left the ground. Every
-    /// header in the engine — a centre-back attacking a corner, a striker
-    /// meeting a cross, a midfielder winning a second ball — was played by
-    /// a man standing perfectly still while the ball passed through him,
-    /// because `Heading` resolved as a skill roll and nothing in it ever
-    /// touched the vertical axis. The state machine already had the
-    /// mechanism; the heading states simply were not listed.
-    ///
-    /// A header is a TIMED jump, not a maximal one, so the apex asked for
-    /// here is the one that brings the player's head to the ball
-    /// ([`AerialReach::leap_for`]) rather than the highest he could
-    /// manage. A ball he can already reach standing gets no jump at all,
-    /// which is correct and is why the helper returns zero rather than a
-    /// token hop.
+    /// Headers use the same timed rise as before. Keeper launches have their own load.
     fn leap_apex(player: &MatchPlayer, state: PlayerState, ball_height: f32) -> Option<f32> {
-        let spring = ((player.skills.physical.jumping - 1.0) / 19.0).clamp(0.0, 1.0);
         match state {
             // Every outfield aerial challenge. The apex is measured from
             // the ball, so a low header is a low jump and a ball at the
@@ -1414,27 +1706,6 @@ impl PlayerMatchState {
                 let apex =
                     AerialReach::header_leap_for(ball_height, player.skills.physical.jumping);
                 (apex > 0.0).then_some(apex)
-            }
-            // A standing leap at a cross or a corner — the one moment a
-            // keeper is going straight up.
-            PlayerState::Goalkeeper(GoalkeeperState::Jumping) => Some(0.34 + spring * 0.41),
-            // A dive is leaving your feet, and that is as true of a save
-            // along the floor as of one into the top corner — what the height
-            // of the ball changes is how far he still has to climb, not
-            // whether he takes off at all. Hence a floor and then a term
-            // measured against the crossbar, the highest a shot can be and
-            // still be worth diving for.
-            //
-            // The floor is also load-bearing downstream. `PreparingForSave`
-            // shares this state's speed band and reaches the same 12 m/s
-            // shuffling along the line, so nothing in a position track can
-            // tell the two apart — measured, a speed-and-direction test got
-            // 2 of 10 real dives and fired constantly on the shuffle. Leaving
-            // the ground is the one thing only a dive does, so it has to
-            // actually register.
-            PlayerState::Goalkeeper(GoalkeeperState::Diving) => {
-                let high = (ball_height / GOAL_HEIGHT).clamp(0.0, 1.0);
-                Some(0.16 + spring * 0.14 + high * (0.10 + spring * 0.24))
             }
             _ => None,
         }
@@ -1515,7 +1786,7 @@ impl PlayerMatchState {
 
 #[cfg(test)]
 mod state_id_tests {
-    use super::{PlayerState, UserActionCommand};
+    use super::PlayerState;
     use crate::r#match::defenders::states::DefenderState;
     use crate::r#match::forwarders::states::ForwardState;
     use crate::r#match::goalkeepers::states::state::GoalkeeperState;
@@ -1691,52 +1962,72 @@ mod state_id_tests {
         assert!(!PlayerState::Goalkeeper(GoalkeeperState::Standing).is_committed_action());
         assert!(!PlayerState::Goalkeeper(GoalkeeperState::TakeBall).is_committed_action());
     }
+}
+
+
+// FC_Sim regression coverage for the queued live-player action API.
+#[cfg(test)]
+mod fc_user_action_tests {
+    use super::{DefenderState, ForwardState, GoalkeeperState, MidfielderState, PlayerState, UserActionCommand};
+    use crate::PlayerFieldPositionGroup::{Defender, Forward, Goalkeeper, Midfielder};
+
     #[test]
     fn user_action_destinations_match_supported_role_states() {
-        use crate::PlayerFieldPositionGroup::{Defender, Forward, Goalkeeper, Midfielder};
+        assert_eq!(UserActionCommand::Pass.destination(Defender), Some(PlayerState::Defender(DefenderState::Passing)));
+        assert_eq!(UserActionCommand::Shoot.destination(Defender), Some(PlayerState::Defender(DefenderState::Shooting)));
+        assert_eq!(UserActionCommand::Dribble.destination(Defender), None);
 
-        assert_eq!(
-            UserActionCommand::Pass.destination(Defender),
-            Some(PlayerState::Defender(DefenderState::Passing))
-        );
-        assert_eq!(
-            UserActionCommand::Shoot.destination(Defender),
-            Some(PlayerState::Defender(DefenderState::Shooting))
-        );
-        assert_eq!(
-            UserActionCommand::Dribble.destination(Defender),
-            None
-        );
+        assert_eq!(UserActionCommand::Pass.destination(Midfielder), Some(PlayerState::Midfielder(MidfielderState::Passing)));
+        assert_eq!(UserActionCommand::Shoot.destination(Midfielder), Some(PlayerState::Midfielder(MidfielderState::Shooting)));
+        assert_eq!(UserActionCommand::Dribble.destination(Midfielder), Some(PlayerState::Midfielder(MidfielderState::Dribbling)));
 
-        assert_eq!(
-            UserActionCommand::Pass.destination(Midfielder),
-            Some(PlayerState::Midfielder(MidfielderState::Passing))
-        );
-        assert_eq!(
-            UserActionCommand::Shoot.destination(Midfielder),
-            Some(PlayerState::Midfielder(MidfielderState::Shooting))
-        );
-        assert_eq!(
-            UserActionCommand::Dribble.destination(Midfielder),
-            Some(PlayerState::Midfielder(MidfielderState::Dribbling))
-        );
-
-        assert_eq!(
-            UserActionCommand::Pass.destination(Forward),
-            Some(PlayerState::Forward(ForwardState::Passing))
-        );
-        assert_eq!(
-            UserActionCommand::Shoot.destination(Forward),
-            Some(PlayerState::Forward(ForwardState::Shooting))
-        );
-        assert_eq!(
-            UserActionCommand::Dribble.destination(Forward),
-            Some(PlayerState::Forward(ForwardState::Dribbling))
-        );
+        assert_eq!(UserActionCommand::Pass.destination(Forward), Some(PlayerState::Forward(ForwardState::Passing)));
+        assert_eq!(UserActionCommand::Shoot.destination(Forward), Some(PlayerState::Forward(ForwardState::Shooting)));
+        assert_eq!(UserActionCommand::Dribble.destination(Forward), Some(PlayerState::Forward(ForwardState::Dribbling)));
 
         for command in [UserActionCommand::Pass, UserActionCommand::Shoot, UserActionCommand::Dribble] {
             assert_eq!(command.destination(Goalkeeper), None);
         }
+        let _ = GoalkeeperState::ALL;
     }
+}
 
+// FC_Sim regression coverage for restart taker retrieval movement.
+#[cfg(test)]
+mod fc_restart_taker_speed_tests {
+    use super::{DefenderState, ForwardState, GoalkeeperState, MidfielderState, PlayerMatchState, PlayerState};
+
+    #[test]
+    fn restart_taker_speed_boost_only_applies_during_fetch_and_carry() {
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Defender(DefenderState::TakeBall), false,
+            ), Some(0.90),
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Midfielder(MidfielderState::TakeBall), false,
+            ), Some(0.90),
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Forward(ForwardState::TakeBall), false,
+            ), Some(0.90),
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Defender(DefenderState::Standing), true,
+            ), Some(0.68),
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Defender(DefenderState::Standing), false,
+            ), None,
+        );
+        assert_eq!(
+            PlayerMatchState::restart_taker_speed_fraction(
+                PlayerState::Goalkeeper(GoalkeeperState::TakeBall), false,
+            ), None,
+        );
+    }
 }

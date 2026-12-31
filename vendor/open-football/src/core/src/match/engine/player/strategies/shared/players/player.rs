@@ -73,10 +73,7 @@ pub struct GoalSight {
     /// several metres off, and the further ahead he is the more time he
     /// has to get across.
     pub cover: f32,
-    /// Diagnostic-only reason for the shared blind sentinel.
-    #[cfg(feature = "match-logs")]
-    pub blind_reason: u8,
-    // Diagnostic-only census captured from this exact GoalSight computation.
+    /// Diagnostic-only census captured from this exact GoalSight computation.
     #[cfg(feature = "match-logs")]
     pub corridor_candidates: u32,
     #[cfg(feature = "match-logs")]
@@ -111,12 +108,6 @@ impl GoalSight {
     /// somebody is stood in front of the ball, or when the goal is not
     /// visible at all, and callers treat either as "no shot" anyway.
     pub fn blind() -> Self {
-        Self::blind_for(0)
-    }
-
-    /// Same gameplay result as `blind`, with a match-log-only reason code:
-    /// 1 = visible opening below 0.14 rad; 2 = immediate pressure block.
-    pub fn blind_for(_reason: u8) -> Self {
         GoalSight {
             angle_clarity: 0.0,
             angle_quality: 0.0,
@@ -140,8 +131,6 @@ impl GoalSight {
             corridor_strongest_block: 0.0,
             #[cfg(feature = "match-logs")]
             corridor_strongest_id: 0,
-            #[cfg(feature = "match-logs")]
-            blind_reason: _reason,
         }
     }
 
@@ -170,8 +159,6 @@ impl GoalSight {
             corridor_strongest_block: 0.0,
             #[cfg(feature = "match-logs")]
             corridor_strongest_id: 0,
-            #[cfg(feature = "match-logs")]
-            blind_reason: 0,
         }
     }
 }
@@ -210,22 +197,21 @@ impl<'p> PlayerOperationsImpl<'p> {
         // still get a valid lite handle; spatial calculations using its
         // tactical_position will pick the goalkeeper default but that's
         // bounded behaviour, not a hard panic mid-tick.
-        let (team_id, tactical_positions) = self
+        let tactical_positions = self
             .ctx
             .context
             .players
             .by_id(player_id)
-            .map(|p| (p.team_id, p.tactical_position.current_position))
+            .map(|p| p.tactical_position.current_position)
             .unwrap_or_else(|| {
                 log::debug!(
                     "get() lookup for unknown player_id={} — using default position",
                     player_id
                 );
-                (0, PlayerPositionType::Goalkeeper)
+                PlayerPositionType::Goalkeeper
             });
         MatchPlayerLite {
             id: player_id,
-            team_id,
             position: self.ctx.tick_context.positions.players.position(player_id),
             tactical_positions,
         }
@@ -672,7 +658,7 @@ impl<'p> PlayerOperationsImpl<'p> {
         };
         // Below 8° (0.14 rad) → blind shot.
         if visible_opening < 0.14 {
-            return GoalSight::blind_for(1);
+            return GoalSight::blind();
         }
 
         // 2) Immediate-pressure clarity. Linear ramp: defender at 0u
@@ -705,7 +691,7 @@ impl<'p> PlayerOperationsImpl<'p> {
         let pressure_clarity = (1.0 - closest_pressure).clamp(0.0, 1.0);
         // Defender at point-blank (≤2u) blocks the strike physically.
         if closest_pressure > 0.83 {
-            return GoalSight::blind_for(2);
+            return GoalSight::blind();
         }
 
         // 3) Corridor clarity. For each defender along the shot line
@@ -822,8 +808,8 @@ impl<'p> PlayerOperationsImpl<'p> {
         }
         let corridor_clarity = (1.0 - corridor_blockage).clamp(0.0, 1.0);
 
-        // Sample only: this reads the values already computed by Open Football.
-        // It does not alter the GoalSight result or any shooting decision.
+        // Sample only: this reads values already computed by Open Football.
+        // It does not alter GoalSight or any shooting decision.
         #[cfg(feature = "match-logs")]
         {
             let sequence = GOAL_SIGHT_DIAG_SEQUENCE.fetch_add(1, Ordering::Relaxed);
@@ -874,15 +860,15 @@ impl<'p> PlayerOperationsImpl<'p> {
             corridor_clarity,
             cover: cover.clamp(0.0, 1.0),
             #[cfg(feature = "match-logs")]
-            blind_reason: 0,
-            #[cfg(feature = "match-logs")]
             corridor_candidates,
             #[cfg(feature = "match-logs")]
             corridor_inside,
             #[cfg(feature = "match-logs")]
             corridor_mean_perp: if corridor_candidates > 0 {
                 corridor_perp_sum / corridor_candidates as f32
-            } else { 0.0 },
+            } else {
+                0.0
+            },
             #[cfg(feature = "match-logs")]
             corridor_nearest_perp: if corridor_candidates > 0 { corridor_nearest_perp } else { -1.0 },
             #[cfg(feature = "match-logs")]
@@ -1013,15 +999,11 @@ impl<'p> PlayerOperationsImpl<'p> {
         /// backwards out of the play.
         const SEPARATION_AUTHORITY: f32 = 0.6;
 
-        // Early exit: check if anyone is nearby before iterating
-        let players = self.ctx.players();
-        let teammates = players.teammates();
-        let opponents = players.opponents();
-
-        if !teammates.exists(SEPARATION_RADIUS) && !opponents.exists(OPP_SEPARATION_RADIUS) {
-            return Vector3::zeros();
-        }
-
+        let (teammates, opponents) = self.ctx.tick_context.grid.separation_neighbours(
+            self.ctx.player,
+            SEPARATION_RADIUS,
+            OPP_SEPARATION_RADIUS,
+        );
         let mut separation = Vector3::zeros();
         let player_pos = self.ctx.player.position;
 
@@ -1029,20 +1011,7 @@ impl<'p> PlayerOperationsImpl<'p> {
         // than cubic — at d=20 (half of radius) strength is 11.25 vs
         // 1.4 under cubic. Keeps the force meaningful across the whole
         // "could bunch here" band, not just at the very-close edge.
-        //
-        // The raw grid iterator already yields each neighbour's distance
-        // (same center / operand order as the `magnitude()` this loop
-        // used to recompute; player z is always 0 so the 2D and 3D norms
-        // are bit-equal). Same query the `nearby(SEPARATION_RADIUS)`
-        // wrapper issued — min distance 1.0 mirrors `nearby_range`.
-        let grid = &self.ctx.tick_context.grid;
-        for (other_player, distance) in grid.teammates_full(
-            self.ctx.player.id,
-            self.ctx.player.team_id,
-            player_pos,
-            1.0,
-            SEPARATION_RADIUS,
-        ) {
+        for (other_player, distance) in teammates {
             let to_other = other_player.position - player_pos;
 
             if distance > 0.0 {
@@ -1067,23 +1036,15 @@ impl<'p> PlayerOperationsImpl<'p> {
         // motion the user saw. Ball carriers get zero opponent
         // separation so state velocity (aim at goal / find a pass)
         // controls their movement cleanly.
-        let i_have_ball = self.ctx.ball().owner_id() == Some(self.ctx.player.id);
-        if !i_have_ball {
+        let carrier = self.ctx.ball().owner_id();
+        if carrier != Some(self.ctx.player.id) {
             // The carrier is the one opponent we never avoid. Marking,
             // Pressing, Tackling, Covering and Guarding all exist to get
             // TIGHT to the man on the ball — real defenders engage inside
             // a metre. Repelling them from that same man set the state's
             // intent directly against the avoidance term, which is how
             // those five states came to dominate the twitch table.
-            let carrier = self.ctx.ball().owner_id();
-            // Same raw-iterator distance reuse as the teammate loop; the
-            // opponents `nearby` wrapper had no minimum distance.
-            for (other_player, distance) in grid.opponents_full(
-                self.ctx.player.id,
-                self.ctx.player.team_id,
-                player_pos,
-                OPP_SEPARATION_RADIUS,
-            ) {
+            for (other_player, distance) in opponents {
                 if Some(other_player.id) == carrier {
                     continue;
                 }
@@ -1165,6 +1126,25 @@ impl MatchPlayerLogic {
             PlayerDistanceFromPosition::Medium
         } else {
             PlayerDistanceFromPosition::Big
+        }
+    }
+}
+
+#[cfg(all(test, feature = "match-logs"))]
+mod goal_sight_corridor_diag_tests {
+    use super::GoalSight;
+
+    #[test]
+    fn diagnostic_fields_have_neutral_sentinels_for_synthetic_sight() {
+        for sight in [GoalSight::blind(), GoalSight::wide_open()] {
+            assert_eq!(sight.corridor_candidates, 0);
+            assert_eq!(sight.corridor_inside, 0);
+            assert_eq!(sight.corridor_mean_perp, 0.0);
+            assert_eq!(sight.corridor_nearest_perp, -1.0);
+            assert_eq!(sight.corridor_nearest_projection, 0.0);
+            assert_eq!(sight.corridor_nearest_id, 0);
+            assert_eq!(sight.corridor_strongest_block, 0.0);
+            assert_eq!(sight.corridor_strongest_id, 0);
         }
     }
 }

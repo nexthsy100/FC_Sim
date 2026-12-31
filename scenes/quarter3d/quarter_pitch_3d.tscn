@@ -1,0 +1,585 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/Image/Texture/Ground/Grass_001_Tex.jpg" id="g"]
+[ext_resource type="ArrayMesh" path="res://assets/Mesh/Object/GoalPost/GoalPost_001.fbx" id="goal"]
+[ext_resource type="Material" path="res://assets/Mesh/Object/GoalPost/GoalPost_001_Mat.tres" id="gm"]
+
+[sub_resource type="StandardMaterial3D" id="light"]
+albedo_color = Color(0.85, 1, 0.8, 1)
+roughness = 1.0
+albedo_texture = ExtResource("g")
+uv1_scale = Vector3(2, 18, 1)
+
+[sub_resource type="StandardMaterial3D" id="dark"]
+albedo_color = Color(0.7, 0.85, 0.66, 1)
+roughness = 1.0
+albedo_texture = ExtResource("g")
+uv1_scale = Vector3(2, 18, 1)
+
+[sub_resource type="StandardMaterial3D" id="out"]
+albedo_color = Color(0.13, 0.2, 0.12, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="line"]
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 1)
+
+[sub_resource type="BoxMesh" id="Surround_m"]
+material = SubResource("out")
+size = Vector3(125.000, 0.1, 88.000)
+
+[sub_resource type="BoxMesh" id="Grass01_m"]
+material = SubResource("light")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass02_m"]
+material = SubResource("dark")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass03_m"]
+material = SubResource("light")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass04_m"]
+material = SubResource("dark")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass05_m"]
+material = SubResource("light")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass06_m"]
+material = SubResource("dark")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass07_m"]
+material = SubResource("light")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass08_m"]
+material = SubResource("dark")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass09_m"]
+material = SubResource("light")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass10_m"]
+material = SubResource("dark")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass11_m"]
+material = SubResource("light")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass12_m"]
+material = SubResource("dark")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass13_m"]
+material = SubResource("light")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="Grass14_m"]
+material = SubResource("dark")
+size = Vector3(7.500, 0.1, 68.125)
+
+[sub_resource type="BoxMesh" id="BorderA_m"]
+material = SubResource("line")
+size = Vector3(105.180, 0.02, 0.180)
+
+[sub_resource type="BoxMesh" id="BorderB_m"]
+material = SubResource("line")
+size = Vector3(105.180, 0.02, 0.180)
+
+[sub_resource type="BoxMesh" id="BorderC_m"]
+material = SubResource("line")
+size = Vector3(0.180, 0.02, 68.120)
+
+[sub_resource type="BoxMesh" id="BorderD_m"]
+material = SubResource("line")
+size = Vector3(0.180, 0.02, 68.120)
+
+[sub_resource type="BoxMesh" id="HalfLine_m"]
+material = SubResource("line")
+size = Vector3(0.180, 0.02, 68.125)
+
+[sub_resource type="BoxMesh" id="LeftPenaltyA_m"]
+material = SubResource("line")
+size = Vector3(16.680, 0.02, 0.180)
+
+[sub_resource type="BoxMesh" id="LeftPenaltyB_m"]
+material = SubResource("line")
+size = Vector3(16.680, 0.02, 0.180)
+
+[sub_resource type="BoxMesh" id="LeftPenaltyC_m"]
+material = SubResource("line")
+size = Vector3(0.180, 0.02, 40.320)
+
+[sub_resource type="BoxMesh" id="LeftPenaltyD_m"]
+material = SubResource("line")
+size = Vector3(0.180, 0.02, 40.320)
+
+[sub_resource type="BoxMesh" id="LeftGoalAreaA_m"]
+material = SubResource("line")
+size = Vector3(5.680, 0.02, 0.180)
+
+[sub_resource type="BoxMesh" id="LeftGoalAreaB_m"]
+material = SubResource("line")
+size = Vector3(5.680, 0.02, 0.180)
+
+[sub_resource type="BoxMesh" id="LeftGoalAreaC_m"]
+material = SubResource("line")
+size = Vector3(0.180, 0.02, 18.320)
+
+[sub_resource type="BoxMesh" id="LeftGoalAreaD_m"]
+material = SubResource("line")
+size = Vector3(0.180, 0.02, 18.320)
+
+[sub_resource type="BoxMesh" id="RightPenaltyA_m"]
+material = SubResource("line")
+size = Vector3(16.680, 0.02, 0.180)
+
+[sub_resource type="BoxMesh" id="RightPenaltyB_m"]
+material = SubResource("line")
+size = Vector3(16.680, 0.02, 0.180)
+
+[sub_resource type="BoxMesh" id="RightPenaltyC_m"]
+material = SubResource("line")
+size = Vector3(0.180, 0.02, 40.320)
+
+[sub_resource type="BoxMesh" id="RightPenaltyD_m"]
+material = SubResource("line")
+size = Vector3(0.180, 0.02, 40.320)
+
+[sub_resource type="BoxMesh" id="RightGoalAreaA_m"]
+material = SubResource("line")
+size = Vector3(5.680, 0.02, 0.180)
+
+[sub_resource type="BoxMesh" id="RightGoalAreaB_m"]
+material = SubResource("line")
+size = Vector3(5.680, 0.02, 0.180)
+
+[sub_resource type="BoxMesh" id="RightGoalAreaC_m"]
+material = SubResource("line")
+size = Vector3(0.180, 0.02, 18.320)
+
+[sub_resource type="BoxMesh" id="RightGoalAreaD_m"]
+material = SubResource("line")
+size = Vector3(0.180, 0.02, 18.320)
+
+[sub_resource type="BoxMesh" id="arc"]
+material = SubResource("line")
+size = Vector3(0.93, 0.02, 0.18)
+
+[node name="Pitch3D" type="Node3D"]
+
+[node name="Surround" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, -0.2, 0.000)
+mesh = SubResource("Surround_m")
+
+[node name="Grass01" type="MeshInstance3D" parent="."]
+position = Vector3(-48.750, -0.05, 0.000)
+mesh = SubResource("Grass01_m")
+
+[node name="Grass02" type="MeshInstance3D" parent="."]
+position = Vector3(-41.250, -0.05, 0.000)
+mesh = SubResource("Grass02_m")
+
+[node name="Grass03" type="MeshInstance3D" parent="."]
+position = Vector3(-33.750, -0.05, 0.000)
+mesh = SubResource("Grass03_m")
+
+[node name="Grass04" type="MeshInstance3D" parent="."]
+position = Vector3(-26.250, -0.05, 0.000)
+mesh = SubResource("Grass04_m")
+
+[node name="Grass05" type="MeshInstance3D" parent="."]
+position = Vector3(-18.750, -0.05, 0.000)
+mesh = SubResource("Grass05_m")
+
+[node name="Grass06" type="MeshInstance3D" parent="."]
+position = Vector3(-11.250, -0.05, 0.000)
+mesh = SubResource("Grass06_m")
+
+[node name="Grass07" type="MeshInstance3D" parent="."]
+position = Vector3(-3.750, -0.05, 0.000)
+mesh = SubResource("Grass07_m")
+
+[node name="Grass08" type="MeshInstance3D" parent="."]
+position = Vector3(3.750, -0.05, 0.000)
+mesh = SubResource("Grass08_m")
+
+[node name="Grass09" type="MeshInstance3D" parent="."]
+position = Vector3(11.250, -0.05, 0.000)
+mesh = SubResource("Grass09_m")
+
+[node name="Grass10" type="MeshInstance3D" parent="."]
+position = Vector3(18.750, -0.05, 0.000)
+mesh = SubResource("Grass10_m")
+
+[node name="Grass11" type="MeshInstance3D" parent="."]
+position = Vector3(26.250, -0.05, 0.000)
+mesh = SubResource("Grass11_m")
+
+[node name="Grass12" type="MeshInstance3D" parent="."]
+position = Vector3(33.750, -0.05, 0.000)
+mesh = SubResource("Grass12_m")
+
+[node name="Grass13" type="MeshInstance3D" parent="."]
+position = Vector3(41.250, -0.05, 0.000)
+mesh = SubResource("Grass13_m")
+
+[node name="Grass14" type="MeshInstance3D" parent="."]
+position = Vector3(48.750, -0.05, 0.000)
+mesh = SubResource("Grass14_m")
+
+[node name="BorderA" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.02, -34.060)
+mesh = SubResource("BorderA_m")
+
+[node name="BorderB" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.02, 34.060)
+mesh = SubResource("BorderB_m")
+
+[node name="BorderC" type="MeshInstance3D" parent="."]
+position = Vector3(-52.500, 0.02, 0.000)
+mesh = SubResource("BorderC_m")
+
+[node name="BorderD" type="MeshInstance3D" parent="."]
+position = Vector3(52.500, 0.02, 0.000)
+mesh = SubResource("BorderD_m")
+
+[node name="HalfLine" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.02, 0.000)
+mesh = SubResource("HalfLine_m")
+
+[node name="LeftPenaltyA" type="MeshInstance3D" parent="."]
+position = Vector3(-44.250, 0.02, -20.160)
+mesh = SubResource("LeftPenaltyA_m")
+
+[node name="LeftPenaltyB" type="MeshInstance3D" parent="."]
+position = Vector3(-44.250, 0.02, 20.160)
+mesh = SubResource("LeftPenaltyB_m")
+
+[node name="LeftPenaltyC" type="MeshInstance3D" parent="."]
+position = Vector3(-52.500, 0.02, 0.000)
+mesh = SubResource("LeftPenaltyC_m")
+
+[node name="LeftPenaltyD" type="MeshInstance3D" parent="."]
+position = Vector3(-36.000, 0.02, 0.000)
+mesh = SubResource("LeftPenaltyD_m")
+
+[node name="LeftGoalAreaA" type="MeshInstance3D" parent="."]
+position = Vector3(-49.750, 0.02, -9.160)
+mesh = SubResource("LeftGoalAreaA_m")
+
+[node name="LeftGoalAreaB" type="MeshInstance3D" parent="."]
+position = Vector3(-49.750, 0.02, 9.160)
+mesh = SubResource("LeftGoalAreaB_m")
+
+[node name="LeftGoalAreaC" type="MeshInstance3D" parent="."]
+position = Vector3(-52.500, 0.02, 0.000)
+mesh = SubResource("LeftGoalAreaC_m")
+
+[node name="LeftGoalAreaD" type="MeshInstance3D" parent="."]
+position = Vector3(-47.000, 0.02, 0.000)
+mesh = SubResource("LeftGoalAreaD_m")
+
+[node name="RightPenaltyA" type="MeshInstance3D" parent="."]
+position = Vector3(44.250, 0.02, -20.160)
+mesh = SubResource("RightPenaltyA_m")
+
+[node name="RightPenaltyB" type="MeshInstance3D" parent="."]
+position = Vector3(44.250, 0.02, 20.160)
+mesh = SubResource("RightPenaltyB_m")
+
+[node name="RightPenaltyC" type="MeshInstance3D" parent="."]
+position = Vector3(36.000, 0.02, 0.000)
+mesh = SubResource("RightPenaltyC_m")
+
+[node name="RightPenaltyD" type="MeshInstance3D" parent="."]
+position = Vector3(52.500, 0.02, 0.000)
+mesh = SubResource("RightPenaltyD_m")
+
+[node name="RightGoalAreaA" type="MeshInstance3D" parent="."]
+position = Vector3(49.750, 0.02, -9.160)
+mesh = SubResource("RightGoalAreaA_m")
+
+[node name="RightGoalAreaB" type="MeshInstance3D" parent="."]
+position = Vector3(49.750, 0.02, 9.160)
+mesh = SubResource("RightGoalAreaB_m")
+
+[node name="RightGoalAreaC" type="MeshInstance3D" parent="."]
+position = Vector3(47.000, 0.02, 0.000)
+mesh = SubResource("RightGoalAreaC_m")
+
+[node name="RightGoalAreaD" type="MeshInstance3D" parent="."]
+position = Vector3(52.500, 0.02, 0.000)
+mesh = SubResource("RightGoalAreaD_m")
+
+[node name="Circle00" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.0491, 0, -0.9988, 0, 1, 0, 0.9988, 0, -0.0491, 9.139, 0.02, 0.449)
+mesh = SubResource("arc")
+
+[node name="Circle01" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.1467, 0, -0.9892, 0, 1, 0, 0.9892, 0, -0.1467, 9.051, 0.02, 1.343)
+mesh = SubResource("arc")
+
+[node name="Circle02" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.2430, 0, -0.9700, 0, 1, 0, 0.9700, 0, -0.2430, 8.876, 0.02, 2.223)
+mesh = SubResource("arc")
+
+[node name="Circle03" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.3369, 0, -0.9415, 0, 1, 0, 0.9415, 0, -0.3369, 8.615, 0.02, 3.083)
+mesh = SubResource("arc")
+
+[node name="Circle04" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.4276, 0, -0.9040, 0, 1, 0, 0.9040, 0, -0.4276, 8.272, 0.02, 3.912)
+mesh = SubResource("arc")
+
+[node name="Circle05" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.5141, 0, -0.8577, 0, 1, 0, 0.8577, 0, -0.5141, 7.848, 0.02, 4.704)
+mesh = SubResource("arc")
+
+[node name="Circle06" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.5957, 0, -0.8032, 0, 1, 0, 0.8032, 0, -0.5957, 7.349, 0.02, 5.451)
+mesh = SubResource("arc")
+
+[node name="Circle07" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.6716, 0, -0.7410, 0, 1, 0, 0.7410, 0, -0.6716, 6.780, 0.02, 6.145)
+mesh = SubResource("arc")
+
+[node name="Circle08" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.7410, 0, -0.6716, 0, 1, 0, 0.6716, 0, -0.7410, 6.145, 0.02, 6.780)
+mesh = SubResource("arc")
+
+[node name="Circle09" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.8032, 0, -0.5957, 0, 1, 0, 0.5957, 0, -0.8032, 5.451, 0.02, 7.349)
+mesh = SubResource("arc")
+
+[node name="Circle10" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.8577, 0, -0.5141, 0, 1, 0, 0.5141, 0, -0.8577, 4.704, 0.02, 7.848)
+mesh = SubResource("arc")
+
+[node name="Circle11" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.9040, 0, -0.4276, 0, 1, 0, 0.4276, 0, -0.9040, 3.912, 0.02, 8.272)
+mesh = SubResource("arc")
+
+[node name="Circle12" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.9415, 0, -0.3369, 0, 1, 0, 0.3369, 0, -0.9415, 3.083, 0.02, 8.615)
+mesh = SubResource("arc")
+
+[node name="Circle13" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.9700, 0, -0.2430, 0, 1, 0, 0.2430, 0, -0.9700, 2.223, 0.02, 8.876)
+mesh = SubResource("arc")
+
+[node name="Circle14" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.9892, 0, -0.1467, 0, 1, 0, 0.1467, 0, -0.9892, 1.343, 0.02, 9.051)
+mesh = SubResource("arc")
+
+[node name="Circle15" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.9988, 0, -0.0491, 0, 1, 0, 0.0491, 0, -0.9988, 0.449, 0.02, 9.139)
+mesh = SubResource("arc")
+
+[node name="Circle16" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.9988, 0, 0.0491, 0, 1, 0, -0.0491, 0, -0.9988, -0.449, 0.02, 9.139)
+mesh = SubResource("arc")
+
+[node name="Circle17" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.9892, 0, 0.1467, 0, 1, 0, -0.1467, 0, -0.9892, -1.343, 0.02, 9.051)
+mesh = SubResource("arc")
+
+[node name="Circle18" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.9700, 0, 0.2430, 0, 1, 0, -0.2430, 0, -0.9700, -2.223, 0.02, 8.876)
+mesh = SubResource("arc")
+
+[node name="Circle19" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.9415, 0, 0.3369, 0, 1, 0, -0.3369, 0, -0.9415, -3.083, 0.02, 8.615)
+mesh = SubResource("arc")
+
+[node name="Circle20" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.9040, 0, 0.4276, 0, 1, 0, -0.4276, 0, -0.9040, -3.912, 0.02, 8.272)
+mesh = SubResource("arc")
+
+[node name="Circle21" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.8577, 0, 0.5141, 0, 1, 0, -0.5141, 0, -0.8577, -4.704, 0.02, 7.848)
+mesh = SubResource("arc")
+
+[node name="Circle22" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.8032, 0, 0.5957, 0, 1, 0, -0.5957, 0, -0.8032, -5.451, 0.02, 7.349)
+mesh = SubResource("arc")
+
+[node name="Circle23" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.7410, 0, 0.6716, 0, 1, 0, -0.6716, 0, -0.7410, -6.145, 0.02, 6.780)
+mesh = SubResource("arc")
+
+[node name="Circle24" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.6716, 0, 0.7410, 0, 1, 0, -0.7410, 0, -0.6716, -6.780, 0.02, 6.145)
+mesh = SubResource("arc")
+
+[node name="Circle25" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.5957, 0, 0.8032, 0, 1, 0, -0.8032, 0, -0.5957, -7.349, 0.02, 5.451)
+mesh = SubResource("arc")
+
+[node name="Circle26" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.5141, 0, 0.8577, 0, 1, 0, -0.8577, 0, -0.5141, -7.848, 0.02, 4.704)
+mesh = SubResource("arc")
+
+[node name="Circle27" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.4276, 0, 0.9040, 0, 1, 0, -0.9040, 0, -0.4276, -8.272, 0.02, 3.912)
+mesh = SubResource("arc")
+
+[node name="Circle28" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.3369, 0, 0.9415, 0, 1, 0, -0.9415, 0, -0.3369, -8.615, 0.02, 3.083)
+mesh = SubResource("arc")
+
+[node name="Circle29" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.2430, 0, 0.9700, 0, 1, 0, -0.9700, 0, -0.2430, -8.876, 0.02, 2.223)
+mesh = SubResource("arc")
+
+[node name="Circle30" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.1467, 0, 0.9892, 0, 1, 0, -0.9892, 0, -0.1467, -9.051, 0.02, 1.343)
+mesh = SubResource("arc")
+
+[node name="Circle31" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.0491, 0, 0.9988, 0, 1, 0, -0.9988, 0, -0.0491, -9.139, 0.02, 0.449)
+mesh = SubResource("arc")
+
+[node name="Circle32" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.0491, 0, 0.9988, 0, 1, 0, -0.9988, 0, 0.0491, -9.139, 0.02, -0.449)
+mesh = SubResource("arc")
+
+[node name="Circle33" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.1467, 0, 0.9892, 0, 1, 0, -0.9892, 0, 0.1467, -9.051, 0.02, -1.343)
+mesh = SubResource("arc")
+
+[node name="Circle34" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.2430, 0, 0.9700, 0, 1, 0, -0.9700, 0, 0.2430, -8.876, 0.02, -2.223)
+mesh = SubResource("arc")
+
+[node name="Circle35" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.3369, 0, 0.9415, 0, 1, 0, -0.9415, 0, 0.3369, -8.615, 0.02, -3.083)
+mesh = SubResource("arc")
+
+[node name="Circle36" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.4276, 0, 0.9040, 0, 1, 0, -0.9040, 0, 0.4276, -8.272, 0.02, -3.912)
+mesh = SubResource("arc")
+
+[node name="Circle37" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.5141, 0, 0.8577, 0, 1, 0, -0.8577, 0, 0.5141, -7.848, 0.02, -4.704)
+mesh = SubResource("arc")
+
+[node name="Circle38" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.5957, 0, 0.8032, 0, 1, 0, -0.8032, 0, 0.5957, -7.349, 0.02, -5.451)
+mesh = SubResource("arc")
+
+[node name="Circle39" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.6716, 0, 0.7410, 0, 1, 0, -0.7410, 0, 0.6716, -6.780, 0.02, -6.145)
+mesh = SubResource("arc")
+
+[node name="Circle40" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7410, 0, 0.6716, 0, 1, 0, -0.6716, 0, 0.7410, -6.145, 0.02, -6.780)
+mesh = SubResource("arc")
+
+[node name="Circle41" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.8032, 0, 0.5957, 0, 1, 0, -0.5957, 0, 0.8032, -5.451, 0.02, -7.349)
+mesh = SubResource("arc")
+
+[node name="Circle42" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.8577, 0, 0.5141, 0, 1, 0, -0.5141, 0, 0.8577, -4.704, 0.02, -7.848)
+mesh = SubResource("arc")
+
+[node name="Circle43" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9040, 0, 0.4276, 0, 1, 0, -0.4276, 0, 0.9040, -3.912, 0.02, -8.272)
+mesh = SubResource("arc")
+
+[node name="Circle44" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9415, 0, 0.3369, 0, 1, 0, -0.3369, 0, 0.9415, -3.083, 0.02, -8.615)
+mesh = SubResource("arc")
+
+[node name="Circle45" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9700, 0, 0.2430, 0, 1, 0, -0.2430, 0, 0.9700, -2.223, 0.02, -8.876)
+mesh = SubResource("arc")
+
+[node name="Circle46" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9892, 0, 0.1467, 0, 1, 0, -0.1467, 0, 0.9892, -1.343, 0.02, -9.051)
+mesh = SubResource("arc")
+
+[node name="Circle47" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9988, 0, 0.0491, 0, 1, 0, -0.0491, 0, 0.9988, -0.449, 0.02, -9.139)
+mesh = SubResource("arc")
+
+[node name="Circle48" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9988, 0, -0.0491, 0, 1, 0, 0.0491, 0, 0.9988, 0.449, 0.02, -9.139)
+mesh = SubResource("arc")
+
+[node name="Circle49" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9892, 0, -0.1467, 0, 1, 0, 0.1467, 0, 0.9892, 1.343, 0.02, -9.051)
+mesh = SubResource("arc")
+
+[node name="Circle50" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9700, 0, -0.2430, 0, 1, 0, 0.2430, 0, 0.9700, 2.223, 0.02, -8.876)
+mesh = SubResource("arc")
+
+[node name="Circle51" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9415, 0, -0.3369, 0, 1, 0, 0.3369, 0, 0.9415, 3.083, 0.02, -8.615)
+mesh = SubResource("arc")
+
+[node name="Circle52" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9040, 0, -0.4276, 0, 1, 0, 0.4276, 0, 0.9040, 3.912, 0.02, -8.272)
+mesh = SubResource("arc")
+
+[node name="Circle53" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.8577, 0, -0.5141, 0, 1, 0, 0.5141, 0, 0.8577, 4.704, 0.02, -7.848)
+mesh = SubResource("arc")
+
+[node name="Circle54" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.8032, 0, -0.5957, 0, 1, 0, 0.5957, 0, 0.8032, 5.451, 0.02, -7.349)
+mesh = SubResource("arc")
+
+[node name="Circle55" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7410, 0, -0.6716, 0, 1, 0, 0.6716, 0, 0.7410, 6.145, 0.02, -6.780)
+mesh = SubResource("arc")
+
+[node name="Circle56" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.6716, 0, -0.7410, 0, 1, 0, 0.7410, 0, 0.6716, 6.780, 0.02, -6.145)
+mesh = SubResource("arc")
+
+[node name="Circle57" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.5957, 0, -0.8032, 0, 1, 0, 0.8032, 0, 0.5957, 7.349, 0.02, -5.451)
+mesh = SubResource("arc")
+
+[node name="Circle58" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.5141, 0, -0.8577, 0, 1, 0, 0.8577, 0, 0.5141, 7.848, 0.02, -4.704)
+mesh = SubResource("arc")
+
+[node name="Circle59" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.4276, 0, -0.9040, 0, 1, 0, 0.9040, 0, 0.4276, 8.272, 0.02, -3.912)
+mesh = SubResource("arc")
+
+[node name="Circle60" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.3369, 0, -0.9415, 0, 1, 0, 0.9415, 0, 0.3369, 8.615, 0.02, -3.083)
+mesh = SubResource("arc")
+
+[node name="Circle61" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.2430, 0, -0.9700, 0, 1, 0, 0.9700, 0, 0.2430, 8.876, 0.02, -2.223)
+mesh = SubResource("arc")
+
+[node name="Circle62" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.1467, 0, -0.9892, 0, 1, 0, 0.9892, 0, 0.1467, 9.051, 0.02, -1.343)
+mesh = SubResource("arc")
+
+[node name="Circle63" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.0491, 0, -0.9988, 0, 1, 0, 0.9988, 0, 0.0491, 9.139, 0.02, -0.449)
+mesh = SubResource("arc")
+
+[node name="GoalLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.000, -1.000, 0.000, 0.000, 0.000, 1.000, -1.000, -0.000, 0.000, -53.84, 0, 0)
+mesh = ExtResource("goal")
+surface_material_override/0 = ExtResource("gm")
+
+[node name="GoalRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 1.000, -0.000, 0.000, 53.84, 0, 0)
+mesh = ExtResource("goal")
+surface_material_override/0 = ExtResource("gm")

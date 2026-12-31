@@ -2,13 +2,14 @@
 //! quickly work returns it.
 
 use crate::club::player::maturation::MaturationGroup;
+use serde::{Deserialize, Serialize};
 
 /// An injured player, a free agent and a player whose club holds no session
 /// are the same case: weeks in which no session and no match arrived. After
 /// four of them his physical and explosive families give back a little of
 /// their height each week, to at most `MAX_GIVEN`; once work resumes it is
 /// repaid at several times the rate it was first built.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct Layoff {
     idle_weeks: u8,
     worked: bool,

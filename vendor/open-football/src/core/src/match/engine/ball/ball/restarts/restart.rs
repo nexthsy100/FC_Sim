@@ -4,10 +4,10 @@
 //! with the actual goal check.
 //!
 //! Real football rule the ball is restarted by the team that did NOT
-//! last touch the ball. If we have no record of a touch (kickoff /
-//! genuine bug) we fall back to the team currently holding ownership;
-//! if even that is missing, we leave the boundary inset as the safety
-//! net for `check_boundary_collision`.
+//! last touch the ball. Resolve the recorded team ID first (it survives
+//! ownership release), then the touching player, previous owner and current
+//! owner. If every source is missing or unresolvable, leave the boundary
+//! inset as the safety net for `check_boundary_collision`.
 
 use crate::PlayerFieldPositionGroup;
 use crate::r#match::PassOriginRestart;
@@ -23,9 +23,9 @@ use crate::r#match::engine::ball::ball::{
     AwaitedRestart, Ball, GoalKickRunUp, PhaseOrigin, RestartHold, RestartQuiet, RunOff, RunUpPhase,
 };
 use crate::r#match::engine::corner_shape::CornerShape;
-use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
+use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
 use crate::r#match::engine::officiating::management::TimeWastingRestart;
-use crate::r#match::engine::officiating::restart_shape::RestartShape;
+use crate::r#match::engine::officiating::restart_shape::{RestartShape, RestartStation};
 use crate::r#match::engine::player::events::players::FoulSource;
 use crate::r#match::engine::result::DeadTime;
 use crate::r#match::engine::set_pieces::ThrowAppetite;
@@ -102,7 +102,7 @@ impl Ball {
         // until the hoardings stop it — and the thrower fetches it from
         // wherever that leaves it and brings it back to `throw_pos`. See
         // [`RunOff`]; `OF_RUN_OUT=off` restores the snap.
-        let runs_out = RunOff::armed();
+        let runs_out = false; // the awarded throw-in is placed at its legal spot immediately.
         #[cfg(feature = "match-logs")]
         FrameTrace::note(format!(
             "check_throw_in: THROW-IN, ball ({:.1}, {:.1}, {:.2}) {} ({:.1}, {:.1}) taker {thrower_id}",
@@ -164,12 +164,7 @@ impl Ball {
         }
 
         // Last toucher's side decides which team gets the throw-in.
-        let last_toucher_side = self
-            .last_touch_player_id
-            .or(self.previous_owner)
-            .or(self.current_owner)
-            .and_then(|pid| players.iter().find(|p| p.id == pid))
-            .and_then(|p| p.side);
+        let last_toucher_side = self.restart_last_touch_side(players);
 
         let throwing_side = match last_toucher_side {
             Some(PlayerSide::Left) => PlayerSide::Right,
@@ -247,10 +242,8 @@ impl Ball {
         }
     }
 
-    /// Out of play, and nobody's. The taker has to go and get it — see
-    /// [`AwaitedRestart`]. Handing him the ball here and teleporting him
-    /// onto it is what made a player appear on the touchline out of
-    /// nowhere on every throw-in in the match.
+    /// Out of play, and nobody's. The referee has awarded the throw-in;
+    /// the taker and team are staged together at the legal restart spot.
     fn stage_throw_in(
         &mut self,
         context: &MatchContext,
@@ -258,8 +251,33 @@ impl Ball {
         events: &mut EventCollection,
         thrower_id: u32,
         throw_pos: Vector3<f32>,
-        runs_out: bool,
+        _runs_out: bool,
     ) {
+        #[cfg(feature = "match-logs")]
+        crate::r#match::player::diagnostics::motion_diag::MotionDiagnostics::note_stoppage_event(
+            crate::r#match::player::diagnostics::motion_diag::STOPPAGE_THROW_IN,
+            context.total_match_time,
+        );
+        #[cfg(feature = "match-logs")]
+        {
+            let taker = players.iter().find(|p| p.id == thrower_id);
+            println!(
+                "[RestartAwardDiag] origin=ThrowIn taker={} team={:?} side={:?} ball=({:.2},{:.2}) spot=({:.2},{:.2}) walk={:.2} runs_out={} last_toucher_side={:?}",
+                thrower_id,
+                taker.map(|p| p.team_id),
+                taker.and_then(|p| p.side),
+                self.position.x,
+                self.position.y,
+                throw_pos.x,
+                throw_pos.y,
+                taker.map(|p| (p.position - throw_pos).norm()).unwrap_or(f32::INFINITY),
+                _runs_out,
+                self.last_touch_player_id
+                    .or(self.previous_owner)
+                    .and_then(|id| players.iter().find(|p| p.id == id))
+                    .and_then(|p| p.side),
+            );
+        }
         self.previous_owner = self.current_owner;
         self.current_owner = None;
         self.ownership_duration = 0;
@@ -285,7 +303,7 @@ impl Ball {
         // point and there is nothing to fetch it from — the old
         // single-leg shape, unchanged.
         #[cfg(feature = "match-logs")]
-        if runs_out {
+        if _runs_out {
             RestartCensus::note_run_out_begun();
         }
         self.pending_restart_stations = RestartShape::plan(
@@ -296,6 +314,26 @@ impl Ball {
             self.field_width,
             self.field_height,
         );
+        // The planner gives two short options their specialist positions.
+        // Everybody else is also frozen at their current position so the
+        // full team layout changes atomically with the thrower and ball.
+        let specially_staged: Vec<u32> = self
+            .pending_restart_stations
+            .iter()
+            .map(|station| station.player_id)
+            .collect();
+        for player in players.iter() {
+            if player.id == thrower_id
+                || player.off_pitch
+                || specially_staged.contains(&player.id)
+            {
+                continue;
+            }
+            self.pending_restart_stations.push(RestartStation {
+                player_id: player.id,
+                position: player.position,
+            });
+        }
         #[cfg(feature = "match-logs")]
         {
             self.throw_in_options = self
@@ -304,12 +342,13 @@ impl Ball {
                 .map(|station| station.player_id)
                 .collect();
         }
+        self.pending_set_piece_teleport = Some((thrower_id, throw_pos));
         self.awaiting_restart = Some(AwaitedRestart {
-            take_from: runs_out.then_some(throw_pos),
-            settled: !runs_out,
+            take_from: None,
+            settled: true,
             carrying: false,
             taker_id: thrower_id,
-            spot: if runs_out { self.position } else { throw_pos },
+            spot: throw_pos,
             origin: PassOriginRestart::ThrowIn,
             awarded_tick: context.current_tick(),
             patience_ticks: AwaitedRestart::PATIENCE_TICKS,
@@ -317,10 +356,8 @@ impl Ball {
             hold: None,
             quiet: RestartQuiet::default(),
         });
-        // Send him. `TakeMe` is the engine's existing "go and get the
-        // ball" signal (`MatchPlayer::run_for_ball`), so the taker runs
-        // there under ordinary AI and ordinary stamina rather than being
-        // placed there by a set-piece teleport.
+        // The referee has assigned the throw. Place the taker at the
+        // touchline with the ball instead of asking him to fetch it.
         events.add_ball_event(BallEvent::TakeMe(thrower_id));
     }
 
@@ -383,19 +420,19 @@ impl Ball {
                 ) >= AwaitedRestart::CORNER_BOX_TARGET,
                 AwaitedRestart::CORNER_SETUP_CEILING,
             ),
-            // The opponents out of his area and his side in its shape —
-            // the side's motion is the restart's to remember, where they
-            // stand is the shape's to judge.
+            // Law 16 requires the opponents to leave the penalty area.
+            // The kicking side does not have to become motionless before
+            // the keeper may restart; waiting for its tactical movement to
+            // settle added several seconds without enforcing a restart law.
             PassOriginRestart::GoalKick => (
-                restart.quiet.settled()
-                    && RestartShape::formed(
-                        restart.origin,
-                        players,
-                        taker,
-                        restart.spot,
-                        goal_x,
-                        self.field_height,
-                    ),
+                RestartShape::formed(
+                    restart.origin,
+                    players,
+                    taker,
+                    restart.spot,
+                    goal_x,
+                    self.field_height,
+                ),
                 AwaitedRestart::GOAL_KICK_SETUP_CEILING,
             ),
             origin if origin.keeps_opponents_off() => (
@@ -464,6 +501,64 @@ impl Ball {
             self.drop_awaited_restart(await_state);
             return;
         };
+        // A bounded 250 ms trace of the complete goal-kick path. This is
+        // diagnostic-only: it records the actual ball, legal restart target,
+        // keeper position/state and run-up phase without changing match state.
+        #[cfg(feature = "match-logs")]
+        if await_state.origin == PassOriginRestart::GoalKick {
+            static GOAL_KICK_PHASE_SAMPLES: std::sync::atomic::AtomicUsize =
+                std::sync::atomic::AtomicUsize::new(0);
+            let now = context.current_tick();
+            if now.is_multiple_of(25) {
+                let sample = GOAL_KICK_PHASE_SAMPLES.fetch_add(
+                    1,
+                    std::sync::atomic::Ordering::Relaxed,
+                );
+                if sample < 1024 {
+                    let routine = await_state.routine_ticks(context.restart_hurry(taker.team_id));
+                    let phase = if !await_state.settled {
+                        "RUN_OUT"
+                    } else if await_state.carrying {
+                        "CARRY"
+                    } else if await_state.settled_tick.is_none() {
+                        "FETCH"
+                    } else if self.goal_kick_run_up.is_some() {
+                        "RUN_UP"
+                    } else if await_state.is_held(now) {
+                        "HELD"
+                    } else if await_state.settled_tick.is_some_and(|at| now.saturating_sub(at) < routine) {
+                        "ROUTINE"
+                    } else {
+                        "SETUP_OR_READY"
+                    };
+                    println!(
+                        "[GoalKickPhaseDiag] tick={} sample={} phase={} taker={} team={} ball=({:.2},{:.2},{:.2}) spot=({:.2},{:.2},{:.2}) take_from={:?} settled={} carrying={} taker_xy=({:.2},{:.2}) gap={:.2} state={} speed={:.3} owner={:?} run_up={:?}",
+                        now,
+                        sample,
+                        phase,
+                        taker.id,
+                        taker.team_id,
+                        self.position.x,
+                        self.position.y,
+                        self.position.z,
+                        await_state.spot.x,
+                        await_state.spot.y,
+                        await_state.spot.z,
+                        await_state.take_from,
+                        await_state.settled,
+                        await_state.carrying,
+                        taker.position.x,
+                        taker.position.y,
+                        (taker.position - await_state.spot).norm(),
+                        taker.state.compact_id(),
+                        taker.velocity.norm(),
+                        self.current_owner,
+                        self.goal_kick_run_up.map(|run_up| run_up.phase),
+                    );
+                }
+            }
+        }
+
         #[cfg(feature = "match-logs")]
         if await_state.origin == PassOriginRestart::GoalKick {
             let goal_x = self.attacked_goal_x(await_state.spot);
@@ -479,11 +574,118 @@ impl Ball {
             );
         }
 
+        // Entry probe is deliberately before run-out handling: the later
+        // approach probe is skipped when this phase returns early. This lets
+        // runtime logs distinguish an uncalled restart path from an early
+        // run-out return or a stale DLL. Diagnostic only; no match state changes.
+        #[cfg(feature = "match-logs")]
+        {
+            static RESTART_TICK_ENTRY_SAMPLES: std::sync::atomic::AtomicUsize =
+                std::sync::atomic::AtomicUsize::new(0);
+            let now = context.current_tick();
+            if now.is_multiple_of(100) {
+                let sample = RESTART_TICK_ENTRY_SAMPLES.fetch_add(
+                    1,
+                    std::sync::atomic::Ordering::Relaxed,
+                );
+                if sample < 512 {
+                    println!(
+                        "[RestartTickEntryDiag] tick={} origin={:?} taker={} team={} side={:?} ball=({:.2},{:.2},{:.2}) spot=({:.2},{:.2},{:.2}) carrying={} take_from={:?}",
+                        now,
+                        await_state.origin,
+                        taker.id,
+                        taker.team_id,
+                        taker.side,
+                        self.position.x,
+                        self.position.y,
+                        self.position.z,
+                        await_state.spot.x,
+                        await_state.spot.y,
+                        await_state.spot.z,
+                        await_state.carrying,
+                        await_state.take_from,
+                    );
+                }
+            }
+        }
+
         if !self.tick_restart_run_out(&mut await_state, context, taker, events) {
             return;
         }
         self.pin_dead_ball(&mut await_state, taker);
         let progress = self.restart_progress(&mut await_state, context, players, taker);
+
+        // Bounded, diagnostic-only census for delayed dead-ball restarts.
+        // One sample per second; no gameplay state is changed.
+        #[cfg(feature = "match-logs")]
+        {
+            static RESTART_APPROACH_SAMPLES: std::sync::atomic::AtomicUsize =
+                std::sync::atomic::AtomicUsize::new(0);
+            if progress.now.is_multiple_of(100) {
+                let sample = RESTART_APPROACH_SAMPLES.fetch_add(
+                    1,
+                    std::sync::atomic::Ordering::Relaxed,
+                );
+                if sample < 512 {
+                    let nearest_opponent = players
+                        .iter()
+                        .filter(|p| !p.off_pitch && p.side.is_some() && p.side != taker.side)
+                        .map(|p| (p, (p.position - taker.position).norm()))
+                        .min_by(|a, b| a.1.total_cmp(&b.1));
+                    let opponents_within_two = players
+                        .iter()
+                        .filter(|p| {
+                            !p.off_pitch
+                                && p.side.is_some()
+                                && p.side != taker.side
+                                && (p.position - taker.position).norm() <= 2.0
+                        })
+                        .count();
+                    let (opponent_id, opponent_gap, opponent_state, opponent_speed) =
+                        nearest_opponent
+                            .map(|(p, gap)| {
+                                (
+                                    Some(p.id),
+                                    gap,
+                                    p.state.compact_id(),
+                                    p.velocity.norm(),
+                                )
+                            })
+                            .unwrap_or((None, f32::INFINITY, 0, 0.0));
+                    println!(
+                        "[RestartApproachDiag] tick={} origin={:?} taker={} team={} side={:?}                          ball=({:.2},{:.2},{:.2}) spot=({:.2},{:.2},{:.2}) owner={:?}                          taker_xy=({:.2},{:.2}) taker_gap={:.2} taker_state={} taker_speed={:.3}                          arrived={} routine_done={} formed={} expired={} waited_ticks={}                          nearest_opp={:?} opp_gap={:.2} opp_state={} opp_speed={:.3} opps_within_2m={}",
+                        progress.now,
+                        await_state.origin,
+                        taker.id,
+                        taker.team_id,
+                        taker.side,
+                        self.position.x,
+                        self.position.y,
+                        self.position.z,
+                        await_state.spot.x,
+                        await_state.spot.y,
+                        await_state.spot.z,
+                        self.current_owner,
+                        taker.position.x,
+                        taker.position.y,
+                        progress.range,
+                        taker.state.compact_id(),
+                        taker.velocity.norm(),
+                        progress.arrived,
+                        progress.routine_done,
+                        progress.formed,
+                        progress.expired,
+                        progress.waited,
+                        opponent_id,
+                        opponent_gap,
+                        opponent_state,
+                        opponent_speed,
+                        opponents_within_two,
+                    );
+                }
+            }
+        }
+
         if self.tick_goal_kick_run_up(&mut await_state, taker, &progress, players, context, events)
         {
             return;
@@ -704,6 +906,57 @@ impl Ball {
             await_state.quiet.observe(players, taker, now);
         }
         let (formed, ceiling) = self.set_up(await_state, players, taker);
+        // A corner that reaches its setup ceiling means at least one
+        // attacking runner never entered the box. Record the actual
+        // stations and states at a bounded cadence so the wait can be
+        // attributed to a player/state rather than shortened blindly.
+        #[cfg(feature = "match-logs")]
+        if await_state.origin == PassOriginRestart::Corner
+            && !formed
+            && now.is_multiple_of(100)
+        {
+            let goal_x = self.attacked_goal_x(await_state.spot);
+            let attackers: Vec<_> = players
+                .iter()
+                .filter(|p| {
+                    p.team_id == taker.team_id
+                        && p.id != taker.id
+                        && !p.off_pitch
+                        && !p.tactical_position.current_position.is_goalkeeper()
+                })
+                .map(|p| {
+                    format!(
+                        "id={} state={} xy=({:.1},{:.1}) station={} in_box={}",
+                        p.id,
+                        p.state.compact_id(),
+                        p.position.x,
+                        p.position.y,
+                        p.set_piece_station
+                            .map(|s| format!("({:.1},{:.1})", s.x, s.y))
+                            .unwrap_or_else(|| "none".to_string()),
+                        CornerShape::is_in_penalty_area(p.position, goal_x, self.field_height)
+                    )
+                })
+                .collect();
+            println!(
+                "[CornerSetupWaitDiag] tick={} taker={} box_count={} target={} elapsed_since_settled={} attackers=[{}]",
+                now,
+                taker.id,
+                Self::attackers_in_the_box(
+                    players,
+                    taker.team_id,
+                    await_state.taker_id,
+                    goal_x,
+                    self.field_height,
+                ),
+                AwaitedRestart::CORNER_BOX_TARGET,
+                await_state
+                    .settled_tick
+                    .map(|at| now.saturating_sub(at))
+                    .unwrap_or(0),
+                attackers.join(";")
+            );
+        }
         let expired = await_state
             .settled_tick
             .is_some_and(|at| now.saturating_sub(at) >= routine + ceiling);
@@ -860,7 +1113,11 @@ impl Ball {
                 if progress.range > KeeperGoalKick::STRIKE_REACH
                     && progress.now.saturating_sub(run_up.since) < KeeperGoalKick::RUN_IN_CEILING
                 {
-                    await_state.awarded_tick = progress.now;
+                    // Keep the run-start timestamp in awarded_tick. The
+                    // ordinary arrival/patience path runs after the run-up
+                    // ceiling; refreshing this timestamp every tick would
+                    // make its patience gate permanently read zero when the
+                    // keeper never reaches the ball.
                     self.awaiting_restart = Some(*await_state);
                     return true;
                 }
@@ -960,6 +1217,23 @@ impl Ball {
         events: &mut EventCollection,
     ) -> bool {
         if !progress.arrived {
+            #[cfg(feature = "match-logs")]
+            println!(
+                "[RestartTimeoutDiag] origin={:?} taker={} team={} waited_ticks={} gap={:.2} xy=({:.2},{:.2}) state={} speed={:.3} ball=({:.2},{:.2}) spot=({:.2},{:.2})",
+                await_state.origin,
+                taker.id,
+                taker.team_id,
+                progress.waited,
+                progress.range,
+                taker.position.x,
+                taker.position.y,
+                taker.state.compact_id(),
+                taker.velocity.norm(),
+                self.position.x,
+                self.position.y,
+                await_state.spot.x,
+                await_state.spot.y,
+            );
             // He never got there. The teleport is the backstop, not the
             // behaviour — a restart that never happens stalls the match.
             //
@@ -1036,7 +1310,7 @@ impl Ball {
                 context.time_wasting_delay_ms(taker.team_id, taker.skills.mental.aggression, kind);
             if delay > 0 {
                 let now = context.current_tick();
-                await_state.hold_until(DeadTime::Delay, now + delay / MATCH_TIME_INCREMENT_MS);
+                await_state.hold_until(DeadTime::Delay, now + delay / PHYSICS_STEP_MS);
                 if context.time_wasting_caution(taker.team_id, delay) {
                     events.add_ball_event(BallEvent::Caution(taker.id, FoulSource::TimeWasting));
                 }
@@ -1067,6 +1341,21 @@ impl Ball {
         let _ = progress;
         #[cfg(feature = "match-logs")]
         {
+            println!(
+                "[RestartCompleteDiag] origin={:?} taker={} team={} waited_ticks={} arrived={} gap={:.2} xy=({:.2},{:.2}) state={} speed={:.3} ball=({:.2},{:.2})",
+                await_state.origin,
+                taker.id,
+                taker.team_id,
+                progress.waited,
+                progress.arrived,
+                progress.range,
+                taker.position.x,
+                taker.position.y,
+                taker.state.compact_id(),
+                taker.velocity.norm(),
+                self.position.x,
+                self.position.y,
+            );
             RestartCensus::note_restart_taken(progress.waited, progress.arrived);
             if await_state.origin == PassOriginRestart::GoalKick {
                 GoalKickCensus::note_handed(
@@ -1358,14 +1647,18 @@ impl FoulWalk {
 pub struct CornerWalk;
 
 impl CornerWalk {
-    /// False only when `OF_CORNER_WALK=off` — the ball, the taker and the
-    /// shape are all placed again, exactly as they used to be.
+    /// FC_Sim uses a placed corner by default: the match clock is compressed,
+    /// and walking the taker out to retrieve the ball adds dead time without
+    /// improving the playable delivery. Set FC_SIM_CORNER_WALK=on to restore
+    /// the walk for experiments. The legacy Open Football switch remains a
+    /// fallback when the FC_Sim setting is absent.
     pub fn armed() -> bool {
         static ON: OnceLock<bool> = OnceLock::new();
         *ON.get_or_init(|| {
-            var("OF_CORNER_WALK")
-                .map(|v| v != "off" && v != "0")
-                .unwrap_or(true)
+            var("FC_SIM_CORNER_WALK")
+                .or_else(|_| var("OF_CORNER_WALK"))
+                .map(|v| v == "on" || v == "1" || v == "true")
+                .unwrap_or(false)
         })
     }
 }

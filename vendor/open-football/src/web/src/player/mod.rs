@@ -1,17 +1,17 @@
 pub mod actions;
 pub mod awards;
 mod career;
+mod competition;
 pub mod contract;
 pub mod events;
 pub mod get;
 pub mod history;
+mod loan_returns;
 pub mod matches;
 pub mod newspaper;
 pub mod personal;
 pub mod relations;
 pub mod transfers;
-
-pub use get::PlayerStatusDto;
 
 use crate::player::events::PlayerEventsCounter;
 use crate::player::newspaper::PlayerNewsCounter;
@@ -62,27 +62,17 @@ impl PlayerPageMenus {
 
         let teams = views::Menus::neighbor_teams(club, i18n);
 
-        let mut country_leagues: Vec<(u32, String, String)> = data
+        let country_leagues = data
             .country_by_club(club_id)
             .map(|country| {
-                country
-                    .leagues
-                    .leagues
-                    .iter()
-                    .filter(|l| !l.friendly)
-                    .map(|l| (l.id, l.name.clone(), l.slug.clone()))
+                views::Menus::country_leagues(country)
+                    .into_iter()
+                    .map(|(name, slug)| (name.to_string(), slug.to_string()))
                     .collect()
             })
             .unwrap_or_default();
-        country_leagues.sort_by_key(|(id, _, _)| *id);
 
-        Ok((
-            teams,
-            country_leagues
-                .into_iter()
-                .map(|(_, name, slug)| (name, slug))
-                .collect(),
-        ))
+        Ok((teams, country_leagues))
     }
 }
 

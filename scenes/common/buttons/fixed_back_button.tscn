@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/fixed_back_button.gd" id="1_script"]
+
+[node name="FixedBackButton" type="Button"]
+custom_minimum_size = Vector2(112, 46)
+text = "‹ 뒤로"
+script = ExtResource("1_script")

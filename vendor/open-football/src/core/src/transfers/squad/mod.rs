@@ -18,7 +18,9 @@ pub mod outlook;
 pub mod plan;
 pub mod promotion;
 mod review;
+pub(crate) mod sale;
 pub mod standing;
+mod vacancies;
 pub(crate) mod youth;
 
 use crate::club::CareerRunway;
@@ -38,6 +40,7 @@ pub use standing::CareerRecordSnapshot;
 
 use chrono::NaiveDate;
 use log::debug;
+use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cmp::Reverse;
 
@@ -858,11 +861,15 @@ impl SquadReviewPass {
     /// what lets a fresh request be raised in the voice of a club that has
     /// tried and failed before.
     fn harvest_failed_searches(country: &mut Country, date: NaiveDate) {
-        for club in &mut country.clubs {
-            if club.transfer_plan.initialized {
-                club.transfer_plan.harvest_failed_searches(date);
-            }
-        }
+        country
+            .clubs
+            .par_iter_mut()
+            .with_min_len(8)
+            .for_each(|club| {
+                if club.transfer_plan.initialized {
+                    club.transfer_plan.harvest_failed_searches(date);
+                }
+            });
     }
 
     /// Pass 1 — collect every club's evaluation from immutable reads.
@@ -872,39 +879,41 @@ impl SquadReviewPass {
         should_evaluate: bool,
         current_window: Option<(NaiveDate, NaiveDate)>,
         mid_season_window: bool,
-    ) -> Vec<SquadEvaluation> {
-        let mut evaluations: Vec<SquadEvaluation> = Vec::new();
+    ) -> Vec<(usize, SquadEvaluation)> {
+        let home = SquadHomeContext {
+            country_id: country.id,
+            country_code: &country.code,
+            continent_id: country.continent_id,
+            home_leagues: &country.home_leagues,
+        };
+        country
+            .clubs
+            .par_iter()
+            .enumerate()
+            .filter_map(|(index, club)| {
+                // A vacancy is read on the first daily pass after it opens,
+                // whatever day of the week or month that is.
+                let needs_eval = should_evaluate
+                    || !club.transfer_plan.initialized
+                    || club.transfer_plan.last_evaluation_date.is_none()
+                    || club.transfer_plan.has_unread_vacancy()
+                    || Self::all_shortlists_exhausted(&club.transfer_plan);
 
-        for club in &country.clubs {
-            // A vacancy is read on the first daily pass after it opens,
-            // whatever day of the week or month that is.
-            let needs_eval = should_evaluate
-                || !club.transfer_plan.initialized
-                || club.transfer_plan.last_evaluation_date.is_none()
-                || club.transfer_plan.has_unread_vacancy()
-                || Self::all_shortlists_exhausted(&club.transfer_plan);
-
-            if !needs_eval {
-                continue;
-            }
-
-            let eval = Self::evaluate_single_club(
-                Some(country),
-                club,
-                date,
-                current_window,
-                mid_season_window,
-                &SquadHomeContext {
-                    country_id: country.id,
-                    country_code: &country.code,
-                    continent_id: country.continent_id,
-                    home_leagues: &country.home_leagues,
-                },
-            );
-            evaluations.push(eval);
-        }
-
-        evaluations
+                needs_eval.then(|| {
+                    (
+                        index,
+                        Self::evaluate_single_club(
+                            Some(country),
+                            club,
+                            date,
+                            current_window,
+                            mid_season_window,
+                            &home,
+                        ),
+                    )
+                })
+            })
+            .collect()
     }
 
     /// Pass 2 — apply every evaluation against the mutable country.
@@ -912,15 +921,17 @@ impl SquadReviewPass {
         country: &mut Country,
         date: NaiveDate,
         is_window_start: bool,
-        evaluations: Vec<SquadEvaluation>,
+        evaluations: Vec<(usize, SquadEvaluation)>,
     ) {
-        for eval in evaluations {
-            Self::apply_evaluation(country, date, is_window_start, eval);
+        // The club list is unchanged between the two passes. Apply in
+        // roster order without searching the country again for each club.
+        for (index, eval) in evaluations {
+            Self::apply_evaluation(&mut country.clubs[index], date, is_window_start, eval);
         }
     }
 
     fn apply_evaluation(
-        country: &mut Country,
+        club: &mut Club,
         date: NaiveDate,
         is_window_start: bool,
         eval: SquadEvaluation,
@@ -935,9 +946,8 @@ impl SquadReviewPass {
             );
         }
 
-        if let Some(club) = country.clubs.iter_mut().find(|c| c.id == eval.club_id) {
-            Self::apply_plan_evaluation(club, date, is_window_start, eval);
-        }
+        debug_assert_eq!(club.id, eval.club_id);
+        Self::apply_plan_evaluation(club, date, is_window_start, eval);
     }
 
     fn apply_plan_evaluation(
@@ -1078,10 +1088,7 @@ impl SquadReviewPass {
     }
 
     fn apply_forced_transfer_list(club: &mut Club, date: NaiveDate, players: Vec<u32>) {
-        // Apply position-glut transfer-list decisions. These
-        // write Lst directly. Cheap — usually empty; non-empty
-        // only when a club has accumulated a positional surplus
-        // (e.g. the Gzira 10-GK case).
+        // A position glut prompts a private review. Publication belongs to the market.
         if !players.is_empty()
             && let Some(main_team) = club.teams.main_mut()
         {
@@ -1091,7 +1098,7 @@ impl SquadReviewPass {
                     && !club.transfer_plan.keeps_in_the_side(player, date)
                     && !player.statuses.has(PlayerStatusType::Lst)
                 {
-                    player.statuses.add(date, PlayerStatusType::Lst);
+                    player.consider_sale(date);
                 }
             }
         }
@@ -1372,7 +1379,7 @@ impl SquadReviewPass {
                         player_id: surplus.player_id,
                         reason: LoanOutReason::Surplus,
                         status: LoanOutStatus::Identified,
-                        loan_fee: 0.0,
+                        loan_fee: None,
                         preferred_destination: LoanDestinationPreference::Any,
                         band_target: None,
                     });
@@ -1495,7 +1502,7 @@ impl SquadReviewPass {
                         player_id: info.player_id,
                         reason,
                         status: LoanOutStatus::Identified,
-                        loan_fee: 0.0,
+                        loan_fee: None,
                         preferred_destination: LoanDestinationPreference::Any,
                         from_pathway: false,
                         band_target: None,
@@ -2322,6 +2329,9 @@ mod stalled_prospect_tests {
                 .statistics_history
                 .completed_loans
                 .push(CompletedLoanSpell {
+                    scheduled_end: None,
+                    returned: None,
+                    parent_seq: None,
                     assessment: None,
                     registration: 0,
                     parent_club_id: 1,
@@ -2425,7 +2435,7 @@ mod stalled_prospect_tests {
             player_id: 1,
             reason: LoanOutReason::Surplus,
             status: LoanOutStatus::Identified,
-            loan_fee: 0.0,
+            loan_fee: None,
             preferred_destination: LoanDestinationPreference::Any,
             from_pathway: false,
             band_target: None,
@@ -3235,29 +3245,18 @@ mod goalkeeper_prospect_tests {
                 .statuses
                 .has(PlayerStatusType::Lst)
         );
-        assert!(
-            main.players
-                .find(SaleFx::HEIR)
-                .unwrap()
-                .statuses
-                .has(PlayerStatusType::Lst)
-        );
+        let heir = main.players.find(SaleFx::HEIR).unwrap();
+        assert!(!heir.statuses.has(PlayerStatusType::Lst));
+        assert!(!heir.contract.as_ref().unwrap().is_transfer_listed);
         main.players
             .find_mut(id)
             .unwrap()
             .statuses
             .add(date, PlayerStatusType::Req);
         SquadReviewPass::apply_forced_transfer_list(&mut club, date, vec![id]);
-        assert!(
-            club.teams
-                .main()
-                .unwrap()
-                .players
-                .find(id)
-                .unwrap()
-                .statuses
-                .has(PlayerStatusType::Lst)
-        );
+        let player = club.teams.main().unwrap().players.find(id).unwrap();
+        assert!(!player.statuses.has(PlayerStatusType::Lst));
+        assert!(player.statuses.has(PlayerStatusType::Req));
     }
 
     #[test]
@@ -3598,7 +3597,7 @@ mod goalkeeper_prospect_tests {
         ));
         let eval = review(&country);
         assert_eq!(requests(&eval), (1, 0));
-        SquadReviewPass::apply_evaluation(&mut country, date, false, eval);
+        SquadReviewPass::apply_evaluation(&mut country.clubs[0], date, false, eval);
         assert_eq!(
             country.clubs[0]
                 .transfer_plan

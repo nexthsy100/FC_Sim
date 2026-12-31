@@ -815,6 +815,7 @@ fn the_receiver_is_braked_into_where_he_takes_his_pass() {
             b.position = ball_pos;
             b.velocity = ball_vel;
             b.pass_target_player_id = Some(receiver_id);
+            b.pending_pass_aim = Some(Vector3::new(470.0, 272.0, 0.0));
             b.flags.in_flight_state = 5;
         },
     );
@@ -829,12 +830,14 @@ fn the_receiver_is_braked_into_where_he_takes_his_pass() {
         context: &context,
         tick_context: &tick_context,
     };
-    let (_, taken) = LooseBallChase::meeting(&ctx, ball_pos, ball_vel);
-    assert_eq!(
-        taken, 1.0,
-        "his own meeting is not read as the collection point"
-    );
+    // A successful reception is handled by aim's dedicated receiving path.
+    // meeting() is the fallback for rejected receptions and must not claim
+    // that the ball has already been collected.
     let (target, velocity) = LooseBallChase::aim(&ctx);
+    assert!(
+        (target - Vector3::new(470.0, 272.0, 0.0)).norm() < 1e-3,
+        "the designated receiver should arrive at the intended collection spot: {target:?}"
+    );
     let brake = SteeringBehavior::Arrive {
         target,
         slowing_distance: 10.0,

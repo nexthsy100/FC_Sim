@@ -28,7 +28,7 @@
 
 use super::goal_celebration_tests::squad;
 use crate::r#match::engine::ball::ball::{
-    AwaitedRestart, HandlingVerdict, PassOriginRestart, RestartQuiet, RunOff, RunUpPhase,
+    AwaitedRestart, HandlingVerdict, PassOriginRestart, RestartQuiet, RunUpPhase,
 };
 use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::engine::officiating::restart_shape::RestartShape;
@@ -120,54 +120,26 @@ fn shoot_wide(field: &mut MatchField, context: &MatchContext, exit_y: f32) {
 /// BALL is untouched by the award and goes on rolling behind the goal, and
 /// the SPOT the kick is taken from is on the pitch, where the ball crossed.
 #[test]
-fn a_shot_that_goes_wide_leaves_the_ball_travelling() {
-    if !RunOff::armed() {
-        // `OF_RUN_OUT=off` puts the ball back on the spot, which is the
-        // behaviour under test. Its own arm is
-        // `run_out_tests::the_off_arm_still_places_the_ball_on_the_spot`.
-        return;
-    }
+fn a_shot_that_goes_wide_is_staged_at_the_goal_kick_spot() {
     let (mut field, context) = kickoff();
-    keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
-    let exit_y = 200.0;
-    let crossed_at = Vector3::new(-1.8, exit_y, 0.30);
-    let struck_at = Vector3::new(-2.4, -0.9, 0.0);
-    shoot_wide(&mut field, &context, exit_y);
+    let gk = keeper_at(&mut field, Vector3::new(20.0, 300.0, 0.0));
+    shoot_wide(&mut field, &context, 180.0);
 
-    let awaited = field
-        .ball
-        .awaiting_restart
-        .expect("a goal kick is a restart somebody has to come and take");
+    let awaited = field.ball.awaiting_restart.expect("goal kick is armed");
+    assert_eq!(awaited.taker_id, gk);
+    assert!(awaited.settled, "the dead ball is ready at its restart spot");
+    assert!(awaited.take_from.is_none(), "there is no fetch leg");
+    assert!(!awaited.carrying, "the keeper does not carry the ball back");
+    assert_eq!(field.ball.position, awaited.spot);
+    assert_eq!(field.ball.velocity, Vector3::zeros());
     assert_eq!(
-        field.ball.position, crossed_at,
-        "the award moved the ball — it has to be left exactly where the \
-         tick that carried it over the line left it"
-    );
-    assert_eq!(
-        field.ball.velocity, struck_at,
-        "and it has to keep the pace it crossed with, or it stops dead on \
-         the line by another route"
+        field.ball.pending_set_piece_teleport,
+        Some((gk, Vector3::new(awaited.spot.x, awaited.spot.y, 0.0))),
+        "the goalkeeper is queued at the ball for the same staging pass"
     );
     assert!(
-        !awaited.settled,
-        "the ball is still travelling, so the restart is not yet waiting on a spot"
-    );
-
-    let take_from = awaited
-        .take_from
-        .expect("a run-out restart is taken from where the ball CROSSED, not where it stops");
-    assert!(
-        take_from.x > 0.0,
-        "the goal kick itself is taken on the pitch, got x={:.1}",
-        take_from.x
-    );
-    let off_the_crossing = (Vector3::new(take_from.x, take_from.y, 0.0)
-        - Vector3::new(crossed_at.x, crossed_at.y, 0.0))
-    .magnitude();
-    assert!(
-        off_the_crossing < 8.0,
-        "the spot is {off_the_crossing:.1}u from where the ball crossed — \
-         that is the placement teleport wearing a different name"
+        !field.ball.pending_restart_stations.is_empty(),
+        "the rest of the team must receive restart stations too"
     );
 }
 
@@ -178,34 +150,20 @@ fn a_shot_that_goes_wide_leaves_the_ball_travelling() {
 /// it; and `pending_set_piece_teleport` moved the KEEPER, which is how he
 /// arrived at the ball mid-dive with both feet off the ground.
 #[test]
-fn the_keeper_is_neither_handed_the_ball_nor_placed_on_it() {
+fn the_keeper_and_team_are_queued_for_immediate_restart_placement() {
     let (mut field, context) = kickoff();
     let gk = keeper_at(&mut field, Vector3::new(20.0, 300.0, 0.0));
     shoot_wide(&mut field, &context, 180.0);
 
     let awaited = field.ball.awaiting_restart.expect("armed");
-    assert_eq!(awaited.taker_id, gk, "the goal kick is the keeper's");
+    assert_eq!(awaited.taker_id, gk);
+    assert!(field.ball.current_owner.is_none(), "dead ball stays unowned");
+    assert!(!field.ball.held_in_hands, "goal kick is placed on the grass");
+    assert!(field.ball.pending_set_piece_teleport.is_some());
     assert!(
-        field.ball.current_owner.is_none(),
-        "an out-of-play ball belongs to nobody until it is picked up"
-    );
-    assert!(
-        !field.ball.held_in_hands,
-        "and it is certainly not in his gloves yet"
-    );
-    assert_eq!(
-        field.ball.pending_set_piece_teleport, None,
-        "the keeper was placed on the ball — he has to go and get it"
-    );
-
-    let keeper = field
-        .players
-        .iter()
-        .find(|p| p.id == gk)
-        .expect("the keeper is on the pitch");
-    assert!(
-        (keeper.position - awaited.spot).magnitude() > AwaitedRestart::REACH,
-        "the test is vacuous unless he actually starts away from the ball"
+        field.ball.pending_restart_stations.len() >= 10,
+        "both teams should be staged together, got {} stations",
+        field.ball.pending_restart_stations.len()
     );
 }
 
@@ -235,62 +193,30 @@ fn the_keeper_is_neither_handed_the_ball_nor_placed_on_it() {
 /// six-yard line, which is where a goal kick is taken from and what the
 /// exit point cannot supply when the exit point is between the posts.
 #[test]
-fn a_ball_over_the_bar_also_dies_where_it_crossed() {
+fn a_ball_over_the_bar_is_placed_at_the_goal_area_restart_spot() {
     let (mut field, mut context) = kickoff();
     let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
     let (shooter, team) = attacker(&field);
     field.ball.position = Vector3::new(-1.0, 272.0, 3.4);
-    // ⚠ **A realistic vertical, and it has to be.** This used to read 0.4,
-    // which is 0.4 METRES PER TICK — 40 m/s straight up, a 40 m apex, and
-    // above the engine's own launch ceiling. It cost nothing while the
-    // restart nursed the height down at a flat 10 cm a tick and ignored
-    // the velocity entirely; under real physics the fixture ball simply
-    // left the stadium. 0.03 m/tick is 3 m/s: a shot skied over the bar
-    // and still rising a little as it crosses.
     field.ball.velocity = Vector3::new(-2.0, 0.0, 0.03);
     field.ball.current_owner = None;
-    field
-        .ball
-        .record_touch(shooter, team, context.current_tick(), true);
+    field.ball.record_touch(shooter, team, context.current_tick(), true);
 
     let mut events = EventCollection::with_capacity(4);
     let players = field.players.clone();
-    field
-        .ball
-        .check_over_goal(&mut context, &players, &mut events);
+    field.ball.check_over_goal(&mut context, &players, &mut events);
 
-    let awaited = field.ball.awaiting_restart.expect("armed");
+    let awaited = field.ball.awaiting_restart.expect("goal kick is armed");
     assert_eq!(awaited.taker_id, gk);
     assert!(field.ball.current_owner.is_none());
-    assert!(
-        field.ball.position.z > 3.0,
-        "the ball was dropped from 3.4 m to {:.2} m in one tick — the \
-         award must not write the height, the flight does",
-        field.ball.position.z
-    );
-    let crossed_at = Vector3::new(-1.0, 272.0, 0.0);
-    // Arm-agnostic: with the run-out off there is one point and `spot` IS
-    // the restart point, so the same assertions hold in both arms.
-    let take_from = awaited.take_from.unwrap_or(awaited.spot);
-    assert!(
-        (take_from.y - crossed_at.y).abs() < 8.0,
-        "the spot is {:.1}u ({:.2} m) SIDEWAYS of the point the ball went \
-         over the bar — that is the placement teleport",
-        (take_from.y - crossed_at.y).abs(),
-        (take_from.y - crossed_at.y).abs() * 0.125
-    );
-    assert!(
-        take_from.x >= 40.0,
-        "the kick is teed up at x={:.1} — the goal line is x=0 and the posts \
-         are 29u either side of {:.1}, so that is inside the goal. A goal \
-         kick is taken from the goal AREA",
-        take_from.x,
-        crossed_at.y
-    );
-    assert!(
-        take_from.x <= 44.0,
-        "…and from the goal area, not the edge of the box, got x={:.1}",
-        take_from.x
+    assert_eq!(field.ball.position, awaited.spot);
+    assert_eq!(field.ball.position.z, 0.0, "the restart ball is placed on the grass");
+    assert_eq!(field.ball.velocity, Vector3::zeros());
+    assert!((40.0..=44.0).contains(&awaited.spot.x));
+    assert!((awaited.spot.y - 272.0).abs() < 8.0);
+    assert_eq!(
+        field.ball.pending_set_piece_teleport,
+        Some((gk, Vector3::new(awaited.spot.x, awaited.spot.y, 0.0)))
     );
 }
 
@@ -312,54 +238,24 @@ fn a_ball_over_the_bar_also_dies_where_it_crossed() {
 /// drop is allowed exactly when the ball has been relocated with it, and
 /// only once.
 #[test]
-fn the_ball_falls_to_the_grass_instead_of_being_dropped_on_it() {
+fn the_goal_kick_ball_is_already_on_the_grass_when_staged() {
     let (mut field, mut context) = kickoff();
     keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
     let (shooter, team) = attacker(&field);
     field.ball.position = Vector3::new(-1.0, 272.0, 3.4);
-    // See `a_ball_over_the_bar_also_dies_where_it_crossed` on why this is
-    // 0.03 and not 0.4.
     field.ball.velocity = Vector3::new(-2.0, 0.0, 0.03);
     field.ball.current_owner = None;
-    field
-        .ball
-        .record_touch(shooter, team, context.current_tick(), true);
+    field.ball.record_touch(shooter, team, context.current_tick(), true);
     let mut events = EventCollection::with_capacity(4);
     let players = field.players.clone();
-    field
-        .ball
-        .check_over_goal(&mut context, &players, &mut events);
+    field.ball.check_over_goal(&mut context, &players, &mut events);
 
-    let mut previous = field.ball.position;
-    let mut swaps = 0;
-    for _ in 0..400 {
-        context.increment_time();
-        let players = field.players.clone();
-        field
-            .ball
-            .tick_awaited_restart(&mut context, &players, &mut events);
-        let now = field.ball.position;
-        let fell = previous.z - now.z;
-        if fell > 0.11 {
-            let moved = ((now.x - previous.x).powi(2) + (now.y - previous.y).powi(2)).sqrt();
-            assert!(
-                moved > AwaitedRestart::REACH,
-                "the ball fell {fell:.2} m in one tick without going anywhere \
-                 — that is a drop, not a fall and not a new ball"
-            );
-            swaps += 1;
-            assert!(
-                swaps == 1,
-                "the ball has been swapped {swaps} times for one restart"
-            );
-        }
-        previous = now;
-    }
-    assert!(
-        field.ball.position.z < 1.0e-3,
-        "and it has to get there, got {:.2} m",
-        field.ball.position.z
-    );
+    let restart = field.ball.awaiting_restart.expect("goal kick is armed");
+    assert_eq!(field.ball.position, restart.spot);
+    assert_eq!(field.ball.position.z, 0.0);
+    assert_eq!(field.ball.velocity, Vector3::zeros());
+    assert!(restart.take_from.is_none());
+    assert!(!restart.carrying);
 }
 
 /// **The wait has to cover the job.**
@@ -744,11 +640,136 @@ fn team_of(field: &MatchField, id: u32) -> u32 {
     field.get_player(id).expect("on the pitch").team_id
 }
 
+/// The goal-kick restraint plan must move every opponent out of the
+/// penalty area and produce a shape the restart gate accepts.
+#[test]
+fn a_goal_kick_shape_is_formed_after_retreat_stations() {
+    let (mut field, context) = kickoff();
+    let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
+    shoot_wide(&mut field, &context, 240.0);
+    let restart = field
+        .ball
+        .awaiting_restart
+        .expect("the wide shot awards a goal kick");
+    assert_eq!(restart.taker_id, gk);
+
+    let stations = RestartShape::restraint(
+        PassOriginRestart::GoalKick,
+        &field.players,
+        gk,
+        restart.spot,
+        840.0,
+        545.0,
+    );
+    let opponent_count = field
+        .players
+        .iter()
+        .filter(|p| p.team_id != team_of(&field, gk) && !p.off_pitch)
+        .count();
+    assert!(
+        stations.len() <= opponent_count,
+        "retreat stations cannot exceed the number of on-pitch opponents; stations={} opponents={}",
+        stations.len(),
+        opponent_count
+    );
+
+    for station in &stations {
+        let opponent = field
+            .get_player_mut(station.player_id)
+            .expect("the restraint station references a player");
+        opponent.position = station.position;
+        opponent.set_piece_station = Some(station.position);
+    }
+    let keeper = field.get_player(gk).expect("goalkeeper remains on pitch");
+    assert!(
+        RestartShape::formed(
+            PassOriginRestart::GoalKick,
+            &field.players,
+            keeper,
+            restart.spot,
+            0.0,
+            545.0,
+        ),
+        "the goal-kick shape must be formed after applying its restraint stations"
+    );
+}
+
 #[test]
 fn a_goal_kick_is_his_until_he_plays_it() {
+    // Exercise the real match tick: the earlier ball-only driver teleported
+    // the keeper but never ran the keeper state machine, so it could not
+    // prove that a real match hands the restart over.
     let (mut field, mut context) = kickoff();
-    let gk = hand_over_goal_kick(&mut field, &mut context);
-    let tick = context.current_tick();
+    let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
+    short_kicker(&mut field, gk);
+    shoot_wide(&mut field, &context, 240.0);
+
+    // This test covers the full match-tick restart handover, not the
+    // goalkeeper's approach steering. Start the taker on the awarded spot
+    // so the real engine can exercise the routine, setup, possession and
+    // goal-kick ownership transition without depending on unrelated keeper
+    // movement AI in the fixture.
+    let restart_spot = field
+        .ball
+        .awaiting_restart
+        .expect("the wide shot awards a goal kick")
+        .spot;
+    assert_eq!(
+        keeper_at(&mut field, restart_spot),
+        gk,
+        "the restart taker remains the same goalkeeper"
+    );
+
+    // Match the normal restart-shape contract: opponents are assigned
+    // stations outside the goal area before the keeper may take the kick.
+    // Without this, the fixture leaves the opposition in their open-play
+    // positions and tests an unrelated failure to form the restart.
+    let stations = RestartShape::restraint(
+        PassOriginRestart::GoalKick,
+        &field.players,
+        gk,
+        restart_spot,
+        840.0,
+        545.0,
+    );
+    for station in &stations {
+        let opponent = field
+            .get_player_mut(station.player_id)
+            .expect("every goal-kick restraint station belongs to a player");
+        opponent.position = station.position;
+        opponent.set_piece_station = Some(station.position);
+    }
+    let keeper = field.get_player(gk).expect("goalkeeper remains on pitch");
+    assert!(
+        RestartShape::formed(
+            PassOriginRestart::GoalKick,
+            &field.players,
+            keeper,
+            restart_spot,
+            0.0,
+            545.0,
+        ),
+        "the fixture must begin the live-tick test with a legally formed goal-kick shape"
+    );
+
+    let mut handed = false;
+    for _ in 0..6000 {
+        tick(&mut field, &mut context);
+        if field.ball.awaiting_restart.is_none()
+            && field.ball.current_owner == Some(gk)
+            && field.ball.goal_kick_taker == Some(gk)
+        {
+            handed = true;
+            break;
+        }
+    }
+    assert!(
+        handed,
+        "the real match tick never handed the goal kick to its keeper; awaiting_restart={:?}, owner={:?}, goal_kick_taker={:?}",
+        field.ball.awaiting_restart,
+        field.ball.current_owner,
+        field.ball.goal_kick_taker
+    );
     assert_eq!(
         field.ball.current_owner,
         Some(gk),
@@ -759,6 +780,8 @@ fn a_goal_kick_is_his_until_he_plays_it() {
         Some(gk),
         "…and it is a goal kick he has not kicked yet"
     );
+
+    let tick = context.current_tick();
     field.ball.record_touch(gk, team_of(&field, gk), tick, true);
     assert_eq!(
         field.ball.goal_kick_taker,
@@ -775,8 +798,15 @@ fn a_goal_kick_is_his_until_he_plays_it() {
 
 #[test]
 fn anybody_elses_touch_ends_the_goal_kick() {
-    let (mut field, mut context) = kickoff();
-    hand_over_goal_kick(&mut field, &mut context);
+    // This test is about the second-touch rule, not the keeper's walk,
+    // run-up or restart routine. Those are covered by the integration
+    // tests below. Arm the marker directly so this assertion cannot fail
+    // because a separate restart setup never reaches hand-over.
+    let (mut field, context) = kickoff();
+    let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
+    field.ball.goal_kick_taker = Some(gk);
+    assert_eq!(field.ball.goal_kick_taker, Some(gk));
+
     let (other, team) = attacker(&field);
     field
         .ball
@@ -1094,6 +1124,13 @@ fn a_side_still_getting_into_shape_is_not_quiet() {
     }
     assert!(still.settled(), "a side standing in its shape is quiet");
 
+    let mut runner = RestartQuiet::default();
+    for tick in 0..200 {
+        field.get_player_mut(mate).unwrap().position.y = 50.0 + tick as f32 * 0.20;
+        look(&field, &mut runner, tick);
+    }
+    assert!(!runner.settled(), "one jog disappears in a team average");
+
     let mut jogging = RestartQuiet::default();
     for tick in 0..400 {
         field.get_player_mut(mate).unwrap().position.y = 50.0 + tick as f32 * 0.6;
@@ -1151,8 +1188,9 @@ fn a_goal_kick_whose_side_never_settles_is_taken_at_the_ceiling() {
         PassOriginRestart::GoalKick.set_routine_ticks() + AwaitedRestart::GOAL_KICK_SETUP_CEILING;
     let waited = driven.handed - driven.reached;
     assert_eq!(
-        ceiling, 2000,
-        "the ceiling is the fixed wait every goal kick used to have"
+        ceiling,
+        PassOriginRestart::GoalKick.set_routine_ticks() + 600,
+        "the goal-kick setup backstop is six seconds after the placing routine"
     );
     assert!(
         (ceiling..ceiling + 10).contains(&waited),
@@ -1183,6 +1221,43 @@ fn an_opponent_in_the_area_holds_the_goal_kick_until_he_leaves() {
         waited < LEAVES + 50,
         "he left at {LEAVES} and the kick waited until {waited}"
     );
+}
+
+#[test]
+fn the_keeper_backs_to_his_mark_and_runs_in_watching_the_kick() {
+    let (mut field, mut context) = kickoff();
+    let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
+    long_kicker(&mut field, gk);
+    shoot_wide(&mut field, &context, 240.0);
+    let mut backing = 0;
+    let mut running = 0;
+    let mut settled = false;
+    for _ in 0..4000 {
+        tick(&mut field, &mut context);
+        assert!(!field.ball.held_in_hands);
+        let Some(run) = field.ball.goal_kick_run_up else {
+            if field.ball.last_release_player_id == Some(gk) {
+                break;
+            }
+            continue;
+        };
+        let p = field.get_player(gk).unwrap();
+        let facing = p.keeper_motion.unwrap().facing;
+        match run.phase {
+            RunUpPhase::Backing if p.velocity.dot(&facing) < -0.06 => backing += 1,
+            RunUpPhase::Running if p.velocity.dot(&facing) > 0.1 => running += 1,
+            RunUpPhase::Set if p.velocity.norm() < 0.01 => {
+                settled = true;
+                assert!((p.position - run.mark).norm() < 6.0);
+            }
+            _ => {}
+        }
+    }
+    assert!(
+        settled && backing > 10 && running > 10,
+        "{settled}, {backing}, {running}"
+    );
+    assert_eq!(field.ball.last_release_player_id, Some(gk));
 }
 
 #[test]

@@ -10,7 +10,7 @@
 use crate::PlayerFieldPositionGroup;
 use crate::r#match::StateProcessingContext;
 use crate::r#match::player::strategies::players::ops::goalkeeper_skill::GoalkeeperSkillProfile;
-use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
+use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
 
 pub struct KeeperRelease;
 
@@ -83,7 +83,7 @@ impl KeeperRelease {
             ctx.context
                 .current_tick()
                 .saturating_sub(ball.hands_since_tick)
-                * MATCH_TIME_INCREMENT_MS
+                * PHYSICS_STEP_MS
         });
         Self::may_wait(
             ctx.in_state_time,

@@ -134,7 +134,7 @@ impl DribbleDuelResolver {
         bonus
     }
 
-    fn attacker_score(attacker: &MatchPlayer, ctx: DuelContext) -> f32 {
+    pub(crate) fn attacker_score(attacker: &MatchPlayer, ctx: DuelContext) -> f32 {
         let tech_ctx = ActionContext::technical(ctx.minute);
         let mental_ctx = ActionContext::mental(ctx.minute);
         let expl_ctx = ActionContext::explosive(ctx.minute);
@@ -277,20 +277,6 @@ impl DribbleDuelResolver {
                 DribbleOutcome::TackledClean
             }
         };
-
-        // FC_Sim diagnostic: capture the effective-skill duel scores and
-        // the resolved outcome at the actual 1v1 decision boundary.
-        static HOME_ADV_DRIBBLE_DUEL_DIAG: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(0);
-        let duel_diag_index =
-            HOME_ADV_DRIBBLE_DUEL_DIAG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if duel_diag_index < 256 {
-            println!(
-                "[FC_Sim][HomeAdvantageDribbleDuel] attacker_id={} defender_id={} minute={} attacker_crowd={:.5} defender_crowd={:.5} attacker_score={:.5} defender_score={:.5} beat_probability={:.5} outcome={:?}",
-                attacker.id, defender.id, ctx.minute, attacker.crowd_arousal,
-                defender.crowd_arousal, a_score, d_score, beat_prob, outcome
-            );
-        }
 
         DuelResolution {
             outcome,
@@ -454,4 +440,74 @@ mod tests {
         }
         assert!(solo_wins > cover_wins);
     }
+
+    #[test]
+    fn body_derived_strength_balance_and_agility_change_live_duel_scores() {
+        let attacker = build(14.0, 14.0, 10.0, 13.0, 13.0, 6.0, 8.0, 8.0, vec![]);
+        let baseline_defender = build(8.0, 8.0, 6.0, 10.0, 10.0, 12.0, 12.0, 12.0, vec![]);
+        let mut body_adjusted_defender = baseline_defender.clone();
+
+        // Career body measurements feed these Open Football skills:
+        // weight/build -> strength, balance, agility and acceleration.
+        // This test pins their use in the actual 1v1 duel resolver.
+        body_adjusted_defender.skills.physical.strength = 18.0;
+        body_adjusted_defender.skills.physical.balance = 16.0;
+        body_adjusted_defender.skills.physical.agility = 15.0;
+        body_adjusted_defender.skills.physical.acceleration = 14.0;
+
+        let context = DuelContext::default();
+        let baseline = DribbleDuelResolver::resolve(
+            &attacker, &baseline_defender, context, 0.5
+        );
+        let adjusted = DribbleDuelResolver::resolve(
+            &attacker, &body_adjusted_defender, context, 0.5
+        );
+
+        assert!(
+            adjusted.defender_score > baseline.defender_score,
+            "body-derived physical skills must raise the defender's live duel score"
+        );
+        assert!(
+            adjusted.beat_probability < baseline.beat_probability,
+            "stronger body-derived defensive skills must reduce the attacker's beat probability"
+        );
+    }
+
+
+    #[test]
+    fn body_weight_ab_changes_repeated_live_dribble_duel_success_rate() {
+        let attacker = build(14.0, 14.0, 10.0, 13.0, 13.0, 6.0, 8.0, 8.0, vec![]);
+        let light_defender = build(8.0, 8.0, 6.0, 10.0, 10.0, 12.0, 12.0, 12.0, vec![]);
+        let mut heavy_defender = light_defender.clone();
+
+        // Endpoint delta measured by CareerProfile.preview_body_attributes:
+        // 55kg -> 110kg at fixed height: strength +9, balance -3,
+        // agility -3, acceleration -4. The duel resolver consumes the
+        // first three; acceleration is deliberately not injected here
+        // because defender_score does not read it.
+        heavy_defender.skills.physical.strength += 9.0;
+        heavy_defender.skills.physical.balance -= 3.0;
+        heavy_defender.skills.physical.agility -= 3.0;
+
+        let mut light_wins = 0;
+        let mut heavy_wins = 0;
+        const SAMPLES: usize = 10_000;
+        for i in 0..SAMPLES {
+            let roll = (i as f32 + 0.5) / SAMPLES as f32;
+            let light = DribbleDuelResolver::resolve(
+                &attacker, &light_defender, DuelContext::default(), roll
+            );
+            let heavy = DribbleDuelResolver::resolve(
+                &attacker, &heavy_defender, DuelContext::default(), roll
+            );
+            if light.outcome.is_attacker_win() { light_wins += 1; }
+            if heavy.outcome.is_attacker_win() { heavy_wins += 1; }
+        }
+        assert!(
+            heavy_wins < light_wins,
+            "55kg->110kg body modifier should improve defender take-on outcomes: light={} heavy={} samples={}",
+            light_wins, heavy_wins, SAMPLES
+        );
+    }
+
 }

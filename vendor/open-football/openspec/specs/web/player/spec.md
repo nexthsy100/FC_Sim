@@ -12,11 +12,12 @@ The system SHALL provide, for a player identified by slug, an overview page with
 physical/goalkeeping skill ratings, contract summary, market value, position map, loan status, and a
 per-competition statistics breakdown for the season in progress. The header SHALL always show separate Ability and Potential star ratings using the shared presentation for available and missing assessments.
 
+For the season in progress, the Statistics table SHALL show one Competition row for each distinct club competition played across all clubs and squads. It SHALL show each competition’s own name and figures, including starts, substitute appearances, position-specific statistics and average rating. It SHALL use a localized generic label for an unidentified competition. A known current senior division SHALL appear once even before a first senior appearance. Previous registrations with no games and empty friendly competitions SHALL add no rows.
+
 #### Scenario: Active squad player
 - **WHEN** a user requests the overview page for a player currently on a team's roster
 - **THEN** the system SHALL return contract terms, Ability and Potential star rows based on the team's head coach's evidence when one is present, market value, skills,
-  position coverage, loan direction when on loan, and one statistics row per competition (friendly, cups, league,
-  then any national-team competitions played this season), each with played/goals/assists/cards/rating
+  position coverage, loan direction when on loan, and one statistics row per competition (friendly and youth leagues first, then club cups and continental championships, then local senior leagues, then any national-team competitions played this season), each with appearances, goals and assists or goalkeeper figures, cards and rating
 
 #### Scenario: Retired or free-agent player
 - **WHEN** the resolved player has no current team (retired or unattached)
@@ -31,6 +32,65 @@ per-competition statistics breakdown for the season in progress. The header SHAL
 #### Scenario: Slug redirect
 - **WHEN** the requested player slug does not match the player's canonical current slug
 - **THEN** the system SHALL redirect to the canonical slug
+
+#### Scenario: Two youth leagues in the same season
+
+- **WHEN** a player starts one Serie A U18 game for Juventus and two Premier League U19 games on loan at Spartak Moscow in the same season
+- **THEN** Statistics shows separate Serie A U18 and Premier League U19 rows with one and two starts respectively
+- **AND** neither row includes the other competition’s figures, and there is no additional friendly total
+
+#### Scenario: A loan before the first senior game
+
+- **WHEN** the current borrower is Spartak Moscow, the player has played only for Spartak U19 this season and his former Juventus registration has no games this season
+- **THEN** Statistics shows Premier League U19 with its actual figures followed by Premier League with zero appearances
+- **AND** there is no empty Serie A or Serie A U18 row
+
+#### Scenario: Ordering a full season across countries
+
+- **WHEN** the player has appeared in two friendly leagues, a domestic cup, a continental club championship, two local senior leagues and a national-team competition this season
+- **THEN** both friendly leagues appear first, followed by the domestic cup and continental championship, then both local leagues, then the national-team competition
+- **AND** reopening the page with the same results preserves the order and figures
+
+### Requirement: Contracted to on a player profile always identifies the Main team
+
+Whenever the player overview displays “Contracted to” in any supported language, it SHALL show the exact display name of the contracting club’s Main team and link to that team’s page in the current language. This applies to every squad, including B, Second, Reserve and all youth teams. The Main team’s name SHALL take precedence even when the club record has a different name. The title, subtitle and squad navigation SHALL retain the player’s actual assignment.
+
+The field SHALL NOT fall back to another squad. If the Main team has no usable slug, its name SHALL appear as plain text. If the Main team cannot be identified, the field SHALL show the localized unknown value without a link.
+
+#### Scenario: Alisherov plays for Fiorentina U20
+
+- **WHEN** a reader opens Nursultan Alisherov’s English overview while he is contracted to Fiorentina and assigned to Fiorentina U20
+- **THEN** the line reads “Contracted to Fiorentina” with “Fiorentina” linked to `/en/teams/fiorentina`
+- **AND** the subtitle links “Fiorentina U20” to `/en/teams/fiorentina-u20`
+
+#### Scenario: A B team has its own senior identity
+
+- **WHEN** a player is assigned to Östersund B, which has its own senior league and appears before Östersund in the club’s team list
+- **THEN** the English contract line links “Östersund” to `/en/teams/ostersund`
+- **AND** the subtitle still identifies Östersund B and History retains the player’s B-team appearances
+
+#### Scenario: A Second team and the club record have distinct names
+
+- **WHEN** a player joins the Second team “City 2” at a club recorded as “City Football Club” whose Main team is “City” with slug `city-fc`
+- **THEN** the English line reads “Contracted to City” and links to `/en/teams/city-fc`
+- **AND** the subtitle still identifies City 2
+
+#### Scenario: A player changes squads at the same club
+
+- **WHEN** a player moves between Main, Reserve and youth squads while keeping his contract
+- **THEN** the contract name and destination stay the same as the subtitle follows each move
+- **AND** changing the page language translates the label and updates the link’s language prefix
+
+#### Scenario: The Main team has no usable destination
+
+- **WHEN** only a secondary squad has a usable page
+- **THEN** the contract field shows the Main team’s name as plain text if known, or localized unknown text otherwise
+- **AND** the field contains no link
+
+#### Scenario: The overview shows another status
+
+- **WHEN** the overview shows an incoming or outgoing loan, free agency or retirement
+- **THEN** its existing status and loan direction where applicable remain intact and no “Contracted to” line is added
 
 ### Requirement: Player awards page
 The system SHALL provide, for a player, an awards page summarizing career awards: a lifetime summary (weekly/
@@ -73,6 +133,8 @@ that happened to him), decision-register entries (roster/contract decisions the 
 journal notes (his own formed wants and convictions), and career chapters (the turning points of his career) — each
 event carrying a positive/negative/big classification and, where available, cause/evidence detail and a follow-up hint.
 
+A dream chapter SHALL describe the change on its recorded date and identify the club it concerned when known. A loss of a place SHALL refer to where the player held it. A change in the club or level he aims for SHALL be distinguishable from winning or losing a role.
+
 #### Scenario: Requesting the events feed
 - **WHEN** a user requests the events page for a player
 - **THEN** the system SHALL return happiness events (routine noise filtered out), every decision-register row
@@ -86,6 +148,11 @@ event carrying a positive/negative/big classification and, where available, caus
 #### Scenario: A chapter in the feed
 - **WHEN** a player's feed includes the day he arrived at the level he dreamed of
 - **THEN** the event names the club and the division, and is classified as big and positive
+
+#### Scenario: A player loses his former place when he moves
+- **WHEN** a player leaves Napoli for Juventus on 16 June 2028 and loses a place he had earned at Napoli
+- **THEN** the loss names Napoli on 16 June and the separate transfer entry identifies Juventus as the destination
+- **AND** the next assessment creates no second loss in the feed
 
 ### Requirement: Player events severity and mood filter
 The player's events page SHALL let the reader filter the feed by severity and by mood.
@@ -181,6 +248,8 @@ their order, or how each card is rendered.
 The system SHALL provide, for a player, a season-by-season career table (club, loan flag, transfer fee, division,
 per-competition breakdown, and season totals) plus career-aggregate totals. The page SHALL show the historical division and use `YYYY/YY` for every season. The opening year comes from the relevant league's campaign or the documented campaign for an older record. A league playing entirely in 2027 appears as `2027/28` in History.
 
+Each visible row’s expansion SHALL show the senior division even at zero games and one line per other competition played during that spell. The expansion SHALL show each youth or friendly league by its recorded name under the club the player represented, including during an active loan. Friendly and youth appearances SHALL affect only the breakdown and SHALL leave the season and career totals and ratings unchanged.
+
 #### Scenario: Requesting the history page
 - **WHEN** a user requests the history page for a player
 - **THEN** the system SHALL return one row per visible team, campaign, division and loan or permanent status, with the division played in that season, a competition breakdown for that row and aggregate totals across every season
@@ -234,6 +303,24 @@ per-competition breakdown, and season totals) plus career-aggregate totals. The 
 
 - **WHEN** a paid or free loan has no completed permanent purchase at that club
 - **THEN** the loan row shows the localized loan label alone, including when a future purchase price was agreed
+
+#### Scenario: Nava plays only for the borrower’s U19 side
+
+- **WHEN** Sebastiano Nava has two recorded Premier League U19 starts on loan at Spartak Moscow and no senior games in 2026/27 and the reader expands that loan
+- **THEN** the breakdown shows Premier League with zero and Premier League U19 with two starts and the corresponding goalkeeper figures and rating
+- **AND** the loan row stays at zero official appearances, no Juventus row receives those starts and no separate Spartak Moscow U19 season row appears
+- **AND** a third U19 start increases the same breakdown line to three
+
+#### Scenario: Ribak plays for his own club’s U18 side
+
+- **WHEN** Yoav Ribak has one Serie A U18 start and no senior games for Juventus in 2026/27 and the reader expands Juventus
+- **THEN** the breakdown still shows Serie A with zero and Serie A U18 with one start, and the Juventus row contributes zero to career totals
+
+#### Scenario: Each club retains its own games after a move
+
+- **WHEN** a player has one Serie A U18 start at a visible Juventus registration and two Premier League U19 starts on loan at Spartak Moscow in the same season
+- **THEN** expanding Juventus shows only the Italian youth start alongside its senior division and expanding Spartak shows only the two Russian youth starts alongside its senior division
+- **AND** the same breakdowns remain after the loan ends and the season closes while those registrations remain visible
 
 ### Requirement: Career history shows every loan spell and only meaningful parent spells
 
@@ -469,6 +556,10 @@ SHALL be listed among current concerns only when the ledger itself rates it a ma
 pathway SHALL describe a planned loan as a plan while the player is still at his club, and as a loan only while he is
 actually away.
 
+The dream description SHALL state what remains to be achieved in the player's current circumstances. If a playing dream's club already qualifies, it SHALL describe earning, keeping or regaining a role there as appropriate. Where only service remains it SHALL describe that commitment. For a country goal it SHALL distinguish being home from wanting to return. The description SHALL NOT invent a transfer wish, a club affiliation or a promise to stay.
+
+The latest change shown for the active dream SHALL name the event and give its date in the selected language. Only changes belonging to this dream since it formed and through the displayed game date qualify. If there is no later recorded change the page SHALL use the known formation date. It SHALL keep any abandoned dream and its date separate.
+
 #### Scenario: Requesting the personal profile
 - **WHEN** a user requests the personal page for a player
 - **THEN** the system SHALL return the personality radar values, a morale score with a named band and a summary
@@ -514,6 +605,38 @@ actually away.
 #### Scenario: New text exists in every language
 - **WHEN** the page or the feed is viewed in any supported language
 - **THEN** every dream, summit, chapter and refusal line is translated, and no raw key is shown
+
+#### Scenario: Massalyga is back at Juventus
+- **WHEN** the player is with Juventus U20 on 25 June 2028, the senior club exceeds his target, and all ten senior appearances in 2027/28 were as a substitute
+- **THEN** the page shows the ambition to become a first-team regular at Juventus, with his conviction and without implying he needs to join a stronger club
+- **AND** the target increase on 2 August 2027 is identified as such, distinct from formation on 1 August 2026 and the loan return on 28 January 2027
+
+#### Scenario: A player is below his target and then returns
+- **WHEN** a player on loan at a club below his target returns to a qualifying parent before the next weekly review
+- **THEN** the description changes from the level he is pursuing to the place he still needs at the parent
+- **AND** reading the page leaves his existing review and event dates unchanged
+
+#### Scenario: A player wants to make a career
+- **WHEN** a deputy at a major club aims to make a career at a modest professional level
+- **THEN** the page describes earning regular football at his current club without implying a move to a smaller one
+
+#### Scenario: A named club, service and a country are distinct goals
+- **WHEN** the player is at his chosen club without regular starts, is already a regular there awaiting sufficient service, or is living his dream of finishing at home
+- **THEN** the respective descriptions identify the place to earn, the service still to give or the homecoming already achieved
+
+#### Scenario: A regular loses and later regains his place
+- **WHEN** a regular loses his place at a qualifying club and subsequently wins it back
+- **THEN** the page first describes regaining a place there and dates the loss, then shows him living the dream and dates the regain
+- **AND** Events retains the original achievement date
+
+#### Scenario: A new dream replaces an old one
+- **WHEN** a player gives up one dream and forms a new one on the same day, then has a review with no further change
+- **THEN** the active dream shows its own formation and the abandoned dream is described separately
+- **AND** neither the unchanged review nor a later unrelated career event supplies the active dream's date
+
+#### Scenario: No reliable current club
+- **WHEN** an active player is unattached or the current club or its standing cannot be established
+- **THEN** the page states only the known aim and supported progress, without claiming a place at the previous club or treating missing standing as low standing
 
 ### Requirement: Manual roster-editing actions
 The system SHALL provide mutating actions, invoked against a specific player id, for an editor to directly alter
@@ -588,19 +711,56 @@ Neither refusal changes anything.
 - **THEN** the system SHALL update the contract (and loan, if present, capped to not outlive the parent contract)
   and reject the request if any submitted date is not in the future
 
+### Requirement: Manual transfer dialog pre-fills the current player value
+
+When an editor opens the manual transfer dialog for a player who belongs to a club, the system SHALL prefill the transfer fee input with that player's current market value in US dollars, calculated the same way as the market value shown on the player's overview and transfers pages and rounded to the nearest whole dollar. The pre-filled value SHALL NOT be fixed at zero.
+
+The fee input SHALL remain editable. Confirming the dialog SHALL submit the fee currently in the input, including an editor-entered value different from the prefill or an explicit zero. Clearing the field SHALL submit a zero fee.
+
+For a player in the free-agent pool, the dialog SHALL continue to omit the fee input and the transfer SHALL submit a zero fee. If the player's current value cannot be retrieved, the dialog SHALL still open with a zero default fee so the editor can complete the transfer.
+
+#### Scenario: Contracted player opens the transfer dialog
+- **WHEN** an editor opens the manual transfer dialog for a player at a club whose current market value rounds to 2,500,000 dollars
+- **THEN** the transfer fee input SHALL be pre-filled with that player's current market value in dollars, not 0
+
+#### Scenario: Editor overrides the pre-filled fee
+- **WHEN** an editor changes the pre-filled transfer fee to a different amount, or clears it, and confirms the dialog
+- **THEN** the transfer action SHALL submit the fee currently in the field, with a cleared field submitted as zero
+
+#### Scenario: Free-agent transfer still has no fee
+- **WHEN** an editor opens the manual transfer dialog for a player in the free-agent pool
+- **THEN** the dialog SHALL omit the transfer fee input and the transfer SHALL submit a zero fee
+
+#### Scenario: Current value is unavailable
+- **WHEN** the player's current value cannot be retrieved while opening the dialog for a contracted player
+- **THEN** the dialog SHALL still open with a zero default fee and remain usable
+
 ### Requirement: The player transfers page explains a listing by its own reason
 The player's transfers page SHALL show, beside a transfer or loan listing status, the reason recorded with the club
 decision that listed him. A later, unrelated decision SHALL NOT be shown as the listing's reason. When the player
 carries no listing, the page SHALL show no listing reason.
 
+The Transfers page SHALL display each current public sale or loan listing once with its own type, price, publication date, status and recorded reason when known. A private assessment, request, internal sale plan or negotiation alone SHALL create no public listing or borrowed reason. Existing monitoring, interest and talks SHALL retain their separate meanings.
+
 #### Scenario: A pathway change after the listing does not replace its reason
 - **WHEN** the board loan-lists a player because he needs competitive matches, and a development-pathway change is
   recorded after that listing
-- **THEN** the transfers page gives the loan listing's reason as "needs competitive matches", not the pathway stage
+- **THEN** the transfers page gives the loan listing's reason as "needs competitive matches"
 
 #### Scenario: An unlisted player shows no listing reason
 - **WHEN** a player carries no transfer or loan listing
 - **THEN** the transfers page shows no listing reason, whatever his latest recorded decision is
+
+#### Scenario: Only the loan is advertised
+
+- **WHEN** a keeper is offered for loan at zero fee and another club makes a private purchase bid
+- **THEN** the listings section contains the loan alone at zero fee with its own reason, and the purchase can appear in the negotiations section without a transfer-listed status
+
+#### Scenario: Both listings exist
+
+- **WHEN** an independently authorised sale and loan are both public
+- **THEN** the page shows both sets of terms and reasons in either order of publication
+- **AND** withdrawing one removes its listing and reason while the other remains accurate, including when its reason is unknown
 
 ### Requirement: The player transfers page shows scouting clubs with league context and reputation order
 
@@ -840,3 +1000,79 @@ Existing scouting groups and Transfers SHALL distinguish the observing club, cur
 
 - **WHEN** the editor attempts an immediate permanent move while the loan remains active
 - **THEN** the existing refusal remains in force and no future agreement is invented
+
+### Requirement: Transfers and Events explain when and why a loan ended
+
+The player's Transfers page SHALL keep the agreed end on the original loan and show the actual return date when recorded. For an early return it SHALL identify who initiated it, the recorded reason and the intended first-team role where known. The Events page SHALL present the same decision once, dated at the actual return, with the route, scheduled end and supporting facts. It SHALL retain the existing neutral, unrated decision treatment. Both pages SHALL use the selected language and describe only the facts attributable to that loan.
+
+#### Scenario: An early return arranged by the borrower
+
+- **WHEN** a borrower returns a player after a failed minutes review and the parent accepts him for a first-team midfield role
+- **THEN** Transfers explains the early return alongside the original loan terms and signing reason without adding a transfer, duplicating the fee or changing the count
+- **AND** Events names the borrower as initiator, the intended role at home and the recorded first-team minutes, eligible fixtures and promised share when known
+- **AND** five youth appearances can appear in the separate performance review without suggesting five first-team appearances
+
+#### Scenario: Two purposes for a parent recall
+
+- **WHEN** one player is recalled to cover a goalkeeping emergency and another after a failed playing-time review
+- **THEN** both pages distinguish the two purposes and identify the parent as initiator
+- **AND** Events identifies the keeper vacancy and fixture for the first player and the reviewed playing-time evidence for the second
+
+#### Scenario: A return predates the new evidence
+
+- **WHEN** the recorded dates show a 28 October 2026 return ahead of 18 May 2027 but the record contains no reliable reason
+- **THEN** the pages can report an early return with the known dates and leave the reason unknown
+- **AND** neither a newspaper story, a subsequent listing, a later loan nor the review calendar supplies a cause
+
+#### Scenario: A live loan, an expiry and an editor action
+
+- **WHEN** a reader views a loan in progress, an ordinary expiry or a recorded editor cancellation
+- **THEN** the active loan shows the scheduled end without a return, expiry carries no early-return claim and cancellation is identified as an editor action without a sporting motive
+- **AND** a purchase in place or a direct onward transfer creates no fictitious return to the parent
+
+#### Scenario: Repeated international loans
+
+- **WHEN** two countries hold copies of the same deal and the same clubs later agree another loan
+- **THEN** each loan appears once with its own outcome, independently of any current listing, and each actual return has one decision in Events
+- **AND** if the records cannot be associated reliably the page omits the disputed detail
+
+#### Scenario: A translated decision
+
+- **WHEN** either page is viewed in any supported language after the player changes clubs
+- **THEN** the decision names the original clubs with localized wording and dates, without untranslated keys, unfilled placeholders or a newly inferred reason
+
+### Requirement: Published youth performances retain their level on the player News tab
+
+When an edition publishes an exceptional youth performance, the player's News tab SHALL present the original goal count, age group, competition, opponent and score consistently with that edition in each supported press language. The report SHALL retain the fielding side after a later squad change. A fact absent from an older story SHALL remain unspecified.
+
+#### Scenario: The player has since left the U18s
+
+- **WHEN** a reader opens a U20 player's published report about his four goals against Sassuolo U18 in a 7–0 Serie A U18 win
+- **THEN** the headline and body together identify the four goals and U18 match, including its competition, opponent and score
+- **AND** the report neither credits those goals to the first team nor presents speculation about interest as a confirmed approach
+
+### Requirement: Player overview shows earned attribute changes
+
+The existing player overview SHALL keep the whole-number ratings and group layout. For each visible lasting attribute with a known comparison it SHALL indicate a rise or fall when its net change since the start of the current development year reaches 0.10 points in magnitude or crosses a displayed whole-number boundary. Use the player's first known date if later than 1 July. Compare the raw values before applying the existing whole-number display rule. An absent value, unchanged value, unavailable comparison or change solely to readiness, form or ability assessments SHALL produce no indicator.
+
+The arrows SHALL scale with the ratings at approximately 65% of their font size and use a lighter weight. Each arrow SHALL provide the localized comparison date and change threshold in a tooltip and to screen readers. The overview SHALL omit the standalone explanation. The direction and attribute SHALL be understandable without colour, a mouse or a hover action in every supported language. The overview SHALL continue to hide stored current and potential ability, personal limits and coaching calculations, including in debug and embedded data. No Development tab or route SHALL be added.
+
+#### Scenario: An improved decision still shows 12
+- **WHEN** Decisions increases from 12.10 to 12.35 while Determination stays at 12.10
+- **THEN** both still display 12, only Decisions shows a rise, and a screen reader can identify the direction and comparison date
+
+#### Scenario: A small rating crossing and a small fluctuation
+- **WHEN** Passing moves from 12.98 to 13.02 and Anticipation from 12.31 to 12.34
+- **THEN** Passing displays 13 with a rise and Anticipation displays 12 without an indicator
+
+#### Scenario: Ageing and recovery
+- **WHEN** a player's Pace falls from 14.80 to 14.50 and readiness improves
+- **THEN** Pace displays 14 with a fall and no improvement is shown for readiness
+
+#### Scenario: A keeper changes club
+- **WHEN** a loanee keeper improves goalkeeper passing by 0.20 across the move but ordinary passing is unchanged
+- **THEN** the keeper's passing row marks a rise based on goalkeeper passing and the comparison keeps its original date
+
+#### Scenario: No reliable baseline
+- **WHEN** a player first enters the simulation, a new development year starts, or older data lacks comparable values
+- **THEN** the overview omits unsupported movement, preserves the existing ratings and shows no previous year's change as current

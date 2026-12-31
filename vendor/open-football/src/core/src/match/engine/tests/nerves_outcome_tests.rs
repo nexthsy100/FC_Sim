@@ -54,6 +54,9 @@ fn strike(field: &mut MatchField, context: &mut MatchContext, shooter: u32, shot
         reason: "nerves_outcome_tests",
         tick: context.current_tick(),
         shot_type,
+        shot_clarity: 1.0,
+        has_clear_shot: true,
+        is_sprinting_or_recent_sprint: false,
     }));
     let mut match_data = ResultMatchPositionData::empty();
     EventDispatcher::dispatch(&mut events, field, context, &mut match_data, true);
@@ -137,7 +140,6 @@ fn late_ticks(head: PsychState, running: bool, ticks: u64) -> u32 {
             p.velocity = if running { run * 0.5 } else { run * 0.1 };
             MatchPlayerLite {
                 id: p.id,
-                team_id: p.team_id,
                 position: p.position,
                 tactical_positions: p.tactical_position.current_position,
             }

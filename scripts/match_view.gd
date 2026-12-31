@@ -684,6 +684,8 @@ func _log_goalkeeper_boundary_diagnostics(parsed: Dictionary) -> void:
 	var counts_by_player: Dictionary = {}
 	var samples: Array[String] = []
 	var total_keeper_oob := 0
+	var expected_goal_kick_runout := 0
+	var unexplained_keeper_oob := 0
 	var total_player_oob := 0
 
 	for frame_variant in _frames:
@@ -724,28 +726,36 @@ func _log_goalkeeper_boundary_diagnostics(parsed: Dictionary) -> void:
 				counts_by_player[player_name] = int(counts_by_player.get(player_name, 0)) + 1
 				if is_keeper:
 					total_keeper_oob += 1
+					var same_boundary := has_ball and (
+						(position.x < 0.0 and ball_position.x < 0.0)
+						or (position.x > field_width and ball_position.x > field_width)
+						or (position.y < 0.0 and ball_position.y < 0.0)
+						or (position.y > field_height and ball_position.y > field_height)
+					)
+					var runoff_bounds := position.x >= -28.8 and position.x <= field_width + 28.8 and position.y >= -19.2 and position.y <= field_height + 19.2
+					var expected_runout := state_name.contains("Goalkeeper: Take Ball") and same_boundary and runoff_bounds
+					if expected_runout:
+						expected_goal_kick_runout += 1
+					else:
+						unexplained_keeper_oob += 1
 					if samples.size() < 80:
 						var ball_distance := position.distance_to(ball_position) if has_ball else -1.0
-						var same_boundary := has_ball and (
-							(position.x < 0.0 and ball_position.x < 0.0)
-							or (position.x > field_width and ball_position.x > field_width)
-							or (position.y < 0.0 and ball_position.y < 0.0)
-							or (position.y > field_height and ball_position.y > field_height)
-						)
-						var runoff_bounds := position.x >= -28.8 and position.x <= field_width + 28.8 and position.y >= -19.2 and position.y <= field_height + 19.2
 						samples.append(
-							"t=%dms keeper=%s state=%s pos=(%.2f,%.2f) delta=(%.2f,%.2f) speed=%.2f ball=(%.2f,%.2f) ball_distance=%.2f same_boundary=%s within_taker_runoff=%s" % [
+							"t=%dms keeper=%s state=%s pos=(%.2f,%.2f) delta=(%.2f,%.2f) speed=%.2f ball=(%.2f,%.2f) ball_distance=%.2f same_boundary=%s within_taker_runoff=%s expected_goal_kick_runout=%s" % [
 								timestamp, player_name, state_name, position.x, position.y,
 								delta_position.x, delta_position.y, speed,
 								ball_position.x, ball_position.y, ball_distance,
-								str(same_boundary), str(runoff_bounds)
+								str(same_boundary), str(runoff_bounds), str(expected_runout)
 							]
 						)
 			previous_positions[key] = position
 			previous_times[key] = timestamp
 
 	print("[FC_Sim][GoalkeeperBoundaryTrace] total_player_oob=", total_player_oob,
-		" goalkeeper_oob=", total_keeper_oob, " per_player=", counts_by_player)
+		" goalkeeper_oob=", total_keeper_oob,
+		" expected_goal_kick_runout_samples=", expected_goal_kick_runout,
+		" unexplained_goalkeeper_oob_samples=", unexplained_keeper_oob,
+		" per_player=", counts_by_player)
 	if samples.size() > 0:
 		print("[FC_Sim][GoalkeeperBoundaryTrace] samples=", samples)
 	else:

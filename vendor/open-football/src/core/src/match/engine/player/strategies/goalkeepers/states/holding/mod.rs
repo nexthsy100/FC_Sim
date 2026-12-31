@@ -1,5 +1,5 @@
 use crate::r#match::engine::ball::ball::HandlingVerdict;
-use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
+use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
 use crate::r#match::engine::officiating::management::TimeWastingRestart;
 use crate::r#match::events::Event;
 use crate::r#match::goalkeepers::states::shared::{
@@ -120,7 +120,7 @@ impl StateProcessingHandler for GoalkeeperHoldingState {
             .context
             .current_tick()
             .saturating_sub(ctx.tick_context.ball.hands_since_tick)
-            * MATCH_TIME_INCREMENT_MS
+            * PHYSICS_STEP_MS
             / AI_TICK_MS;
         if held > HANDS_LIMIT {
             return Some(StateChangeResult::with_goalkeeper_state_and_event(

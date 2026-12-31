@@ -2,15 +2,17 @@ use super::types::{SquadAnalysis, TransferActivitySummary};
 use crate::club::player::behaviour_config::HappinessConfig;
 use crate::club::player::calculators::FreeAgentReleaseReason;
 use crate::club::player::contract::{AffordabilityInput, ContractStalemate};
+use crate::club::player::model::player::TransferRequestReason;
 use crate::club::player::transfer::processing::UNHAPPY_LISTING_MIN_DAYS;
 use crate::club::staff::perception::PotentialEstimator;
 use crate::club::team::squad::{SquadAssetClass, SquadAssetProtection, SquadEvidenceContext};
 use crate::club::{StrandedEffect, StrandedListing, StrandedMarket};
 use crate::shared::{Currency, CurrencyValue};
 use crate::transfers::TransferWindowManager;
+use crate::transfers::loan::LoanPipeline;
 use crate::transfers::loan::guard::LoanAssetGuard;
-use crate::transfers::pipeline::approach::ApproachPass;
-use crate::transfers::pipeline::{LoanOutReason, TransferTrace};
+use crate::transfers::pipeline::LoanOutReason;
+use crate::transfers::squad::sale::SaleGrounds;
 use crate::transfers::value::PlayerValuationCalculator;
 use crate::transfers::value::asking::AskingPrice;
 use crate::transfers::{
@@ -22,15 +24,16 @@ use crate::{
     PlayerFieldPositionGroup, PlayerPositionType, PlayerSquadStatus, PlayerStatusType,
     ReputationLevel, Team,
 };
-use crate::{PathwayStage, PlayerPlan, TransferItem};
+use crate::{PathwayStage, TransferItem};
 use chrono::NaiveDate;
 use log::debug;
+use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum ListingDecision {
     Keep,
-    Transfer {
+    ConsiderSale {
         reason: String,
     },
     Loan {
@@ -41,23 +44,8 @@ pub(crate) enum ListingDecision {
         purpose: LoanOutReason,
     },
     FreeTransfer,
-    /// The player's live loan listing becomes a permanent listing in
-    /// place — same row, same `listed_date`, so the listing's age, which the
-    /// seller's floor and the player's resignation read, keeps the time
-    /// already served on the loan list.
-    UpgradeLoanToTransfer,
 }
 
-/// A loan listing that has found no borrower for this long, on a player
-/// the club has also decided to sell, upgrades in place to a permanent
-/// listing. Shared by the main-squad decision and the reserve branch so
-/// the two squads keep one clock.
-pub(crate) const LOAN_UNSOLD_UPGRADE_DAYS: i64 = 180;
-
-/// What the country market already holds for a player, read once per
-/// player before the listing decision. The decision is made on rows, not
-/// on `Lst` / `Loa` badges: a badge is a claim about the market, and the
-/// listing pass is what makes it true.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct MarketPresence {
     /// An Available / InNegotiation permanent listing exists.
@@ -67,26 +55,41 @@ pub(crate) struct MarketPresence {
 }
 
 impl MarketPresence {
-    pub(crate) fn of(market: &TransferMarket, player_id: u32) -> Self {
-        let mut presence = Self::default();
-        for listing in market
+    /// Both the squad review and authorised sales read the same open rows.
+    /// Preserve the first loan date in market order, including deferred rows.
+    fn snapshot(market: &TransferMarket) -> FxHashMap<(u32, u32), Self> {
+        let mut by_player: FxHashMap<_, Self> = FxHashMap::default();
+        for row in market
             .listings
-            .iter()
-            .filter(|l| l.player_id == player_id && l.status.is_open())
+            .open()
+            .filter(|row| row.is_seller_advertised())
         {
-            match listing.listing_type {
-                TransferListingType::Transfer => presence.for_sale = true,
+            let key = (row.club_id, row.player_id);
+            match row.listing_type {
+                TransferListingType::Transfer => by_player.entry(key).or_default().for_sale = true,
                 TransferListingType::Loan => {
-                    presence.loan_listed_since = Some(
-                        presence
-                            .loan_listed_since
-                            .map_or(listing.listed_date, |d| d.min(listing.listed_date)),
-                    );
+                    by_player
+                        .entry(key)
+                        .or_default()
+                        .loan_listed_since
+                        .get_or_insert(row.listed_date);
                 }
                 TransferListingType::EndOfContract => {}
             }
         }
-        presence
+        by_player
+    }
+
+    #[cfg(test)]
+    pub(crate) fn of(market: &TransferMarket, owner: u32, player_id: u32) -> Self {
+        Self {
+            for_sale: market
+                .public_listing(owner, player_id, TransferListingType::Transfer)
+                .is_some(),
+            loan_listed_since: market
+                .public_listing(owner, player_id, TransferListingType::Loan)
+                .map(|l| l.listed_date),
+        }
     }
 }
 
@@ -102,14 +105,76 @@ struct PendingListing {
     loan_purpose: Option<LoanOutReason>,
 }
 
+impl PendingListing {
+    fn prepare(&mut self, country: &Country, date: NaiveDate) -> Option<(TransferListing, bool)> {
+        let mut row = TransferListing::new(
+            self.player_id,
+            self.club_id,
+            self.team_id,
+            self.asking_price.clone(),
+            date,
+            self.listing_type.clone(),
+        );
+        let club = country.club(self.club_id)?;
+        if self.listing_type == TransferListingType::Transfer {
+            let sale = club.transfer_plan.public_sales.get(&self.player_id)?;
+            self.reason = sale.reason().to_string();
+            row.origin = sale.origin();
+        }
+        let recorded = if self.listing_type == TransferListingType::Loan {
+            club.teams
+                .find_team_with_player(self.player_id)
+                .and_then(|team| team.players.find(self.player_id))
+                .and_then(|p| row.recorded_reason(p))
+        } else {
+            None
+        };
+        let add_decision = recorded.is_none() && self.reason != "dec_reason_club_listed";
+        row.reason = if add_decision {
+            Some(self.reason.clone())
+        } else {
+            recorded
+                .or_else(|| self.loan_purpose.as_ref().map(LoanOutReason::as_i18n_key))
+                .map(str::to_owned)
+        };
+        Some((row, add_decision))
+    }
+
+    fn status_and_movement(&self) -> (PlayerStatusType, &'static str) {
+        match self.listing_type {
+            TransferListingType::Loan => (PlayerStatusType::Loa, "dec_loan_listed"),
+            TransferListingType::EndOfContract => {
+                (PlayerStatusType::Frt, "dec_free_transfer_listed")
+            }
+            TransferListingType::Transfer => (PlayerStatusType::Lst, "dec_transfer_listed"),
+        }
+    }
+}
+
 /// What one club's listing pass reads for every player it looks at: the
 /// pricing inputs that do not change between players, and the coach whose
 /// name goes on each decision.
 struct ClubListingScope<'c> {
     club: &'c Club,
+    market: &'c FxHashMap<(u32, u32), MarketPresence>,
     date: NaiveDate,
     price_level: f32,
     decided_by: String,
+}
+
+impl ClubListingScope<'_> {
+    fn presence(&self, player: u32) -> MarketPresence {
+        self.market
+            .get(&(self.club.id, player))
+            .copied()
+            .unwrap_or_default()
+    }
+}
+
+#[derive(Default)]
+struct ClubListings {
+    pending: Vec<PendingListing>,
+    private: Vec<(u32, u32)>,
 }
 
 /// What the numeric listing gates measure a player against: his own
@@ -137,69 +202,59 @@ impl ListingPass {
         date: NaiveDate,
         summary: &mut TransferActivitySummary,
     ) {
-        let mut listings_to_add: Vec<PendingListing> = Vec::new();
-        // Loan listings that have been shopped for months with no borrower
-        // while the club has separately flagged the player for sale
-        // (`contract.is_transfer_listed`) — upgraded in place to permanent
-        // listings so a buyer, and the board's review of a stranded
-        // listing, can finally reach them.
-        let mut listings_to_upgrade: Vec<(u32, CurrencyValue)> = Vec::new();
-        // Loan intents the weekly rebalance withdrew because it promoted
-        // the player instead. The club has already stripped the badge and
-        // the candidate row; the live market row is this pass's to pull.
-        Self::withdraw_cancelled_loan_listings(country, date);
+        Self::withdraw_what_he_stopped_asking_for(country, date);
+        let market = MarketPresence::snapshot(&country.transfer_market);
         let price_level = country.settings.pricing.price_level;
         let window_mgr = TransferWindowManager::for_country(country.id, &country.code, date);
         let current_window = window_mgr.current_window_dates(country.id, date);
 
-        for club in &country.clubs {
-            let squad_analysis = Self::analyze_squad_needs(club, date);
+        let decisions: Vec<_> = country
+            .clubs
+            .par_iter()
+            .filter_map(|club| {
+                let main_team = club.teams.teams.first()?;
+                let squad_analysis = Self::analyze_squad_needs(club, date);
+                let scope = ClubListingScope {
+                    club,
+                    market: &market,
+                    date,
+                    price_level,
+                    decided_by: main_team.staffs.head_coach_name(),
+                };
 
-            if club.teams.teams.is_empty() {
-                continue;
-            }
-
-            let main_team = &club.teams.teams[0];
-            let scope = ClubListingScope {
-                club,
-                date,
-                price_level,
-                decided_by: main_team.staffs.head_coach_name(),
-            };
-
-            Self::main_squad_listings(
-                country,
-                &scope,
-                main_team,
-                &squad_analysis,
-                current_window,
-                &mut listings_to_add,
-                &mut listings_to_upgrade,
-            );
-
-            Self::reserve_squad_listings(
-                country,
-                &scope,
-                &mut listings_to_add,
-                &mut listings_to_upgrade,
-            );
+                let mut rows = ClubListings::default();
+                Self::main_squad_listings(
+                    country,
+                    &scope,
+                    main_team,
+                    &squad_analysis,
+                    current_window,
+                    &mut rows.pending,
+                    &mut rows.private,
+                );
+                Self::authorised_listings(country, &scope, &mut rows.pending);
+                Some(rows)
+            })
+            .collect();
+        // Quotas and publication follow the original club and squad order.
+        let mut listings_to_add = Vec::new();
+        let mut private = Vec::new();
+        for rows in decisions {
+            listings_to_add.extend(rows.pending);
+            private.extend(rows.private);
         }
-
-        // Cap club-decided listings so no position group on a main team
-        // drops below a minimum. Player-initiated (REQ/UNH) listings are
-        // honoured even when this leaves the group short — the player
-        // wants out and the club must replace him.
+        for (owner, player) in private {
+            if let Some(p) = country.club_mut(owner).and_then(|club| {
+                club.teams
+                    .teams
+                    .iter_mut()
+                    .find_map(|team| team.players.find_mut(player))
+            }) {
+                p.consider_sale(date);
+            }
+        }
         let (listings_to_add, capped_out) =
             Self::enforce_position_group_minimums(country, listings_to_add);
-
-        // A club-decided listing the depth cap refused is not a listing
-        // that happens later — it is a decision the club could not act on.
-        // Leaving `is_transfer_listed` set would strand the player: the
-        // flag blocks contract renewal and coach-agreed termination while
-        // no market row exists for anyone to buy him from, so he runs his
-        // deal down with no offers and no exit. Releasing the intent puts
-        // him back in the squad properly; the surplus sweeps re-raise it
-        // the moment the group has the depth to sell him.
         Self::release_capped_listing_intent(country, &capped_out);
 
         if !listings_to_add.is_empty() {
@@ -210,199 +265,196 @@ impl ListingPass {
         }
 
         Self::apply_listings(country, date, summary, listings_to_add);
-
-        Self::upgrade_stale_loan_listings(country, date, summary, listings_to_upgrade);
-
-        // Self-healing: clear any `Lst` / `Loa` badge no longer backed by a
-        // live market listing or a pending listing intent, so the flag and
-        // the status can never drift into a stale "Transfer Listed".
         Self::reconcile_stale_market_statuses(country);
     }
 
-    /// Pull the live loan listings of players whose club withdrew the loan
-    /// intent — the weekly rebalance promoted them into the first team
-    /// instead ([`crate::Club::rebalance_squads`]).
-    ///
-    /// The club can strip the badge and drop the candidate row on its own,
-    /// but the market row lives on the country and would otherwise keep
-    /// advertising a player his club has just promoted — and a listing
-    /// riding a live negotiation is a deal in flight, so those are left
-    /// alone and the withdrawal simply lapses.
-    fn withdraw_cancelled_loan_listings(country: &mut Country, date: NaiveDate) {
-        let withdrawn: Vec<_> = country
+    /// A pending negotiation defers withdrawal only for the row it uses.
+    pub(crate) fn withdraw_what_he_stopped_asking_for(country: &mut Country, date: NaiveDate) {
+        let market = &country.transfer_market;
+        country
             .clubs
-            .iter_mut()
-            .flat_map(|club| {
-                let seller = club.id;
-                club.transfer_plan
-                    .loan_withdrawals
-                    .drain(..)
-                    .map(move |id| (seller, id))
-            })
-            .collect();
-        if withdrawn.is_empty() {
-            return;
-        }
-        // A negotiation's listing ID is its permanent offset in this market.
-        for listing in &mut country.transfer_market.listings {
-            if listing.listing_type == TransferListingType::Loan
-                && listing.status == TransferListingStatus::Available
-                && withdrawn.contains(&(listing.club_id, listing.player_id))
-            {
-                listing.withdraw();
-            }
-        }
-        for (_, player_id) in withdrawn {
-            if TransferTrace::is(player_id) {
-                TransferTrace::line(
-                    player_id,
-                    "list",
-                    format!("pass=loan_withdrawal reason=promoted_instead date={date}"),
-                );
-            }
-        }
+            .par_iter_mut()
+            .for_each(|club| club.review_public_sales(market, date));
+        Self::refresh_listings(country, Some(date));
     }
 
-    /// A listing that exists because he asked ends when he stops asking.
-    ///
-    /// Daily, whatever the window: what he wants does not wait for one, and
-    /// a row left standing is a row a buyer can act on. A bid in flight holds
-    /// it until the bid resolves. If the club has since decided to sell him
-    /// itself the row becomes the club's, under the reason it already wrote.
-    pub(crate) fn withdraw_what_he_stopped_asking_for(country: &mut Country, date: NaiveDate) {
-        let asked: Vec<(u32, u32, bool)> = country
+    /// The team list is a single price per player. Mirror the sale when
+    /// available and otherwise the remaining route, including after a move.
+    fn reconcile_stale_market_statuses(country: &mut Country) {
+        Self::refresh_listings(country, None);
+    }
+
+    fn refresh_listings(country: &mut Country, withdrawal: Option<NaiveDate>) {
+        // Partition the actual rows, not copies. Each job has exclusive
+        // access to one club and its own listings, including pending bids.
+        let mut owners = FxHashMap::default();
+        for row in country
             .transfer_market
             .listings
-            .iter()
-            .filter(|l| {
-                l.listing_type == TransferListingType::Transfer
-                    && l.origin == TransferListingOrigin::PlayerAsked
-                    && l.status.is_open()
-            })
-            .map(|l| {
-                (
-                    l.player_id,
-                    l.club_id,
-                    l.status == TransferListingStatus::InNegotiation,
-                )
+            .open_mut()
+            .filter(|row| row.is_seller_advertised())
+        {
+            owners.entry(row.club_id).or_insert_with(Vec::new).push(row);
+        }
+        let jobs: Vec<_> = country
+            .clubs
+            .iter_mut()
+            .map(|club| {
+                let rows = owners.remove(&club.id).unwrap_or_default();
+                (club, rows)
             })
             .collect();
-        for (player_id, club_id, bid_in_flight) in asked {
-            let Some(club) = country.clubs.iter_mut().find(|c| c.id == club_id) else {
-                continue;
-            };
-            let Some(team) = club
+        let code = &country.code;
+        jobs.into_par_iter().for_each(|(club, mut rows)| {
+            if let Some(date) = withdrawal {
+                Self::withdraw_club(club, &mut rows, date, code);
+            }
+            Self::refresh_teams(club, rows);
+        });
+    }
+
+    fn withdraw_club(
+        club: &mut Club,
+        rows: &mut [&mut TransferListing],
+        date: NaiveDate,
+        code: &str,
+    ) {
+        club.renew_releases(date);
+        let incompatible: Vec<_> = club
+            .transfer_plan
+            .loan_out_candidates
+            .iter()
+            .filter_map(|c| {
+                let p = club
+                    .teams
+                    .iter()
+                    .find_map(|team| team.players.find(c.player_id))?;
+                ((!p.placement_term_available(date)
+                    || LoanAssetGuard::committed(club, p, date, code))
+                    && !p.move_is_agreed()
+                    && !club.placement_committed(p))
+                .then_some((p.id, p.placement_held(date)))
+            })
+            .collect();
+        let plan = &mut club.transfer_plan;
+        for (id, temporary) in incompatible {
+            if temporary {
+                plan.hold_placement(id);
+            } else {
+                plan.withdraw_placement(id);
+            }
+        }
+        for row in rows.iter_mut() {
+            row.defer_withdrawal(false);
+            let id = row.player_id;
+            let player = club
                 .teams
                 .teams
                 .iter_mut()
-                .find(|t| t.players.players.iter().any(|p| p.id == player_id))
-            else {
-                continue;
-            };
-            let Some(player) = team.players.players.iter_mut().find(|p| p.id == player_id) else {
-                continue;
-            };
-            if player
-                .contract
-                .as_ref()
-                .is_some_and(|c| c.is_transfer_listed)
-            {
-                for listing in country.transfer_market.listings.iter_mut().filter(|l| {
-                    l.player_id == player_id
-                        && l.club_id == club_id
-                        && l.origin == TransferListingOrigin::PlayerAsked
-                        && l.status.is_open()
-                }) {
-                    listing.origin = TransferListingOrigin::SellerListed;
-                }
-                continue;
-            }
-            if bid_in_flight || player.is_asking_to_leave(date) {
-                continue;
-            }
-            player.on_listing_withdrawn(date);
-            team.transfer_list.remove(player_id);
-            club.transfer_plan.transfer_broadcasts.remove(&player_id);
-            for listing in &mut country.transfer_market.listings {
-                if listing.player_id == player_id
-                    && listing.club_id == club_id
-                    && listing.origin == TransferListingOrigin::PlayerAsked
-                    && listing.status == TransferListingStatus::Available
-                {
-                    listing.withdraw();
-                }
-            }
-            if TransferTrace::is(player_id) {
-                TransferTrace::line(
-                    player_id,
-                    "list",
-                    format!("pass=request_ended_withdrawal date={date}"),
-                );
-            }
-        }
-    }
-
-    /// Clear a player's `Lst` / `Loa` market badge when it no longer reflects
-    /// any market state — the self-healing counterpart to the listing pass
-    /// above. The genuine delist events already clear these (a sale via
-    /// `reset_on_club_change`, a free release via the free-agent sweep), so
-    /// this is a guard against drift: a badge left behind when a listing is
-    /// resolved or an intent flag cleared. Conservative and double-gated — a
-    /// badge is removed ONLY when there is no active market listing of its
-    /// type AND no pending intent (`is_transfer_listed` for `Lst`, a live
-    /// loan-out candidate for `Loa`) — so a genuinely-listed player is never
-    /// stripped off the market by mistake.
-    fn reconcile_stale_market_statuses(country: &mut Country) {
-        let mut transfer_listed: FxHashSet<u32> = FxHashSet::default();
-        let mut loan_listed: FxHashSet<u32> = FxHashSet::default();
-        for listing in &country.transfer_market.listings {
-            if listing.status != TransferListingStatus::Available {
-                continue;
-            }
-            match listing.listing_type {
-                TransferListingType::Loan => {
-                    loan_listed.insert(listing.player_id);
-                }
-                TransferListingType::Transfer => {
-                    transfer_listed.insert(listing.player_id);
-                }
-                TransferListingType::EndOfContract => {}
-            }
-        }
-
-        for club in country.clubs.iter_mut() {
-            // Owned snapshot so the immutable borrow of `transfer_plan` ends
-            // before the mutable walk of `teams` (disjoint `club` fields, but
-            // the set outlives the borrow this way).
-            let loan_candidates: FxHashSet<u32> = club
-                .transfer_plan
-                .loan_out_candidates
-                .iter()
-                .map(|c| c.player_id)
-                .collect();
-            for team in club.teams.teams.iter_mut() {
-                for player in team.players.players.iter_mut() {
-                    if player.statuses.has(PlayerStatusType::Lst) {
-                        let flagged = player
-                            .contract
-                            .as_ref()
-                            .map(|c| c.is_transfer_listed)
-                            .unwrap_or(false);
-                        if !flagged && !transfer_listed.contains(&player.id) {
-                            player.statuses.remove(PlayerStatusType::Lst);
-                        }
-                    }
-                    if player.statuses.has(PlayerStatusType::Loa)
-                        && !loan_listed.contains(&player.id)
-                        && !loan_candidates.contains(&player.id)
+                .find_map(|t| t.players.find_mut(id));
+            if let Some(p) = player {
+                if row.listing_type == TransferListingType::Loan {
+                    if !plan.loan_withdrawals.contains(&id)
+                        && p.placement_term_available(date)
+                        && plan
+                            .loan_out_candidates
+                            .iter()
+                            .any(|candidate| candidate.player_id == id)
                     {
-                        player.statuses.remove(PlayerStatusType::Loa);
+                        continue;
                     }
+                } else if row.is_live_sale() {
+                    if let Some(sale) = plan.public_sales.get(&id) {
+                        if sale.origin() != row.origin
+                            || row.reason.as_deref().is_some_and(|r| r != sale.reason())
+                        {
+                            p.decision_history.add(
+                                date,
+                                "dec_transfer_listed".into(),
+                                sale.reason().into(),
+                                String::new(),
+                            );
+                            row.reason = Some(sale.reason().into());
+                            row.origin = sale.origin();
+                        }
+                        continue;
+                    }
+                    if row.status == TransferListingStatus::Available {
+                        if row.origin == TransferListingOrigin::PlayerAsked {
+                            p.on_listing_withdrawn(date);
+                        }
+                        plan.transfer_broadcasts.remove(&id);
+                    }
+                } else {
+                    continue;
+                }
+            }
+            if row.status == TransferListingStatus::Available {
+                row.withdraw();
+            } else {
+                row.defer_withdrawal(true);
+            }
+        }
+
+        club.transfer_plan.loan_withdrawals.retain(|id| {
+            rows.iter().any(|row| {
+                row.player_id == *id
+                    && row.status.is_open()
+                    && row.is_seller_advertised()
+                    && row.listing_type == TransferListingType::Loan
+            })
+        });
+    }
+
+    fn refresh_teams(club: &mut Club, rows: Vec<&mut TransferListing>) {
+        let mut quotes = FxHashMap::default();
+        for row in rows
+            .into_iter()
+            .filter(|row| row.status.is_open() && row.is_seller_advertised())
+        {
+            let pair = quotes.entry(row.player_id).or_insert((None, None, None));
+            match row.listing_type {
+                TransferListingType::Transfer => pair.0 = Some(row),
+                TransferListingType::Loan => pair.1 = Some(row),
+                TransferListingType::EndOfContract => pair.2 = Some(row),
+            }
+        }
+        for team in &mut club.teams.teams {
+            team.transfer_list = Default::default();
+            for p in &mut team.players.players {
+                let mut sale = None;
+                let mut loan = None;
+                let mut free = None;
+                if let Some((a, b, c)) = quotes.remove(&p.id) {
+                    sale = a;
+                    loan = b;
+                    free = c;
+                }
+                if let Some(contract) = p.contract.as_mut() {
+                    contract.is_transfer_listed = sale
+                        .as_ref()
+                        .is_some_and(|row| row.origin == TransferListingOrigin::SellerListed);
+                }
+                for (route, status) in [
+                    (&mut sale, PlayerStatusType::Lst),
+                    (&mut loan, PlayerStatusType::Loa),
+                ] {
+                    if let Some(row) = route {
+                        row.team_id = team.id;
+                        if !p.statuses.has(status) {
+                            p.statuses.add(row.listed_date, status);
+                        }
+                    } else {
+                        p.statuses.remove(status);
+                    }
+                }
+                if let Some(row) = sale.or(loan).or(free) {
+                    team.transfer_list
+                        .add(TransferItem::new(p.id, row.asking_price.clone()));
                 }
             }
         }
     }
-
     /// The transfer window has just closed with these players still on
     /// the market — the moment the limbo becomes real: nothing can
     /// change until the next window. One mood note per genuinely
@@ -415,7 +467,7 @@ impl ListingPass {
         let listed_ids: FxHashSet<u32> = country
             .transfer_market
             .listings
-            .iter()
+            .open()
             .filter(|l| {
                 l.listing_type == TransferListingType::Transfer
                     && l.origin.is_genuine_sale()
@@ -452,14 +504,14 @@ impl ListingPass {
             .transfer_market
             .negotiations
             .values()
-            .filter(|n| n.status.is_active())
+            .filter(|n| !n.is_loan && n.status.is_active())
             .map(|n| n.player_id)
             .collect();
         let mut stranded: FxHashMap<u32, Vec<StrandedListing>> = FxHashMap::default();
         for listing in country
             .transfer_market
             .listings
-            .iter()
+            .open()
             .filter(|l| l.is_live_sale() && !in_negotiation.contains(&l.player_id))
         {
             stranded
@@ -514,7 +566,7 @@ impl ListingPass {
                     anchor,
                     board_floor,
                 } => {
-                    for listing in country.transfer_market.listings.iter_mut().filter(|l| {
+                    for listing in country.transfer_market.listings.open_mut().filter(|l| {
                         l.is_live_sale() && l.player_id == player_id && l.club_id == club_id
                     }) {
                         listing.asking_price.amount = anchor;
@@ -524,34 +576,22 @@ impl ListingPass {
                     }
                 }
                 StrandedEffect::Retire { player_id } => {
-                    for listing in country
-                        .transfer_market
-                        .listings
-                        .iter_mut()
-                        .filter(|l| l.player_id == player_id)
-                    {
-                        listing.status = TransferListingStatus::Cancelled;
+                    for listing in country.transfer_market.listings.open_mut().filter(|l| {
+                        l.club_id == club_id && l.player_id == player_id && l.is_live_sale()
+                    }) {
+                        listing.withdraw();
                     }
-                    ApproachPass::clear_player_interest(country, player_id);
+                    if let Some(club) = country.club_mut(club_id) {
+                        club.transfer_plan.public_sales.remove(&player_id);
+                        club.transfer_plan.transfer_broadcasts.remove(&player_id);
+                    }
                 }
             }
         }
+        Self::reconcile_stale_market_statuses(country);
     }
 
-    /// Drop club-decided listings that would push a position group on the
-    /// main team below a minimum. Player-initiated listings (REQ/UNH) and
-    /// free-transfer releases for under-16s bypass the cap — those must
-    /// be honoured regardless of depth.
-    ///
-    /// Without this, the pipeline's below-average / surplus / aging /
-    /// contract-expiring paths can independently flag every goalkeeper
-    /// in a club whose squad-wide CA average sits above the keepers', and
-    /// the result is a team with zero recognised goalkeepers.
-    /// Clear the sell intent for players whose listing the depth cap
-    /// rejected. Returns them to normal squad handling: renewal offers,
-    /// coach evaluation and the `Lst` badge reconciliation all key off
-    /// `is_transfer_listed`, and all three are dead while it is stuck on
-    /// with no listing behind it.
+    /// A refused loan cannot disturb an independent sale.
     fn release_capped_listing_intent(country: &mut Country, capped_out: &[PendingListing]) {
         if capped_out.is_empty() {
             return;
@@ -569,15 +609,6 @@ impl ListingPass {
                 else {
                     continue;
                 };
-                if let Some(contract) = player.contract.as_mut() {
-                    contract.is_transfer_listed = false;
-                }
-                // The badge is the visible half of the same intent; a
-                // player the club cannot sell is not "transfer listed", and
-                // a player it cannot loan is not "loan listed" — the badge
-                // would silence his own playing-time complaints and hide
-                // him from the next audit for a listing that never comes.
-                player.statuses.remove(PlayerStatusType::Lst);
                 if dropped.listing_type == TransferListingType::Loan {
                     player.statuses.remove(PlayerStatusType::Loa);
                 }
@@ -599,7 +630,8 @@ impl ListingPass {
         const EXEMPT_REASONS: &[&str] = &[
             "dec_reason_player_requested",
             "dec_reason_player_unhappy",
-            "dec_reason_under16_release",
+            "dec_reason_wage_control",
+            "dec_reason_ffp_pressure",
         ];
 
         let (exempt, capped): (Vec<PendingListing>, Vec<PendingListing>) = listings
@@ -664,58 +696,37 @@ impl ListingPass {
                 })
                 .unwrap_or(0);
 
-            let exempt_in_group = result
+            let mut departures: FxHashSet<u32> = result
                 .iter()
-                .filter(|l| l.club_id == club_id)
-                .filter(|l| player_group(l.club_id, l.player_id) == Some(group))
-                .count();
-
-            // State-derived throttle: count players in this group that are
-            // ALREADY on a transfer / loan / free-transfer list from
-            // earlier passes. Each one occupies a "selling slot" until it
-            // moves on, so the cap emerges naturally from squad state
-            // instead of a hard-coded per-pass maximum. A club that has
-            // already put two backups on the market can't list a third
-            // this month; once one clears (either sells or gets delisted),
-            // a new slot opens next cycle. Exempt listings (REQ / UNH)
-            // aren't subject to this throttle — when the player wants out,
-            // he goes regardless of how full the selling queue is. This
-            // pass's own candidates are not "already listed": the board
-            // audit stamps the badge the day it decides, so a candidate
-            // used to count against his own slot.
-            let in_this_pass: FxHashSet<u32> = result
-                .iter()
-                .chain(group_listings.iter())
+                .filter(|l| {
+                    l.club_id == club_id && player_group(club_id, l.player_id) == Some(group)
+                })
                 .map(|l| l.player_id)
                 .collect();
-            let already_listed_in_group = find_main(club_id)
-                .map(|t| {
-                    t.players
+            if let Some(main) = find_main(club_id) {
+                departures.extend(
+                    main.players
                         .iter()
-                        .filter(|p| p.position().position_group() == group)
-                        .filter(|p| !in_this_pass.contains(&p.id))
                         .filter(|p| {
-                            p.statuses.has(PlayerStatusType::Lst)
-                                || p.statuses.has(PlayerStatusType::Loa)
-                                || p.statuses.has(PlayerStatusType::Frt)
+                            p.position().position_group() == group
+                                && (p.statuses.has(PlayerStatusType::Lst)
+                                    || p.statuses.has(PlayerStatusType::Loa)
+                                    || p.statuses.has(PlayerStatusType::Frt))
                         })
-                        .count()
-                })
-                .unwrap_or(0);
-
-            let min_to_keep = ListingBars::min_squad(group);
-            let slots_after_min = current_count.saturating_sub(min_to_keep);
-            let max_can_list = slots_after_min
-                .saturating_sub(exempt_in_group)
-                .saturating_sub(already_listed_in_group);
-
-            // Worst-CA players get listed first
+                        .map(|p| p.id),
+                );
+            }
+            let slots = current_count.saturating_sub(ListingBars::min_squad(group));
             group_listings.sort_by_key(|l| player_ca(l.club_id, l.player_id));
 
-            let mut kept = group_listings;
-            let refused = kept.split_off(max_can_list.min(kept.len()));
-            result.extend(kept);
-            capped_out.extend(refused);
+            for row in group_listings {
+                if departures.contains(&row.player_id) || departures.len() < slots {
+                    departures.insert(row.player_id);
+                    result.push(row);
+                } else {
+                    capped_out.push(row);
+                }
+            }
         }
 
         (result, capped_out)
@@ -811,11 +822,17 @@ impl ListingPass {
         current_window: Option<(NaiveDate, NaiveDate)>,
         presence: MarketPresence,
     ) -> ListingDecision {
+        if Self::retains_cover(player, date) {
+            return ListingDecision::Keep;
+        }
         if player.held_for_campaign(date) && player.pathway_stage() != PathwayStage::LoanOut {
             return ListingDecision::Keep;
         }
-        if let Some(decision) = Self::already_settled(player, presence) {
-            return decision;
+        if player.is_on_loan()
+            || presence.loan_listed_since.is_some()
+            || player.statuses.has(PlayerStatusType::Frt)
+        {
+            return ListingDecision::Keep;
         }
         let flagged_for_sale = player
             .contract
@@ -825,20 +842,19 @@ impl ListingPass {
             .contract
             .as_ref()
             .is_some_and(|c| matches!(c.squad_status, PlayerSquadStatus::NotNeeded));
-        if let Some(decision) = Self::loan_row_verdict(
-            player,
-            date,
-            presence,
-            flagged_for_sale,
-            labelled_not_needed,
-        ) {
-            return decision;
-        }
         // Would the club entertain a loan of this man at all? Read once
         // — every loan arm below consults it, and a sale never does: a
         // club may decide to SELL its starter, and lending him out is a
         // different question with its own price.
-        let parent_holds = !LoanAssetGuard::willingness_for(club, player, date).entertains();
+        let parent_holds = !LoanAssetGuard::willingness_for(club, player, date).entertains()
+            || player
+                .release_decision(club.id, date)
+                .is_some_and(|r| !r.approved())
+            || player.is_transfer_protected(date, current_window)
+                && !player.released_for_minutes(date)
+                && !club.transfer_plan.loan_out_candidates.iter().any(|c| {
+                    c.player_id == player.id && c.reason == LoanOutReason::DevelopmentPathway
+                });
 
         if let Some(decision) =
             Self::decided_elsewhere(player, club, date, flagged_for_sale, parent_holds)
@@ -1009,7 +1025,7 @@ impl ListingPass {
         // which is simply a mature player, not a selling point.
         let peaked_age = ListingBars::aging(player.position().position_group()).saturating_sub(2);
         if age >= peaked_age && pa <= ca {
-            return ListingDecision::Transfer {
+            return ListingDecision::ConsiderSale {
                 reason: "dec_reason_peaked_declining".to_string(),
             };
         }
@@ -1029,7 +1045,7 @@ impl ListingPass {
         }
 
         // Default: transfer
-        ListingDecision::Transfer {
+        ListingDecision::ConsiderSale {
             reason: base_reason,
         }
     }
@@ -1175,7 +1191,7 @@ impl ListingPass {
         if (1.0 - conviction) * decay < Self::RUNOUT_SELL_PRESSURE {
             return None;
         }
-        Some(ListingDecision::Transfer {
+        Some(ListingDecision::ConsiderSale {
             reason: "dec_reason_contract_expiring".to_string(),
         })
     }
@@ -1343,9 +1359,7 @@ impl ListingPass {
         group_count > min_to_keep
     }
 
-    /// The main roster's own numeric evaluation — the one pass allowed to
-    /// decide, on the club's behalf, that a player it never flagged is for
-    /// sale, on loan, or released.
+    /// A sale recommendation from squad analysis remains private.
     fn main_squad_listings(
         country: &Country,
         scope: &ClubListingScope<'_>,
@@ -1353,15 +1367,14 @@ impl ListingPass {
         squad_analysis: &SquadAnalysis,
         current_window: Option<(NaiveDate, NaiveDate)>,
         listings_to_add: &mut Vec<PendingListing>,
-        listings_to_upgrade: &mut Vec<(u32, CurrencyValue)>,
+        private: &mut Vec<(u32, u32)>,
     ) {
         let club = scope.club;
         let date = scope.date;
-        let price_level = scope.price_level;
         let decided_by = &scope.decided_by;
 
         for player in &main_team.players.players {
-            let presence = MarketPresence::of(&country.transfer_market, player.id);
+            let presence = scope.presence(player.id);
             match ListingPass::evaluate_player_listing(
                 player,
                 squad_analysis,
@@ -1371,16 +1384,6 @@ impl ListingPass {
                 presence,
             ) {
                 ListingDecision::Keep => {}
-                ListingDecision::UpgradeLoanToTransfer => {
-                    let asking_price = AskingPrice::calculate_asking_price(
-                        player,
-                        country,
-                        club,
-                        date,
-                        price_level,
-                    );
-                    listings_to_upgrade.push((player.id, asking_price));
-                }
                 ListingDecision::FreeTransfer => {
                     let free_price = CurrencyValue {
                         amount: 0.0,
@@ -1397,34 +1400,23 @@ impl ListingPass {
                         loan_purpose: None,
                     });
                 }
-                ListingDecision::Transfer { reason } => {
-                    let asking_price = AskingPrice::calculate_asking_price(
-                        player,
-                        country,
-                        club,
-                        date,
-                        price_level,
-                    );
-                    listings_to_add.push(PendingListing {
-                        player_id: player.id,
-                        club_id: club.id,
-                        team_id: main_team.id,
-                        asking_price,
-                        listing_type: TransferListingType::Transfer,
-                        reason,
-                        decided_by: decided_by.clone(),
-                        loan_purpose: None,
-                    });
+                ListingDecision::ConsiderSale { reason } => {
+                    if !presence.for_sale
+                        && reason != "dec_reason_player_requested"
+                        && reason != "dec_reason_player_unhappy"
+                    {
+                        private.push((club.id, player.id));
+                    }
                 }
                 ListingDecision::Loan { reason, purpose } => {
+                    if !player.placement_term_available(date) {
+                        continue;
+                    }
                     listings_to_add.push(PendingListing {
                         player_id: player.id,
                         club_id: club.id,
                         team_id: main_team.id,
-                        asking_price: CurrencyValue {
-                            amount: 0.0,
-                            currency: Currency::Usd,
-                        },
+                        asking_price: LoanPipeline::public_fee(country, club, player, scope.date),
                         listing_type: TransferListingType::Loan,
                         reason,
                         decided_by: decided_by.clone(),
@@ -1435,182 +1427,87 @@ impl ListingPass {
         }
     }
 
-    /// Explicit club listings outside the main squad. The numeric evaluation
-    /// deliberately reads only the main roster — its triggers measure players
-    /// against main-squad analysis and must not auto-list reserve or youth
-    /// players — but a badge another system stamped, and a formal request a
-    /// senior reserve made, must still become a market row, or the player is
-    /// stranded flagged-but-invisible to every buyer.
-    fn reserve_squad_listings(
+    fn authorised_listings(
         country: &Country,
         scope: &ClubListingScope<'_>,
-        listings_to_add: &mut Vec<PendingListing>,
-        listings_to_upgrade: &mut Vec<(u32, CurrencyValue)>,
-    ) {
-        for team in scope.club.teams.teams.iter().skip(1) {
-            for player in &team.players.players {
-                if player.is_on_loan() {
-                    continue;
-                }
-                if player.statuses.has(PlayerStatusType::Loa) && player.contract.is_some() {
-                    Self::reserve_loan_listing(
-                        country,
-                        scope,
-                        team,
-                        player,
-                        listings_to_add,
-                        listings_to_upgrade,
-                    );
-                    continue;
-                }
-                if Self::reserve_requested_listing(country, scope, team, player, listings_to_add) {
-                    continue;
-                }
-                Self::reserve_flagged_listing(country, scope, team, player, listings_to_add);
-            }
-        }
-    }
-
-    fn reserve_loan_listing(
-        country: &Country,
-        scope: &ClubListingScope<'_>,
-        team: &Team,
-        player: &Player,
-        listings_to_add: &mut Vec<PendingListing>,
-        listings_to_upgrade: &mut Vec<(u32, CurrencyValue)>,
+        pending: &mut Vec<PendingListing>,
     ) {
         let club = scope.club;
-        let date = scope.date;
-        match country.transfer_market.get_listing_by_player(player.id) {
-            None if !LoanAssetGuard::willingness_for(club, player, date).entertains() => {}
-            None => {
-                listings_to_add.push(PendingListing {
-                    player_id: player.id,
-                    club_id: club.id,
-                    team_id: team.id,
-                    asking_price: CurrencyValue {
-                        amount: 0.0,
-                        currency: Currency::Usd,
-                    },
-                    listing_type: TransferListingType::Loan,
-                    reason: "dec_reason_club_listed".to_string(),
-                    decided_by: scope.decided_by.clone(),
-                    loan_purpose: Some(LoanOutReason::LackOfPlayingTime),
-                });
-            }
-            Some(existing) => {
-                let flagged_for_sale = player
-                    .contract
-                    .as_ref()
-                    .map(|contract| contract.is_transfer_listed)
-                    .unwrap_or(false);
-                if existing.listing_type == TransferListingType::Loan
-                    && flagged_for_sale
-                    && (date - existing.listed_date).num_days() >= LOAN_UNSOLD_UPGRADE_DAYS
+        for (index, team) in club.teams.teams.iter().enumerate() {
+            for p in team.players.iter() {
+                if let Some(sale) = club.transfer_plan.public_sales.get(&p.id)
+                    && !scope.presence(p.id).for_sale
                 {
-                    let asking_price = AskingPrice::calculate_asking_price(
-                        player,
-                        country,
-                        club,
-                        date,
-                        scope.price_level,
-                    );
-                    listings_to_upgrade.push((player.id, asking_price));
+                    let asking_price = match sale.evidence {
+                        SaleGrounds::Board { minimum, .. } => {
+                            CurrencyValue::new(minimum as f64, Currency::Usd)
+                        }
+                        _ => AskingPrice::calculate_asking_price(
+                            p,
+                            country,
+                            club,
+                            scope.date,
+                            scope.price_level,
+                        ),
+                    };
+                    pending.push(PendingListing {
+                        player_id: p.id,
+                        club_id: club.id,
+                        team_id: team.id,
+                        asking_price,
+                        listing_type: TransferListingType::Transfer,
+                        reason: sale.reason().into(),
+                        decided_by: if matches!(sale.evidence, SaleGrounds::Board { .. }) {
+                            "dec_decided_board".into()
+                        } else {
+                            scope.decided_by.clone()
+                        },
+                        loan_purpose: None,
+                    });
+                }
+                if index > 0
+                    && let Some(ListingDecision::Loan { reason, purpose }) =
+                        Self::loan_candidacy_verdict(p, club)
+                    && scope.presence(p.id).loan_listed_since.is_none()
+                    && p.placement_term_available(scope.date)
+                    && !Self::retains_cover(p, scope.date)
+                    && LoanAssetGuard::for_approach(club, p, scope.date, &country.code).entertains()
+                {
+                    pending.push(PendingListing {
+                        player_id: p.id,
+                        club_id: club.id,
+                        team_id: team.id,
+                        asking_price: LoanPipeline::public_fee(country, club, p, scope.date),
+                        listing_type: TransferListingType::Loan,
+                        reason,
+                        decided_by: scope.decided_by.clone(),
+                        loan_purpose: Some(purpose),
+                    });
                 }
             }
         }
     }
 
-    fn reserve_requested_listing(
-        country: &Country,
-        scope: &ClubListingScope<'_>,
-        team: &Team,
-        player: &Player,
-        listings_to_add: &mut Vec<PendingListing>,
-    ) -> bool {
-        if !team.team_type.is_senior_reserve() {
-            return false;
-        }
-        let is_youth_contract = player
-            .contract
-            .as_ref()
-            .map(|contract| contract.contract_type == ContractType::Youth)
-            .unwrap_or(false);
-        if is_youth_contract || player.contract.is_none() {
-            return false;
-        }
-        let requested = player.statuses.has(PlayerStatusType::Req);
-        let asking = player.is_asking_to_leave(scope.date);
-        let already_on_market = MarketPresence::of(&country.transfer_market, player.id).for_sale
-            || player.statuses.has(PlayerStatusType::Frt);
-        if !asking || already_on_market {
-            return false;
-        }
-
-        let asking_price = AskingPrice::calculate_asking_price(
-            player,
-            country,
-            scope.club,
-            scope.date,
-            scope.price_level,
-        );
-        listings_to_add.push(PendingListing {
-            player_id: player.id,
-            club_id: scope.club.id,
-            team_id: team.id,
-            asking_price,
-            listing_type: TransferListingType::Transfer,
-            reason: if requested {
-                "dec_reason_player_requested".to_string()
-            } else {
-                "dec_reason_player_unhappy".to_string()
-            },
-            decided_by: scope.decided_by.clone(),
-            loan_purpose: None,
-        });
-        true
+    fn requests_football(p: &Player) -> bool {
+        p.statuses.has(PlayerStatusType::Req)
+            && p.transfer_request_reasons
+                .contains(&TransferRequestReason::WantsFirstTeamFootball)
+            && p.contract
+                .as_ref()
+                .is_some_and(|c| c.contract_type != ContractType::Youth)
     }
 
-    fn reserve_flagged_listing(
-        country: &Country,
-        scope: &ClubListingScope<'_>,
-        team: &Team,
-        player: &Player,
-        listings_to_add: &mut Vec<PendingListing>,
-    ) {
-        let flagged = player
-            .contract
-            .as_ref()
-            .map(|contract| contract.is_transfer_listed)
-            .unwrap_or(false);
-        if !flagged {
-            return;
-        }
-        if MarketPresence::of(&country.transfer_market, player.id).for_sale
-            || player.statuses.has(PlayerStatusType::Loa)
-            || player.statuses.has(PlayerStatusType::Frt)
-        {
-            return;
-        }
-        let asking_price = AskingPrice::calculate_asking_price(
-            player,
-            country,
-            scope.club,
-            scope.date,
-            scope.price_level,
-        );
-        listings_to_add.push(PendingListing {
-            player_id: player.id,
-            club_id: scope.club.id,
-            team_id: team.id,
-            asking_price,
-            listing_type: TransferListingType::Transfer,
-            reason: "dec_reason_club_listed".to_string(),
-            decided_by: scope.decided_by.clone(),
-            loan_purpose: None,
-        });
+    fn retains_cover(p: &Player, date: NaiveDate) -> bool {
+        Self::requests_football(p)
+            && (p.move_is_agreed()
+                || p.pending_pre_contract().is_some()
+                || p.mind.career.history.home.cover
+                    && p.mind
+                        .career
+                        .history
+                        .answer
+                        .is_some_and(|(_, _, review)| review > date))
     }
-
     /// Put the collected decisions on the market: a row, a badge, the
     /// decision-history line the flag-setter did not already write, and — for
     /// a club-decided sale nobody asked for — the conversation it deserves.
@@ -1620,260 +1517,82 @@ impl ListingPass {
         summary: &mut TransferActivitySummary,
         listings_to_add: Vec<PendingListing>,
     ) {
-        // Apply listings
-        for listing_data in listings_to_add {
-            let status_type = match listing_data.listing_type {
-                TransferListingType::Loan => PlayerStatusType::Loa,
-                TransferListingType::EndOfContract => PlayerStatusType::Frt,
-                _ => PlayerStatusType::Lst,
+        for mut listing_data in listings_to_add {
+            let Some((listing, add_decision)) = listing_data.prepare(country, date) else {
+                continue;
             };
-
-            let movement = match listing_data.listing_type {
-                TransferListingType::Loan => "dec_loan_listed",
-                TransferListingType::EndOfContract => "dec_free_transfer_listed",
-                _ => "dec_transfer_listed",
-            };
-
-            // Captured before `listing_data.listing_type` is moved into the
-            // listing below — an end-of-contract listing is the under-16
-            // free release and is the only producer of this listing type.
-            let is_under16_release = matches!(
-                listing_data.listing_type,
-                TransferListingType::EndOfContract
-            );
-
-            // Mirror it onto the team's own list, which is what the web
-            // team-transfers page reads. One producer writes both, so a
-            // listed player can never show on one surface and not the
-            // other.
-            let mirrored =
-                TransferItem::new(listing_data.player_id, listing_data.asking_price.clone());
+            let (status_type, movement) = listing_data.status_and_movement();
+            let is_under16_release =
+                listing_data.listing_type == TransferListingType::EndOfContract;
             let player_initiated = listing_data.reason == "dec_reason_player_requested"
                 || listing_data.reason == "dec_reason_player_unhappy";
-            let mut listing = TransferListing::new(
-                listing_data.player_id,
-                listing_data.club_id,
-                listing_data.team_id,
-                listing_data.asking_price,
-                date,
-                listing_data.listing_type,
-            );
-            if player_initiated && listing.listing_type == TransferListingType::Transfer {
-                listing.origin = TransferListingOrigin::PlayerAsked;
-            }
-
             country.transfer_market.add_listing(listing);
             summary.total_listings += 1;
-
-            // The loan row and the pathway stage are the same decision,
-            // so the one producer writes both and the purpose survives to
-            // the borrower.
             if let Some(purpose) = listing_data.loan_purpose
                 && let Some(club) = country
                     .clubs
                     .iter_mut()
                     .find(|c| c.id == listing_data.club_id)
             {
-                club.on_pathway_loan_staged(listing_data.player_id, purpose, date);
+                let id = listing_data.player_id;
+                // Publication acknowledges the coach's decision. A badge can
+                // also arrive without any prior decision from the pathway.
+                if !club
+                    .transfer_plan
+                    .loan_out_candidates
+                    .iter()
+                    .any(|c| c.player_id == id && c.from_pathway)
+                {
+                    club.on_pathway_loan_staged(id, purpose, date);
+                }
+                LoanPipeline::list_loan_out_candidate(country, listing_data.club_id, id, date);
             }
 
-            for club in &mut country.clubs {
-                for team in &mut club.teams.teams {
-                    if team.id == listing_data.team_id {
-                        team.transfer_list.add(mirrored.clone());
-                    }
-                    if let Some(player) = team
-                        .players
-                        .players
-                        .iter_mut()
-                        .find(|p| p.id == listing_data.player_id)
-                    {
-                        if !player.statuses.has(status_type) {
-                            player.statuses.add(date, status_type);
-                        }
-                        // An end-of-contract listing is the under-16 free
-                        // release. Record the explicit origin so when the
-                        // deal lapses the free-agent sweep labels the
-                        // departure as an under-16 release rather than
-                        // falling back to a generic mutual agreement.
-                        if is_under16_release {
-                            player.set_release_reason(FreeAgentReleaseReason::Under16Release);
-                        }
-                        // `dec_reason_club_listed` materializes a flag another
-                        // system set (`contract.is_transfer_listed`) — that
-                        // system already wrote the decision-history entry with
-                        // the real reason (surplus trim, salary fallback) when
-                        // it flagged the player. Adding a second, vaguer entry
-                        // here duplicated the decision on the player page; the
-                        // flag-setter owns the history.
-                        if listing_data.reason != "dec_reason_club_listed" {
-                            player.decision_history.add(
-                                date,
-                                movement.to_string(),
-                                listing_data.reason.clone(),
-                                listing_data.decided_by.clone(),
-                            );
-                        }
-                        // A CLUB-decision transfer listing for a player who
-                        // never asked out is the "you're not in my plans"
-                        // conversation — say it to his face instead of
-                        // letting him find out from the transfer page.
-                        // Player-initiated listings (his own request, his
-                        // own hardened unhappiness) need no telling.
-                        if status_type == PlayerStatusType::Lst
-                            && !player_initiated
-                            && !is_under16_release
-                        {
-                            let magnitude = HappinessConfig::default().catalog.told_not_in_plans;
-                            player.happiness.add_event_with_cooldown(
-                                HappinessEventType::ToldNotInPlans,
-                                magnitude,
-                                180,
-                            );
-                        }
-                    }
+            if let Some(player) = country.club_mut(listing_data.club_id).and_then(|club| {
+                club.teams
+                    .teams
+                    .iter_mut()
+                    .find_map(|team| team.players.find_mut(listing_data.player_id))
+            }) {
+                if !player.statuses.has(status_type) {
+                    player.statuses.add(date, status_type);
+                }
+                // An end-of-contract listing is the under-16 free
+                // release. Record the explicit origin so when the
+                // deal lapses the free-agent sweep labels the
+                // departure as an under-16 release rather than
+                // falling back to a generic mutual agreement.
+                if is_under16_release {
+                    player.set_release_reason(FreeAgentReleaseReason::Under16Release);
+                }
+                // A decision already recorded by the board needs no second entry.
+                if add_decision {
+                    player.decision_history.add(
+                        date,
+                        movement.to_string(),
+                        listing_data.reason.clone(),
+                        listing_data.decided_by.clone(),
+                    );
+                }
+                // A CLUB-decision transfer listing for a player who
+                // never asked out is the "you're not in my plans"
+                // conversation — say it to his face instead of
+                // letting him find out from the transfer page.
+                // Player-initiated listings (his own request, his
+                // own hardened unhappiness) need no telling.
+                if status_type == PlayerStatusType::Lst && !player_initiated && !is_under16_release
+                {
+                    let magnitude = HappinessConfig::default().catalog.told_not_in_plans;
+                    player.happiness.add_event_with_cooldown(
+                        HappinessEventType::ToldNotInPlans,
+                        magnitude,
+                        180,
+                    );
                 }
             }
         }
     }
 
-    /// Upgrade stale loan listings to permanent listings. In-place: same row,
-    /// same `listed_date` — only the type, origin and asking price change, so
-    /// the listing's age keeps the time already served on the loan list.
-    fn upgrade_stale_loan_listings(
-        country: &mut Country,
-        date: NaiveDate,
-        summary: &mut TransferActivitySummary,
-        listings_to_upgrade: Vec<(u32, CurrencyValue)>,
-    ) {
-        // Upgrade stale loan listings to permanent listings (see the
-        // collection above). In-place: same row, same `listed_date` — only
-        // the type, origin and asking price change, so the listing's age
-        // keeps the time already served on the loan list.
-        for (player_id, asking_price) in listings_to_upgrade {
-            let Some(listing) = country.transfer_market.listings.iter_mut().find(|l| {
-                l.player_id == player_id
-                    && l.listing_type == TransferListingType::Loan
-                    && l.status == TransferListingStatus::Available
-            }) else {
-                continue;
-            };
-            let player_asked = country
-                .clubs
-                .iter()
-                .flat_map(|c| &c.teams.teams)
-                .flat_map(|t| &t.players.players)
-                .find(|p| p.id == player_id)
-                .is_some_and(|p| {
-                    p.is_asking_to_leave(date)
-                        && !p.contract.as_ref().is_some_and(|c| {
-                            c.is_transfer_listed
-                                || matches!(c.squad_status, PlayerSquadStatus::NotNeeded)
-                        })
-                });
-            listing.listing_type = TransferListingType::Transfer;
-            listing.origin = if player_asked {
-                TransferListingOrigin::PlayerAsked
-            } else {
-                TransferListingOrigin::SellerListed
-            };
-            listing.asking_price = asking_price.clone();
-            listing.original_asking_price = asking_price;
-            summary.total_listings += 1;
-            for club in &mut country.clubs {
-                let club_id = club.id;
-                let mut converted = false;
-                for team in &mut club.teams.teams {
-                    if let Some(player) =
-                        team.players.players.iter_mut().find(|p| p.id == player_id)
-                    {
-                        if !player.statuses.has(PlayerStatusType::Lst) {
-                            player.statuses.add(date, PlayerStatusType::Lst);
-                        }
-                        // No decision-history entry: the flag-setter (surplus
-                        // trim / salary fallback) already recorded the listing
-                        // decision when it stamped `is_transfer_listed`.
-                        //
-                        // The pathway does move: half a year on the loan
-                        // market with no borrower, converted to a sale, is
-                        // the club finished with him.
-                        player.on_pathway_advanced(
-                            club_id,
-                            PathwayStage::MoveOn,
-                            PlayerPlan::SHORT_REVIEW_DAYS,
-                            date,
-                        );
-                        converted = true;
-                    }
-                }
-                if converted {
-                    club.transfer_plan
-                        .loan_out_candidates
-                        .retain(|c| c.player_id != player_id);
-                }
-            }
-        }
-    }
-
-    /// An incoming loan or an existing listing settles the market decision.
-    fn already_settled(player: &Player, presence: MarketPresence) -> Option<ListingDecision> {
-        // Loan players belong to another club — cannot be listed by the loan club
-        if player.is_on_loan() {
-            return Some(ListingDecision::Keep);
-        }
-
-        // Already on the market — read the market rows, not the badges.
-        // `Lst` / `Loa` are claims about the market and this pass is what
-        // makes them true: the board audit stamps the badge the day it
-        // decides. Treating the badge as proof of a row stranded every
-        // board-listed main-squad player — badge, no row, nothing for a
-        // buyer, the seller push or the board's stranded review to read — while
-        // the reconcile stripped the badge again and the renewal manager
-        // saw a clean player. A free-transfer release is a decision
-        // already made.
-        if presence.for_sale || player.statuses.has(PlayerStatusType::Frt) {
-            return Some(ListingDecision::Keep);
-        }
-
-        None
-    }
-
-    /// He is on the loan market already: the row upgrades in place, or the
-    /// loan market keeps him.
-    fn loan_row_verdict(
-        player: &Player,
-        date: NaiveDate,
-        presence: MarketPresence,
-        flagged_for_sale: bool,
-        labelled_not_needed: bool,
-    ) -> Option<ListingDecision> {
-        if let Some(loan_listed_since) = presence.loan_listed_since {
-            // On the loan market. The row upgrades in place to a permanent
-            // listing — the reserve branch's rule, on the same clock —
-            // when the player himself wants out, or when the club has also
-            // decided to sell and half a year has found no borrower.
-            // Otherwise the loan market keeps him.
-            let player_wants_out = player.is_asking_to_leave(date);
-            let club_wants_sale = flagged_for_sale
-                || player.statuses.has(PlayerStatusType::Lst)
-                || labelled_not_needed;
-            let unsold_for_months =
-                (date - loan_listed_since).num_days() >= LOAN_UNSOLD_UPGRADE_DAYS;
-            if player_wants_out || (club_wants_sale && unsold_for_months) {
-                return Some(ListingDecision::UpgradeLoanToTransfer);
-            }
-            return Some(ListingDecision::Keep);
-        }
-
-        None
-    }
-
-    /// What has already been decided about him goes on the market as it
-    /// stands: his own request, a grievance that has hardened, a loan his
-    /// club still means, and a listing his club made. The checks after this
-    /// guard the pass's own reading of him and are no second say on any of
-    /// these. A just-appointed head coach still reviews the old regime's
-    /// listings before they go up.
     fn decided_elsewhere(
         player: &Player,
         club: &Club,
@@ -1881,10 +1600,14 @@ impl ListingPass {
         flagged_for_sale: bool,
         parent_holds: bool,
     ) -> Option<ListingDecision> {
-        // His own exit outranks the club's: the request is listed under his
-        // reason and exempted from the position-group minimums.
+        if !parent_holds
+            && player.placement_term_available(date)
+            && let Some(loan) = Self::loan_candidacy_verdict(player, club)
+        {
+            return Some(loan);
+        }
         if player.statuses.has(PlayerStatusType::Req) {
-            return Some(ListingDecision::Transfer {
+            return Some(ListingDecision::ConsiderSale {
                 reason: "dec_reason_player_requested".to_string(),
             });
         }
@@ -1895,12 +1618,9 @@ impl ListingPass {
             .held_for_days(PlayerStatusType::Unh, date)
             .is_some_and(|days| days >= UNHAPPY_LISTING_MIN_DAYS)
         {
-            return Some(ListingDecision::Transfer {
+            return Some(ListingDecision::ConsiderSale {
                 reason: "dec_reason_player_unhappy".to_string(),
             });
-        }
-        if !parent_holds && let Some(loan) = Self::loan_candidacy_verdict(player, club) {
-            return Some(loan);
         }
         let reviewing = club
             .transfer_plan
@@ -1909,7 +1629,7 @@ impl ListingPass {
         // The contract flag or the badge another club decision stamped.
         // `dec_reason_club_listed` writes no history: the decider already did.
         if !reviewing && (flagged_for_sale || player.statuses.has(PlayerStatusType::Lst)) {
-            return Some(ListingDecision::Transfer {
+            return Some(ListingDecision::ConsiderSale {
                 reason: "dec_reason_club_listed".to_string(),
             });
         }
@@ -2003,7 +1723,7 @@ impl ListingPass {
                 // He has not asked to go, and the grievance has not hardened:
                 // selling a man it has no use for is the club's own decision,
                 // and is listed as one.
-                SquadAssetClass::TrueSurplus => ListingDecision::Transfer {
+                SquadAssetClass::TrueSurplus => ListingDecision::ConsiderSale {
                     reason: "dec_reason_surplus_squad".to_string(),
                 },
             });
@@ -2178,7 +1898,7 @@ impl ListingPass {
         if rep_level.cycles_aging_squad() {
             let aging_threshold = ListingBars::aging(player.position().position_group());
             if age >= aging_threshold && ca_i < avg + 5 {
-                return Some(ListingDecision::Transfer {
+                return Some(ListingDecision::ConsiderSale {
                     reason: "dec_reason_aging_declining".to_string(),
                 });
             }
@@ -2218,7 +1938,7 @@ impl ListingPass {
         // actually wants to keep.
         let stalemate = ContractStalemate::assess(player, date, affordability);
         if stalemate.rejections_12m > 0 && stalemate.permits_listing() {
-            return Some(ListingDecision::Transfer {
+            return Some(ListingDecision::ConsiderSale {
                 reason: "dec_reason_contract_stalemate".to_string(),
             });
         }
@@ -2261,6 +1981,9 @@ impl ListingBars {
 }
 
 #[cfg(test)]
+mod outreach;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::academy::ClubAcademy;
@@ -2277,9 +2000,10 @@ mod tests {
     };
     use crate::{
         ClubColors, ClubFacilities, ClubFinances, ClubStatus, PersonAttributes, PlayerAttributes,
-        PlayerClubContract, PlayerCollection, PlayerPosition, PlayerPositionType, PlayerPositions,
-        PlayerSkills, PlayerStatistics, PlayerStatisticsHistoryItem, StaffCollection, Team,
-        TeamBuilder, TeamCollection, TeamReputation, TeamType, TrainingSchedule,
+        PlayerClubContract, PlayerCollection, PlayerPlan, PlayerPosition, PlayerPositionType,
+        PlayerPositions, PlayerSkills, PlayerStatistics, PlayerStatisticsHistoryItem,
+        StaffCollection, Team, TeamBuilder, TeamCollection, TeamReputation, TeamType,
+        TrainingSchedule,
     };
     use chrono::{Duration, NaiveDate, NaiveTime};
 
@@ -2320,7 +2044,7 @@ mod tests {
             .unwrap();
         let listing_id = country.transfer_market.negotiations[&id].listing_id;
         country.clubs[0].transfer_plan.loan_withdrawals.push(11);
-        ListingPass::withdraw_cancelled_loan_listings(&mut country, date);
+        ListingPass::withdraw_what_he_stopped_asking_for(&mut country, date);
         country.transfer_market.add_listing(TransferListing::new(
             11,
             1,
@@ -2495,11 +2219,45 @@ mod tests {
             player
         }
     }
+    fn mandate(country: &mut Country, id: u32, date: NaiveDate) {
+        use crate::club::board::sale::ForcedSaleTarget;
+        country.clubs[0].board.open_sale_mandate(
+            ForcedSaleTarget {
+                player_id: id,
+                asking_price: 345_000.0,
+            },
+            0.0,
+            date,
+        );
+    }
+
+    fn insist(p: &mut Player, today: NaiveDate) {
+        use crate::club::player::mind::GoalKind;
+        use crate::club::player::mind::objective::{Action, Measure, Objective};
+        p.statuses.add(today, PlayerStatusType::Req);
+        p.transfer_request_reasons
+            .push(TransferRequestReason::WantsFirstTeamFootball);
+        p.mind.career.history.owner = 100;
+        p.mind.career.objective = Some(Objective {
+            club: 100,
+            reason: GoalKind::PlayFirstTeamFootball,
+            plan: None,
+            action: Action::Move,
+            measure: Measure::Minutes,
+            baseline: 0,
+            progress: 0,
+            target: 500,
+            chosen: today,
+            review: today + Duration::days(60),
+            fallback: Some(Action::DiscussRole),
+            strength: 1.0,
+        });
+    }
 
     /// A regular who has asked to go, and the row the pass makes for him.
     fn listed_at_his_own_request(today: NaiveDate) -> Country {
         let mut player = Fixture::player(101);
-        player.statuses.add(today, PlayerStatusType::Req);
+        insist(&mut player, today);
         let club = Fixture::club(vec![Fixture::team(
             10,
             "main",
@@ -2514,6 +2272,41 @@ mod tests {
 
     fn the_player(country: &mut Country) -> &mut Player {
         &mut country.clubs[0].teams.teams[0].players.players[0]
+    }
+
+    #[test]
+    fn a_free_loan_does_not_change_the_purchase_ask_or_value() {
+        let day = Fixture::date(2026, 1, 1);
+        let p = Fixture::player(101);
+        let mut c = Fixture::country(Fixture::club(vec![Fixture::team(
+            10,
+            "main",
+            TeamType::Main,
+            vec![p],
+        )]));
+        let read = |country: &Country| {
+            let owner = &country.clubs[0];
+            let p = owner.teams.teams[0].players.find(101).unwrap();
+            (
+                p.value(day, 7000, 7000),
+                AskingPrice::calculate_asking_price(p, country, owner, day, 1.0).amount,
+            )
+        };
+        let base = read(&c);
+        c.transfer_market.add_listing(TransferListing::new(
+            101,
+            100,
+            10,
+            CurrencyValue::new(0.0, Currency::Usd),
+            day,
+            TransferListingType::Loan,
+        ));
+        ListingPass::reconcile_stale_market_statuses(&mut c);
+        assert!(the_player(&mut c).statuses.has(PlayerStatusType::Loa));
+        assert_eq!(read(&c), base);
+        c.transfer_market.listings[0].withdraw();
+        ListingPass::reconcile_stale_market_statuses(&mut c);
+        assert_eq!(read(&c), base);
     }
 
     #[test]
@@ -2579,12 +2372,8 @@ mod tests {
         assert_eq!(record.movement, "dec_listing_withdrawn");
         assert_eq!(record.date, today);
     }
-
-    /// A man the club has no use for, grumbling a month: neither a request
-    /// nor a grievance that has hardened, so the listing is the club's and
-    /// nothing he stops asking for takes it down.
     #[test]
-    fn a_grumbling_surplus_man_is_listed_by_the_club() {
+    fn unhappy_surplus_is_not_public_authority() {
         let today = Fixture::date(2026, 6, 12);
         let mut surplus = Fixture::player(106);
         surplus.contract.as_mut().unwrap().squad_status = PlayerSquadStatus::NotNeeded;
@@ -2604,9 +2393,9 @@ mod tests {
                 .get_listing_by_player(106)
                 .map(|l| l.origin)
         };
-        assert_eq!(origin(&country), Some(TransferListingOrigin::SellerListed));
+        assert!(origin(&country).is_none());
         ListingPass::withdraw_what_he_stopped_asking_for(&mut country, today + Duration::days(1));
-        assert_eq!(origin(&country), Some(TransferListingOrigin::SellerListed));
+        assert!(origin(&country).is_none());
     }
 
     #[test]
@@ -2662,7 +2451,7 @@ mod tests {
             MarketPresence::default(),
         );
         assert!(
-            matches!(decision, ListingDecision::Transfer { .. }),
+            matches!(decision, ListingDecision::ConsiderSale { .. }),
             "{decision:?}"
         );
     }
@@ -2690,7 +2479,7 @@ mod tests {
                 player_id: 109,
                 reason: LoanOutReason::LackOfPlayingTime,
                 status: LoanOutStatus::Listed,
-                loan_fee: 0.0,
+                loan_fee: None,
                 preferred_destination: LoanDestinationPreference::Any,
                 from_pathway: true,
                 band_target: None,
@@ -2708,7 +2497,7 @@ mod tests {
         club.teams.teams[0].players.players[0].on_listed_by_club("dec_reason_dead_wage", today);
         let decision = Fixture::decide(&club, today, None);
         assert!(
-            matches!(decision, ListingDecision::Transfer { ref reason } if reason == "dec_reason_club_listed"),
+            matches!(decision, ListingDecision::ConsiderSale { ref reason } if reason == "dec_reason_club_listed"),
             "{decision:?}"
         );
 
@@ -2718,7 +2507,7 @@ mod tests {
         asking.statuses.add(today, PlayerStatusType::Req);
         let decision = Fixture::decide(&club, today, None);
         assert!(
-            matches!(decision, ListingDecision::Transfer { ref reason } if reason == "dec_reason_player_requested"),
+            matches!(decision, ListingDecision::ConsiderSale { ref reason } if reason == "dec_reason_player_requested"),
             "{decision:?}"
         );
     }
@@ -2729,6 +2518,7 @@ mod tests {
     fn a_loan_the_club_still_means_goes_before_its_sale() {
         let today = Fixture::date(2026, 6, 12);
         let mut backup = Fixture::player(113);
+        backup.contract.as_mut().unwrap().expiration = Fixture::date(2028, 6, 30);
         TestDisplay::at_level(&mut backup, Fixture::date(2026, 1, 1), 78);
         backup.contract.as_mut().unwrap().squad_status = PlayerSquadStatus::MainBackupPlayer;
         backup.happiness.appearances_tracked = 30;
@@ -2744,7 +2534,7 @@ mod tests {
                 player_id: 113,
                 reason: LoanOutReason::LackOfPlayingTime,
                 status: LoanOutStatus::Identified,
-                loan_fee: 0.0,
+                loan_fee: None,
                 preferred_destination: LoanDestinationPreference::Any,
                 from_pathway: false,
                 band_target: None,
@@ -2799,7 +2589,7 @@ mod tests {
         club.teams.teams[0].players.players[0].on_listed_by_club("dec_reason_wage_relief", today);
         let decision = Fixture::decide(&club, today, None);
         assert!(
-            matches!(decision, ListingDecision::Transfer { .. }),
+            matches!(decision, ListingDecision::ConsiderSale { .. }),
             "{decision:?}"
         );
     }
@@ -2830,7 +2620,7 @@ mod tests {
             .on_listed_by_club("dec_reason_pathway_exhausted", home_on);
         let decision = Fixture::decide(&club, today, window);
         assert!(
-            matches!(decision, ListingDecision::Transfer { .. }),
+            matches!(decision, ListingDecision::ConsiderSale { .. }),
             "{decision:?}"
         );
     }
@@ -2855,13 +2645,13 @@ mod tests {
         club.teams.teams[0].players.players[0].on_listed_by_club("dec_reason_wage_relief", today);
         let decision = Fixture::decide(&club, today, None);
         assert!(
-            matches!(decision, ListingDecision::Transfer { ref reason } if reason == "dec_reason_club_listed"),
+            matches!(decision, ListingDecision::ConsiderSale { ref reason } if reason == "dec_reason_club_listed"),
             "{decision:?}"
         );
     }
 
     #[test]
-    fn a_long_unhappiness_counts_as_asking_until_it_lifts() {
+    fn long_unhappiness_alone_does_not_authorise_a_public_sale() {
         let today = Fixture::date(2026, 6, 12);
         let mut player = Fixture::player(101);
         player
@@ -2876,22 +2666,7 @@ mod tests {
         let mut country = Fixture::country(club);
         let mut summary = TransferActivitySummary::new();
         ListingPass::list_players_from_pipeline(&mut country, today, &mut summary);
-        assert_eq!(
-            country.transfer_market.listings[0].origin,
-            TransferListingOrigin::PlayerAsked
-        );
-
-        ListingPass::withdraw_what_he_stopped_asking_for(&mut country, today);
-        assert_eq!(country.transfer_market.listings.len(), 1);
-
-        the_player(&mut country)
-            .statuses
-            .remove(PlayerStatusType::Unh);
-        ListingPass::withdraw_what_he_stopped_asking_for(&mut country, today);
-        assert_eq!(
-            country.transfer_market.listings[0].status,
-            TransferListingStatus::Cancelled
-        );
+        assert!(country.transfer_market.listings.is_empty());
     }
 
     #[test]
@@ -2926,7 +2701,7 @@ mod tests {
         let mut country = listed_at_his_own_request(today);
         let player = the_player(&mut country);
         player.statuses.remove(PlayerStatusType::Req);
-        player.contract.as_mut().unwrap().is_transfer_listed = true;
+        mandate(&mut country, 101, today);
 
         ListingPass::withdraw_what_he_stopped_asking_for(&mut country, today);
 
@@ -2943,11 +2718,7 @@ mod tests {
     fn the_club_deciding_to_sell_him_takes_the_listing_over_while_he_still_asks() {
         let today = Fixture::date(2026, 6, 12);
         let mut country = listed_at_his_own_request(today);
-        the_player(&mut country)
-            .contract
-            .as_mut()
-            .unwrap()
-            .is_transfer_listed = true;
+        mandate(&mut country, 101, today);
         ListingPass::withdraw_what_he_stopped_asking_for(&mut country, today);
         assert_eq!(
             country.transfer_market.listings[0].origin,
@@ -3032,8 +2803,8 @@ mod tests {
             "an unbacked badge must be cleared"
         );
         assert!(
-            has(102, PlayerStatusType::Lst),
-            "a flagged player keeps his badge"
+            !has(102, PlayerStatusType::Lst),
+            "a stale flag cannot support a badge"
         );
         assert!(
             has(103, PlayerStatusType::Lst),
@@ -3045,7 +2816,7 @@ mod tests {
     /// candidate is stale and cleared; a candidate or an active loan listing
     /// keeps it.
     #[test]
-    fn reconcile_clears_stale_loan_badge_but_keeps_candidates_and_listings() {
+    fn reconcile_requires_a_market_row_for_a_loan_badge() {
         let today = Fixture::date(2026, 5, 1);
         let mut stale = Fixture::player(201);
         stale.statuses.add(today, PlayerStatusType::Loa);
@@ -3067,7 +2838,7 @@ mod tests {
                 player_id: 202,
                 reason: LoanOutReason::LackOfPlayingTime,
                 status: LoanOutStatus::Listed,
-                loan_fee: 0.0,
+                loan_fee: None,
                 preferred_destination: LoanDestinationPreference::Any,
                 from_pathway: false,
                 band_target: None,
@@ -3099,8 +2870,8 @@ mod tests {
             "an unbacked loan badge must be cleared"
         );
         assert!(
-            has(202, PlayerStatusType::Loa),
-            "a loan-out candidate keeps his badge"
+            !has(202, PlayerStatusType::Loa),
+            "a candidate alone is not public"
         );
         assert!(
             has(203, PlayerStatusType::Loa),
@@ -3137,7 +2908,7 @@ mod tests {
         assert!(
             matches!(
                 ListingPass::contract_runout_verdict(&doomed, today, reading(130), 100),
-                Some(ListingDecision::Transfer { .. })
+                Some(ListingDecision::ConsiderSale { .. })
             ),
             "a player the club does not rate must reach the market before expiry"
         );
@@ -3243,7 +3014,7 @@ mod tests {
             MarketPresence::default(),
         );
         assert!(
-            matches!(decision, ListingDecision::Transfer { .. }),
+            matches!(decision, ListingDecision::ConsiderSale { .. }),
             "a formal request is listed even during the review window — saw {:?}",
             decision
         );
@@ -3271,6 +3042,7 @@ mod tests {
             ],
         )]);
         let mut country = Fixture::country(club);
+        mandate(&mut country, 101, today);
         let mut summary = TransferActivitySummary::new();
         ListingPass::list_players_from_pipeline(&mut country, today, &mut summary);
         assert_eq!(
@@ -3305,7 +3077,7 @@ mod tests {
     fn player_requested_listing_needs_no_telling() {
         let today = Fixture::date(2026, 6, 12);
         let mut player = Fixture::player(101);
-        player.statuses.add(today, PlayerStatusType::Req);
+        insist(&mut player, today);
         let club = Fixture::club(vec![Fixture::team(
             10,
             "main",
@@ -3355,12 +3127,57 @@ mod tests {
                 player_id: 101,
                 reason: LoanOutReason::Surplus,
                 status: LoanOutStatus::Identified,
-                loan_fee: 0.0,
+                loan_fee: None,
                 preferred_destination: LoanDestinationPreference::Any,
                 from_pathway: false,
                 band_target: None,
             });
         Fixture::country(club)
+    }
+
+    #[test]
+    fn listing_snapshot_agrees_with_public_rows_for_each_owner_and_route() {
+        let day = Fixture::date(2026, 6, 12);
+        let mut market = TransferMarket::new();
+        let listing = |owner, kind| {
+            TransferListing::new(
+                101,
+                owner,
+                10,
+                CurrencyValue::new(1_000.0, Currency::Usd),
+                day,
+                kind,
+            )
+        };
+        let mut cold = listing(100, TransferListingType::Transfer);
+        cold.origin = TransferListingOrigin::SyntheticUnsolicited;
+        market.listings.push(cold);
+        let mut cancelled = listing(200, TransferListingType::Loan);
+        cancelled.withdraw();
+        market.listings.push(cancelled);
+        let mut pending = listing(100, TransferListingType::Loan);
+        pending.status = TransferListingStatus::InNegotiation;
+        pending.defer_withdrawal(true);
+        market.listings.push(pending);
+        let mut later = listing(100, TransferListingType::Loan);
+        later.listed_date = day.succ_opt().unwrap();
+        market.listings.push(later);
+        market
+            .listings
+            .push(listing(200, TransferListingType::Transfer));
+        market
+            .listings
+            .push(listing(300, TransferListingType::EndOfContract));
+        let index = MarketPresence::snapshot(&market);
+        for owner in [100, 200, 300, 400] {
+            let old = MarketPresence::of(&market, owner, 101);
+            let found = index.get(&(owner, 101)).copied().unwrap_or_default();
+            assert_eq!(found.for_sale, old.for_sale);
+            assert_eq!(found.loan_listed_since, old.loan_listed_since);
+        }
+        assert_eq!(index[&(100, 101)].loan_listed_since, Some(day));
+        assert!(!index[&(100, 101)].for_sale);
+        assert!(index[&(200, 101)].for_sale);
     }
 
     #[test]
@@ -3372,7 +3189,7 @@ mod tests {
         ListingPass::list_players_from_pipeline(&mut country, today, &mut summary);
 
         assert!(
-            MarketPresence::of(&country.transfer_market, 101)
+            MarketPresence::of(&country.transfer_market, country.clubs[0].id, 101)
                 .loan_listed_since
                 .is_none(),
             "he starts every match"
@@ -3380,7 +3197,7 @@ mod tests {
     }
 
     #[test]
-    fn a_reserve_the_club_listed_with_a_badge_reaches_the_market() {
+    fn a_reserve_badge_does_not_prove_authority() {
         let today = Fixture::date(2026, 6, 12);
         let mut reserve_player = Fixture::player(201);
         reserve_player.on_listed_by_club("dec_reason_pathway_exhausted", today);
@@ -3392,18 +3209,11 @@ mod tests {
         let mut summary = TransferActivitySummary::new();
 
         ListingPass::list_players_from_pipeline(&mut country, today, &mut summary);
-
-        assert!(
-            MarketPresence::of(&country.transfer_market, 201).for_sale,
-            "flag and badge with no row is invisible to every buyer"
-        );
+        assert!(!MarketPresence::of(&country.transfer_market, 100, 201).for_sale);
     }
 
     #[test]
-    fn flagged_reserve_player_reaches_market_with_own_team_id() {
-        // A player flagged `is_transfer_listed` on a non-main squad must
-        // still reach the country market — historically the listing pass
-        // only read the main roster and stranded him flagged-but-
+    fn authorised_reserve_player_reaches_market_with_own_team_id() {
         // invisible. The listing must carry his real team id.
         let today = Fixture::date(2026, 6, 12);
         let main_player = Fixture::player(101);
@@ -3418,6 +3228,7 @@ mod tests {
             Fixture::team(11, "reserve", TeamType::Reserve, vec![reserve_player]),
         ]);
         let mut country = Fixture::country(club);
+        mandate(&mut country, 201, today);
         let mut summary = TransferActivitySummary::new();
 
         ListingPass::list_players_from_pipeline(&mut country, today, &mut summary);
@@ -3446,9 +3257,8 @@ mod tests {
                 .iter()
                 .filter(|d| d.movement == "dec_transfer_listed")
                 .count(),
-            0,
-            "the listing pass must not write history for pre-flagged players — \
-             the flag-setter owns the entry"
+            1,
+            "publication is recorded once"
         );
     }
 
@@ -3479,45 +3289,25 @@ mod tests {
         let mut summary = TransferActivitySummary::new();
 
         ListingPass::list_players_from_pipeline(&mut country, today, &mut summary);
-
-        let listing = country
-            .transfer_market
-            .listings
-            .iter()
-            .find(|l| l.player_id == 101)
-            .expect("pre-flagged main-team player must reach the market");
-        assert_eq!(listing.team_id, 10);
-        let player = country.clubs[0].teams.teams[0]
-            .players
-            .players
-            .iter()
-            .find(|p| p.id == 101)
-            .unwrap();
-        assert!(player.statuses.has(PlayerStatusType::Lst));
+        assert!(
+            country
+                .transfer_market
+                .public_listing(100, 101, TransferListingType::Transfer)
+                .is_none()
+        );
         assert_eq!(
-            player
+            the_player(&mut country)
                 .decision_history
                 .items
                 .iter()
                 .filter(|d| d.movement == "dec_transfer_listed")
                 .count(),
-            1,
-            "exactly one listing decision — written when the player was flagged"
+            1
         );
     }
 
-    // ── Badges are claims; the pass makes the rows ──────────────
-
-    /// The Sokolic case. The board audit stamps `Lst` the day it decides,
-    /// and the pass used to treat that badge as proof of a market row —
-    /// so the row was never made, nothing could buy him, his board never
-    /// reviewed him, and the reconcile stripped the badge again so
-    /// the renewal manager re-signed him. The badge is now materialised
-    /// into a permanent listing with no duplicate history (the board wrote
-    /// its own), and a candidate's own badge does not occupy the selling
-    /// slot the depth cap is counting.
     #[test]
-    fn a_board_badge_without_a_market_row_reaches_the_market() {
+    fn an_expired_board_decision_is_not_a_live_order() {
         let today = Fixture::date(2026, 5, 1);
         // Seven midfielders: the position-group minimum (6) leaves exactly
         // one listing slot, which the candidate's own badge used to fill.
@@ -3539,90 +3329,19 @@ mod tests {
         let mut summary = TransferActivitySummary::new();
 
         ListingPass::list_players_from_pipeline(&mut country, today, &mut summary);
-
-        let listing = country
-            .transfer_market
-            .listings
-            .iter()
-            .find(|l| l.player_id == 101)
-            .expect("a board-listed main-squad player must reach the market");
-        assert_eq!(listing.listing_type, TransferListingType::Transfer);
-        assert_eq!(listing.status, TransferListingStatus::Available);
-        let player = country.clubs[0].teams.teams[0]
-            .players
-            .players
-            .iter()
-            .find(|p| p.id == 101)
-            .unwrap();
         assert!(
-            player.statuses.has(PlayerStatusType::Lst),
-            "the badge is backed by a row now and survives the reconcile"
+            country
+                .transfer_market
+                .public_listing(100, 101, TransferListingType::Transfer)
+                .is_none()
         );
+        let p = the_player(&mut country);
+        assert!(!p.statuses.has(PlayerStatusType::Lst));
         assert_eq!(
-            player
-                .decision_history
-                .items
-                .iter()
-                .filter(|d| d.movement == "dec_transfer_listed")
-                .count(),
-            0,
-            "the board wrote the decision; the pass must not add a second"
+            p.decision_history.items.iter().next().unwrap().movement,
+            "dec_board_transfer_listed"
         );
     }
-
-    /// A main-squad player on a loan row nobody has taken for half a year,
-    /// whom the club has also decided to sell, is upgraded in place — the
-    /// row keeps its date so the listing's age keeps the time already
-    /// served. The reserve branch had this rule; the main squad
-    /// did not, which is how a keeper sat on a five-year-old loan row.
-    #[test]
-    fn a_stale_loan_row_on_a_main_squad_player_the_club_wants_sold_upgrades_in_place() {
-        let today = Fixture::date(2026, 5, 1);
-        let listed_on = Fixture::date(2025, 10, 1);
-        let mut players: Vec<Player> = (101..=107).map(Fixture::player).collect();
-        {
-            let warehoused = &mut players[0];
-            warehoused.statuses.add(listed_on, PlayerStatusType::Loa);
-            warehoused.contract.as_mut().unwrap().squad_status = PlayerSquadStatus::NotNeeded;
-        }
-        let club = Fixture::club(vec![Fixture::team(10, "main", TeamType::Main, players)]);
-        let mut country = Fixture::country(club);
-        country.transfer_market.add_listing(TransferListing::new(
-            101,
-            100,
-            10,
-            CurrencyValue {
-                amount: 0.0,
-                currency: Currency::Usd,
-            },
-            listed_on,
-            TransferListingType::Loan,
-        ));
-        let mut summary = TransferActivitySummary::new();
-
-        ListingPass::list_players_from_pipeline(&mut country, today, &mut summary);
-
-        let rows: Vec<&TransferListing> = country
-            .transfer_market
-            .listings
-            .iter()
-            .filter(|l| l.player_id == 101)
-            .collect();
-        assert_eq!(rows.len(), 1, "upgraded in place, not duplicated");
-        assert_eq!(rows[0].listing_type, TransferListingType::Transfer);
-        assert_eq!(
-            rows[0].listed_date, listed_on,
-            "the listing's age keeps the time served on the loan list"
-        );
-        let player = country.clubs[0].teams.teams[0]
-            .players
-            .players
-            .iter()
-            .find(|p| p.id == 101)
-            .unwrap();
-        assert!(player.statuses.has(PlayerStatusType::Lst));
-    }
-
     /// A loan row the market has only just seen is left to the loan
     /// market, sale intent or not.
     #[test]
@@ -3637,6 +3356,7 @@ mod tests {
         }
         let club = Fixture::club(vec![Fixture::team(10, "main", TeamType::Main, players)]);
         let mut country = Fixture::country(club);
+        country.clubs[0].on_pathway_loan_staged(101, LoanOutReason::Surplus, listed_on);
         country.transfer_market.add_listing(TransferListing::new(
             101,
             100,
@@ -3914,7 +3634,7 @@ mod tests {
     }
 
     #[test]
-    fn loa_flagged_reserve_player_reaches_loan_market_with_own_team_id() {
+    fn approved_reserve_player_reaches_loan_market_with_own_team_id() {
         // A reserve/youth player carrying the board loan badge (`Loa`) —
         // stamped by the squad-utilization audit — must become a real loan
         // listing on the country market, or the badge is cosmetic and no
@@ -3925,6 +3645,12 @@ mod tests {
         let mut reserve_player = Fixture::player(202);
         TestDisplay::at_level(&mut reserve_player, Fixture::date(2026, 1, 1), 65);
         reserve_player.statuses.add(today, PlayerStatusType::Loa);
+        reserve_player.decision_history.add(
+            today,
+            "dec_board_loan_listed".into(),
+            "dec_reason_underutilized".into(),
+            "dec_decided_board".into(),
+        );
         {
             let contract = reserve_player.contract.as_mut().unwrap();
             contract.squad_status = PlayerSquadStatus::MainBackupPlayer;
@@ -3934,6 +3660,15 @@ mod tests {
             Fixture::team(11, "reserve", TeamType::Reserve, vec![reserve_player]),
         ]);
         let mut country = Fixture::country(club);
+        country.clubs[0].teams.teams[1]
+            .players
+            .find_mut(202)
+            .unwrap()
+            .contract
+            .as_mut()
+            .unwrap()
+            .expiration = Fixture::date(2028, 6, 30);
+        country.clubs[0].on_pathway_loan_staged(202, LoanOutReason::LackOfPlayingTime, today);
         let mut summary = TransferActivitySummary::new();
 
         ListingPass::list_players_from_pipeline(&mut country, today, &mut summary);
@@ -3949,6 +3684,10 @@ mod tests {
             TransferListingType::Loan,
             "the board loan badge must produce a loan listing, not a transfer listing"
         );
+        assert_eq!(listing.reason.as_deref(), Some("dec_reason_underutilized"));
+        assert_eq!(country.player(202).unwrap().decision_history.items.iter()
+            .filter(|d| d.movement == "dec_loan_listed" || d.movement == "dec_board_loan_listed")
+            .count(), 1);
         assert_eq!(
             listing.team_id, 11,
             "the loan listing must carry the player's real (reserve) team"
@@ -3956,7 +3695,51 @@ mod tests {
     }
 
     #[test]
-    fn loa_flagged_reserve_player_is_loan_listed_once_across_passes() {
+    fn both_loan_publications_respect_the_original_waiver_quote_and_date() {
+        let day = Fixture::date(2026, 6, 12);
+        for direct in [true, false] {
+            for fee in [None, Some(0.), Some(12500.)] {
+                let mut p = Fixture::player(203);
+                TestDisplay::at_level(&mut p, Fixture::date(2026, 1, 1), 65);
+                p.statuses.add(day, PlayerStatusType::Loa);
+                p.contract.as_mut().unwrap().expiration = Fixture::date(2028, 6, 30);
+                let mut c = Fixture::country(Fixture::club(vec![
+                    Fixture::team(10, "main", TeamType::Main, vec![Fixture::player(101)]),
+                    Fixture::team(11, "reserve", TeamType::Reserve, vec![p]),
+                ]));
+                c.clubs[0].on_pathway_loan_staged(203, LoanOutReason::LackOfPlayingTime, day);
+                c.clubs[0].transfer_plan.loan_out_candidates[0].loan_fee = fee;
+                let p = c.clubs[0].teams.teams[1].players.find(203).unwrap();
+                let expected = fee.unwrap_or_else(|| {
+                    LoanPipeline::development_loan_fee(
+                        LoanPipeline::listing_value(&c, &c.clubs[0], p, day).amount,
+                    )
+                });
+                if direct {
+                    LoanPipeline::process_loan_out_listings(&mut c, day);
+                } else {
+                    ListingPass::list_players_from_pipeline(
+                        &mut c,
+                        day,
+                        &mut TransferActivitySummary::new(),
+                    );
+                }
+                let candidate = &mut c.clubs[0].transfer_plan.loan_out_candidates[0];
+                candidate.status = LoanOutStatus::Identified;
+                candidate.loan_fee = Some(99999.);
+                LoanPipeline::process_loan_out_listings(&mut c, day.succ_opt().unwrap());
+                let listing = c
+                    .transfer_market
+                    .public_listing(c.clubs[0].id, 203, TransferListingType::Loan)
+                    .unwrap();
+                assert_eq!(listing.asking_price.amount, expected);
+                assert_eq!(listing.listed_date, day);
+            }
+        }
+    }
+
+    #[test]
+    fn approved_reserve_player_is_loan_listed_once_across_passes() {
         // The listing pass runs every day a window is open; a Loa-flagged
         // reserve player must be listed exactly once, not re-listed daily.
         let today = Fixture::date(2026, 6, 12);
@@ -3969,6 +3752,15 @@ mod tests {
             Fixture::team(11, "reserve", TeamType::Reserve, vec![reserve_player]),
         ]);
         let mut country = Fixture::country(club);
+        country.clubs[0].teams.teams[1]
+            .players
+            .find_mut(203)
+            .unwrap()
+            .contract
+            .as_mut()
+            .unwrap()
+            .expiration = Fixture::date(2028, 6, 30);
+        country.clubs[0].on_pathway_loan_staged(203, LoanOutReason::LackOfPlayingTime, today);
         let mut summary = TransferActivitySummary::new();
 
         ListingPass::list_players_from_pipeline(&mut country, today, &mut summary);
@@ -4107,7 +3899,7 @@ mod tests {
             MarketPresence::default(),
         );
         assert!(
-            matches!(decision, ListingDecision::Transfer { ref reason } if reason == "dec_reason_player_unhappy"),
+            matches!(decision, ListingDecision::ConsiderSale { ref reason } if reason == "dec_reason_player_unhappy"),
             "an unhappy player past six months must be listed — saw {:?}",
             decision
         );
@@ -4202,7 +3994,7 @@ mod tests {
             MarketPresence::default(),
         );
         assert!(
-            matches!(decision, ListingDecision::Transfer { ref reason } if reason == "dec_reason_player_requested"),
+            matches!(decision, ListingDecision::ConsiderSale { ref reason } if reason == "dec_reason_player_requested"),
             "a formal transfer request must still list — saw {:?}",
             decision
         );

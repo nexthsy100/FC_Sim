@@ -2,6 +2,7 @@ extends Control
 
 const TACTICS_STORE = preload("res://scripts/systems/match_preparation_tactics.gd")
 const MARKER_LAYOUT = preload("res://scripts/systems/player_marker_layout.gd")
+const GAME_SETTINGS_SCENE = preload("res://scenes/game_settings.tscn")
 
 var _fixture: Dictionary = {}
 var _fixture_id := ""
@@ -17,13 +18,10 @@ var _tactic_controls: Dictionary = {}
 @onready var error_back_button: Button = $ErrorPanel/ErrorColumn/ErrorBackButton
 @onready var back_button: Button = $FixedBackButton
 @onready var settings_button: Button = $FixedSettingsButton
-@onready var settings_dialog: AcceptDialog = $SettingsDialog
 
 
 func _ready() -> void:
-	back_button.pressed.connect(_go_back_to_career)
 	settings_button.pressed.connect(_show_settings)
-	error_back_button.pressed.connect(_go_back_to_career)
 	_fixture_id = SeasonSchedule.get_selected_fixture_id()
 	_fixture = SeasonSchedule.get_fixture(_fixture_id)
 	if _fixture.is_empty():
@@ -37,6 +35,9 @@ func _ready() -> void:
 	if club_id != str(_fixture.get("home_club_id", "")) and club_id != str(_fixture.get("away_club_id", "")):
 		_show_error("현재 커리어 구단의 경기가 아닙니다.")
 		return
+	if str(_fixture.get("date", "")) != GameState.get_current_date():
+		_show_error("아직 경기일이 아닙니다. 커리어 홈에서 경기일 전까지 하루씩 진행해 주세요.")
+		return
 	_load_open_football_lineup_preview()
 	_tactics = TACTICS_STORE.load_settings()
 	_build_screen()
@@ -47,7 +48,15 @@ func _go_back_to_career() -> void:
 	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")
 
 func _show_settings() -> void:
-	settings_dialog.popup_centered(Vector2i(680, 820))
+	var popup := GAME_SETTINGS_SCENE.instantiate() as PopupPanel
+	if popup == null:
+		push_error("[MatchPreparation] GAME_SETTINGS_POPUP_INSTANTIATE_FAILED")
+		return
+	popup.set("balance_editable", false)
+	popup.set("balance_lock_message", "경기 준비 단계에서는 밸런스 설정을 변경할 수 없습니다. 커리어 홈에서 변경해 주세요.")
+	add_child(popup)
+	popup.popup_centered(Vector2i(920, 1600))
+	print("[MatchPreparation] SHARED_SETTINGS_POPUP_OPEN balance_editable=false lock_message=true")
 
 func _load_open_football_lineup_preview() -> void:
 	if not ClassDB.class_exists("OpenFootballRuntime"):
@@ -74,8 +83,6 @@ func _build_screen() -> void:
 	var away_id := str(_fixture.get("away_club_id", ""))
 	var home := TestDatabase.get_team(home_id)
 	var away := TestDatabase.get_team(away_id)
-	$SafeArea/RootLayout/FixturePanel/FixtureColumn/Competition.text = "%s · 2027 시즌 · %d라운드" % [str(_fixture.get("competition_id", "")), int(_fixture.get("round_number", 0))]
-	$SafeArea/RootLayout/FixturePanel/FixtureColumn/Date.text = str(_fixture.get("date", "날짜 미정"))
 	$SafeArea/RootLayout/FixturePanel/FixtureColumn/Matchup.text = "%s vs %s" % [str(home.get("name", home_id)), str(away.get("name", away_id))]
 	$SafeArea/RootLayout/FixturePanel/FixtureColumn/DateStatus.text = "임시 편성 날짜 · 공식 경기 일정 발표 전" if str(_fixture.get("date_status", "")) == "provisional" else "경기 일정"
 	var career_club_id := str(CareerProfile.get_profile().get("club_id", ""))

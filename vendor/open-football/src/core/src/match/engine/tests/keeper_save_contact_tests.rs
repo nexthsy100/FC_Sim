@@ -23,7 +23,7 @@ use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::transition::TransitionSource;
 use crate::r#match::{
     Ball, ClaimIntent, GameTickContext, MatchContext, MatchField, MatchPlayer,
-    MatchPlayerCollection, PlayerSide, ResultMatchPositionData, ShotTarget, StateProcessingContext,
+    MatchPlayerCollection, MatchRng, PlayerSide, ResultMatchPositionData, ShotTarget, StateProcessingContext,
     StateProcessingHandler,
     events::{Event, EventCollection},
 };
@@ -40,6 +40,10 @@ fn kickoff() -> (MatchField, MatchContext) {
     let field = MatchField::new(840, 545, home, away);
     let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
     context.total_match_time = KICKOFF_MS;
+    // Shot/contact provenance uses the simulation clock, not match time.
+    for _ in 0..1_000 {
+        context.note_simulation_step();
+    }
     (field, context)
 }
 
@@ -432,7 +436,10 @@ fn a_howler_is_the_keepers_error() {
 /// `posture`: rolled (held, tipped, spilled or beaten) rather than out of
 /// his reach.
 fn engages(posture: impl Fn(&mut MatchPlayer), beside: f32, height: f32) -> bool {
-    let (mut field, context) = kickoff();
+    let (mut field, mut context) = kickoff();
+    // Keep the outcome roll reproducible: this helper tests reach geometry,
+    // not whichever handling result an ambient match seed happens to draw.
+    context.rng = MatchRng::from_seed(0x5341_5645_5245_4143);
     let keeper_id = set_up_shot_at_the_right_goal(
         &mut field,
         Vector3::new(820.0, 272.0, 0.0),
@@ -448,9 +455,14 @@ fn engages(posture: impl Fn(&mut MatchPlayer), beside: f32, height: f32) -> bool
             .expect("the keeper"),
     );
     let players = field.players.clone();
+    // `save_rolled` also latches a positioning miss so it cannot be
+    // adjudicated again on later physics ticks. It does NOT mean the keeper
+    // reached the ball; ask the physical reach calculation directly.
     let mut events = EventCollection::with_capacity(8);
     field.ball.try_save_shot(&context, &players, &mut events);
-    field.ball.cached_shot_target.is_none_or(|t| t.save_rolled)
+    field.ball.pending_save_credit.is_some()
+        || field.ball.held_in_hands
+        || field.ball.current_owner.is_some()
 }
 
 fn in_state(state: GoalkeeperState) -> impl Fn(&mut MatchPlayer) {

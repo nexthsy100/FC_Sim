@@ -36,6 +36,7 @@
 //! [`OfferView`] and a [`PlayerStance`] and ask [`PlayerOfferAppraisal`].
 //! Nothing else scores a player's willingness.
 
+use super::options::{LoanProspect, PlayerOptions};
 use crate::club::CareerRunway;
 use crate::club::player::contract::agent::PlayerAgent;
 use crate::club::player::language::LanguageProfile;
@@ -83,8 +84,8 @@ pub struct OfferView {
     pub buyer_country_id: u32,
     pub buyer_continent_id: u32,
     pub buyer_region: ScoutingRegion,
-    /// Annual wage he would actually draw. On a loan this is the share he is
-    /// paid at the borrower, not a permanent salary.
+    /// Wage for the money axis. A loan keeps his full parent salary, so
+    /// changing the clubs' contributions leaves this at his anchor.
     pub offered_wage: f64,
     /// The shirt the buyer says it is offering. `None` = nothing promised,
     /// which reads as "he will have to earn it".
@@ -93,6 +94,7 @@ pub struct OfferView {
     /// A known continental tie, and whether a new signing can join its list.
     pub continental_entry: Option<bool>,
     pub available_from: Option<NaiveDate>,
+    pub loan: Option<LoanProspect>,
     pub contract_years: Option<u8>,
     pub projected_role: Option<PlayerPositionType>,
     pub pitch: Option<RecruitmentPitch>,
@@ -159,6 +161,7 @@ impl OfferView {
             projected_shares: None,
             continental_entry: None,
             available_from: None,
+            loan: None,
             contract_years: None,
             projected_role: None,
             pitch: None,
@@ -191,6 +194,7 @@ impl OfferView {
 /// `Copy` on purpose: it rides on a negotiation and is rebuilt per round.
 #[derive(Debug, Clone, Copy)]
 pub struct PlayerStance {
+    pub options: PlayerOptions,
     // ── Money ───────────────────────────────────────────────────
     /// What he is paid today, annual.
     pub current_wage: f64,
@@ -321,6 +325,7 @@ impl PlayerStance {
     /// pulling at him. For tests and for callers with nothing to say.
     pub fn neutral() -> Self {
         PlayerStance {
+            options: PlayerOptions::default(),
             current_wage: 1_000_000.0,
             fair_wage_at_current: 1_000_000.0,
             age: 26,
@@ -944,6 +949,14 @@ impl PlayerDisposition {
 /// [`PlayerStance`]; nothing here walks the world.
 pub struct PlayerOfferAppraisal;
 
+#[derive(Default)]
+struct Football {
+    projected: Option<(f32, f32)>,
+    immediate: f32,
+    relief: f32,
+    floor: Option<LevelFloor>,
+}
+
 impl PlayerOfferAppraisal {
     /// The smallest wage any anchor is allowed to be, so a player with no
     /// contract cannot divide by zero into an infinite raise.
@@ -1040,9 +1053,10 @@ impl PlayerOfferAppraisal {
 
         // ── S · sport ───────────────────────────────────────────
         let sport_weight = Self::sport_weight(stance, cfg, loan);
+        let football = Self::football(stance, offer);
         let drop = offer.sporting_drop;
         let sport = if drop > 0.0 {
-            -sport_weight * drop
+            -sport_weight * drop * (1.0 - football.immediate) * (1.0 - football.relief)
         } else {
             let up = -drop;
             let appetite = cfg.sport_upside_base
@@ -1058,7 +1072,7 @@ impl PlayerOfferAppraisal {
         // says what he currently is. Compensable — a bigger stage or a much
         // bigger wage can still buy a bench seat, because they are separate
         // positive terms on the same scale rather than a discount here.
-        let role = Self::role(stance, offer, cfg);
+        let role = Self::role(stance, offer, &football, cfg) + cfg.role_gain * football.immediate;
 
         let place = Self::place(stance, offer, cfg) + Self::stability(stance, offer);
 
@@ -1102,7 +1116,8 @@ impl PlayerOfferAppraisal {
         let push = Self::push(stance, drop, offer.deadline_urgency, cfg);
 
         // ── A · attachment ──────────────────────────────────────
-        let attachment = Self::attachment(stance, cfg) + Self::campaign_commitment(stance, offer);
+        let attachment = Self::attachment(stance, cfg) * (1.0 - football.relief)
+            + Self::campaign_commitment(stance, offer);
 
         // ── F · memory and circumstance ─────────────────────────
         let defer_return = Self::defer_return(stance, offer);
@@ -1122,8 +1137,11 @@ impl PlayerOfferAppraisal {
         // whose deal is running down, or whose career is, sells it. One
         // term refuses a third-tier loan at twenty-seven and lets a
         // payday abroad through at thirty-three.
+        // The same gain can justify part of a division beyond his normal
+        // search. This concession belongs only to the evaluated job.
+        let acceptable = football.floor.unwrap_or(stance.level_floor);
         let floor = -cfg.level_floor_cost
-            * stance.level_floor.below(offer.league_level as f32)
+            * acceptable.below(offer.league_level as f32)
             * (1.0 - money_weight);
 
         // ── C · career ──────────────────────────────────────────
@@ -1194,7 +1212,18 @@ impl PlayerOfferAppraisal {
             return fair;
         }
         let current = stance.current_wage.max(Self::WAGE_FLOOR);
-        (current * fair).sqrt().max(Self::WAGE_FLOOR)
+        let anchor = (current * fair).sqrt().max(Self::WAGE_FLOOR);
+        // Only the premium over fair pay is negotiable. A regular, a player
+        // seeking a bigger stage or someone counting on financial security
+        // has less reason to give up that premium.
+        if anchor <= fair || stance.asks_for_a_bigger_stage {
+            return anchor;
+        }
+        let playing = (stance.starter_ratio / LevelFloor::REGULAR_SHARE).clamp(0.0, 1.0);
+        let flexibility = stance.market_resignation.clamp(0.0, 1.0)
+            * (1.0 - playing)
+            * (1.0 - stance.secure_future_pressure.clamp(0.0, 1.0));
+        anchor - (anchor - fair) * f64::from(flexibility)
     }
 
     fn defer_return(stance: &PlayerStance, offer: &OfferView) -> bool {
@@ -1241,14 +1270,128 @@ impl PlayerOfferAppraisal {
         // Discount the appeal of a bigger stage only. A closed list does
         // not discredit an unrelated tactical promise or a wage offer.
         match offer.continental_entry {
-            Some(false) => 0.4,
+            Some(false) if offer.kind != OfferKind::Loan => 0.4,
             Some(true) if offer.projected_shares.is_some_and(|(share, _)| share < 0.2) => 0.6,
             _ => 1.0,
         }
     }
 
-    fn role(stance: &PlayerStance, offer: &OfferView, cfg: &AppraisalConfig) -> f32 {
-        let (promised, home) = offer.projected_shares.unwrap_or_else(|| {
+    fn football_demand(stance: &PlayerStance, offer: &OfferView) -> f32 {
+        let requested_job = offer.loan.is_some_and(|loan| {
+            loan.job.is_some() && loan.request.is_some_and(|r| r.preference.is_some())
+        });
+        if requested_job
+            || matches!(
+                stance.plan.priority,
+                Some(
+                    OfferPriority::FirstMinutes
+                        | OfferPriority::RegularFootball
+                        | OfferPriority::StartingRole(_)
+                        | OfferPriority::BeforeSelection { .. }
+                )
+            )
+        {
+            1.
+        } else {
+            stance.options.demand
+        }
+    }
+
+    /// One reading of the extra work. Only the part the player can
+    /// actually perform counts, including on the other side of a border.
+    fn football(stance: &PlayerStance, offer: &OfferView) -> Football {
+        let rival = stance
+            .options
+            .other(offer.buyer_club_id)
+            .map_or(0., |j| j.expected());
+        let Some((away, home)) = offer.projected_shares else {
+            return Football::default();
+        };
+        let current = home.max(stance.starter_ratio).max(rival);
+        let mut work = 1.;
+        let mut secure = false;
+        let mut promised = away;
+        if let (true, Some(loan), Some(start)) =
+            (offer.kind.is_loan(), offer.loan, offer.available_from)
+        {
+            work = loan.work(start);
+            secure = loan.secure(stance.options, start);
+            if let Some(job) = loan.job {
+                promised = promised.min(job.forecast);
+            }
+        }
+        let suitable = offer.projected_role.is_some_and(|role| {
+            let plays = if let Some(roles) = stance.options.roles {
+                roles.can_play(role)
+            } else {
+                role.position_group() == stance.position_group
+            };
+            plays
+                && match stance.plan.priority {
+                    Some(
+                        OfferPriority::StartingRole(position)
+                        | OfferPriority::BeforeSelection {
+                            position: Some(position),
+                            ..
+                        },
+                    ) => role == position,
+                    _ => true,
+                }
+        });
+        if let Some(roles) = stance.options.roles
+            && offer
+                .projected_role
+                .is_some_and(|role| !roles.can_play(role))
+        {
+            work = 0.;
+        }
+        let trust = (1.0 + stance.borrower_role_trust).clamp(0.0, 1.0);
+        let gain = (promised - current).clamp(0., 1.) * work * trust;
+        let shortfall = (1. - current / LevelFloor::REGULAR_SHARE).clamp(0., 1.);
+        let need = if suitable && !stance.asks_for_a_bigger_stage {
+            gain * shortfall
+        } else {
+            0.
+        };
+        let urgency = stance.market_resignation.clamp(0., 1.);
+        // A low projection at home is not itself a wish to leave. Before
+        // there is evidence of waiting, only a player already asking for
+        // games will compromise on standing for a temporary move.
+        let relief = if secure {
+            let demand = Self::football_demand(stance, offer);
+            need * (urgency + (1. - urgency) * 0.35 * demand)
+        } else {
+            0.
+        };
+        let immediate = need * urgency;
+        let mut floor = stance.level_floor;
+        if secure
+            && need > 0.
+            && let Some(loan) = offer.loan
+            && let Some(job) = loan.job
+        {
+            floor = stance.options.loan_floor(floor, job, loan.request);
+        }
+        // An explicitly authorised division and a spontaneous sporting
+        // concession can cover the same step. Grant the larger one once.
+        floor.tolerance = floor
+            .tolerance
+            .max(stance.level_floor.tolerance + LevelFloor::STEP_DOWN * immediate);
+        Football {
+            projected: Some((promised * work, home.max(rival))),
+            relief,
+            immediate,
+            floor: Some(floor),
+        }
+    }
+
+    fn role(
+        stance: &PlayerStance,
+        offer: &OfferView,
+        football: &Football,
+        cfg: &AppraisalConfig,
+    ) -> f32 {
+        let (promised, home) = football.projected.unwrap_or_else(|| {
             (
                 PlayingTimeExpectation::promised_standing(offer.promised_status.as_ref()),
                 stance.starter_ratio,
@@ -1260,8 +1403,15 @@ impl PlayerOfferAppraisal {
             promised
         };
         let importance = stance.importance.clamp(0.0, 1.0);
+        if stance.plan.priority == Some(OfferPriority::RegularFootball)
+            && let Some(shirt) = offer.projected_role
+            && shirt.position_group() != stance.position_group
+        {
+            return -cfg.role_demotion;
+        }
         let weight = match stance.plan.priority {
             Some(OfferPriority::StartingRole(position)) if position.is_goalkeeper() => 2.2,
+            Some(OfferPriority::RegularFootball) if offer.projected_shares.is_some() => 1.7,
             Some(OfferPriority::FirstMinutes) if offer.projected_shares.is_some() => 1.6,
             Some(OfferPriority::BeforeSelection { on, position })
                 if offer
@@ -1276,7 +1426,12 @@ impl PlayerOfferAppraisal {
             }
             _ => 1.0,
         };
-        let value = cfg.role_gain * weight * (promised - home.clamp(0.0, 1.0))
+        let baseline = if stance.plan.priority == Some(OfferPriority::RegularFootball) {
+            home.max(0.25)
+        } else {
+            home
+        };
+        let value = cfg.role_gain * weight * (promised - baseline.clamp(0.0, 1.0))
             - cfg.role_demotion * importance * (importance - promised).max(0.0);
         let meaningful = (offer.projected_shares.is_some() || offer.promised_status.is_some())
             && promised >= 0.35;
@@ -1903,6 +2058,46 @@ mod tests {
 
     /// The plan is what makes a step down readable as a move he meant to
     /// make. The same offer, to the same man, with and without one.
+    #[test]
+    fn a_real_job_at_his_level_can_beat_the_bigger_clubs_bench() {
+        let mut player = PlayerStance::neutral();
+        player.current_wage = 60_000.0;
+        player.fair_wage_at_current = 60_000.0;
+        player.position_group = PlayerFieldPositionGroup::Defender;
+        player.plan.priority = Some(OfferPriority::RegularFootball);
+        player.plan.arc = Some(CareerArc::StepDownToPlay);
+        player.plan.band_target = 0.9;
+        player.plan.band_floor = 0.1;
+        let job = OfferView {
+            offered_wage: 60_000.0,
+            projected_role: Some(PlayerPositionType::DefenderLeft),
+            projected_shares: Some((0.72, 0.03)),
+            band_offered: Some(0.9),
+            sporting_drop: 0.18,
+            contract_years: Some(2),
+            ..OfferView::neutral()
+        };
+        let bench = OfferView {
+            sporting_drop: 0.0,
+            projected_shares: Some((0.06, 0.03)),
+            ..job
+        };
+        let wrong = OfferView {
+            projected_role: Some(PlayerPositionType::Striker),
+            ..job
+        };
+        let cheap = OfferView {
+            offered_wage: 100.0,
+            ..job
+        };
+        let regular = appraise(&player, &job);
+        assert!(regular.utility > appraise(&player, &bench).utility);
+        assert!(appraise(&player, &wrong).role < 0.0);
+        assert!(appraise(&player, &cheap).utility < 0.0);
+        player.borrower_role_trust = -1.0;
+        assert!(appraise(&player, &job).role < regular.role);
+    }
+
     #[test]
     fn a_plan_pays_for_the_drop_it_was_written_for() {
         let drop = OfferView {
@@ -2713,6 +2908,102 @@ mod tests {
             importance: 0.5,
             starter_ratio: 0.5,
             ..PlayerStance::neutral()
+        }
+    }
+
+    #[test]
+    fn a_real_role_softens_the_drop_for_a_player_with_few_options_on_either_kind_of_move() {
+        let stance = PlayerStance {
+            market_resignation: 0.8,
+            starter_ratio: 0.0,
+            current_wage: 400_000.0,
+            fair_wage_at_current: 100_000.0,
+            level_floor: LevelFloor {
+                standing: 8000.0,
+                plays_in: 8000.0,
+                tolerance: 2000.0,
+            },
+            ..settled()
+        };
+        let firm = PlayerStance {
+            market_resignation: 0.0,
+            ..stance
+        };
+        let cfg = AppraisalConfig::default();
+        let ask = |s| PlayerOfferAppraisal::asking_wage(s, &cfg);
+        assert!(ask(&stance) < ask(&firm));
+        assert!(PlayerOfferAppraisal::anchor(&stance) >= stance.fair_wage_at_current);
+        for protected in [
+            PlayerStance {
+                starter_ratio: 0.7,
+                ..stance
+            },
+            PlayerStance {
+                secure_future_pressure: 1.0,
+                ..stance
+            },
+            PlayerStance {
+                asks_for_a_bigger_stage: true,
+                ..stance
+            },
+        ] {
+            assert_eq!(
+                PlayerOfferAppraisal::anchor(&protected),
+                PlayerOfferAppraisal::anchor(&firm)
+            );
+        }
+        for kind in [OfferKind::Permanent, OfferKind::Loan] {
+            let offer = OfferView {
+                kind,
+                offered_wage: PlayerOfferAppraisal::anchor(&stance),
+                sporting_drop: 0.35,
+                league_level: SECOND_TIER,
+                projected_shares: Some((0.65, 0.05)),
+                projected_role: Some(PlayerPositionType::MidfielderCenter),
+                ..OfferView::neutral()
+            };
+            let mut weak = offer;
+            weak.projected_shares = Some((0.05, 0.05));
+            let better = appraise(&stance, &offer);
+            let bench = appraise(&stance, &weak);
+            assert!(better.accepts(), "{}", better.explain());
+            assert!(!bench.accepts(), "{}", bench.explain());
+            let same_job = OfferView {
+                offered_wage: PlayerOfferAppraisal::anchor(&firm),
+                ..offer
+            };
+            assert!(!appraise(&firm, &same_job).accepts());
+            assert!(better.sport > bench.sport && better.sport < 0.0);
+            assert!(better.floor > bench.floor);
+            let remote = OfferView {
+                league_level: 1000,
+                ..offer
+            };
+            assert_eq!(
+                appraise(&stance, &remote).floor,
+                appraise(&firm, &remote).floor
+            );
+            let playing = PlayerStance {
+                starter_ratio: 0.5,
+                ..stance
+            };
+            assert_eq!(
+                appraise(&playing, &offer).floor,
+                appraise(&playing, &weak).floor
+            );
+            assert!(better.reservation_wage < bench.reservation_wage);
+            assert_eq!(appraise(&firm, &offer).sport, appraise(&firm, &weak).sport);
+            weak.projected_shares = offer.projected_shares;
+            weak.projected_role = Some(PlayerPositionType::Goalkeeper);
+            assert_eq!(appraise(&stance, &weak).sport, bench.sport);
+            let mut specialist = stance;
+            specialist.plan.priority = Some(OfferPriority::StartingRole(
+                PlayerPositionType::MidfielderRight,
+            ));
+            assert_eq!(
+                appraise(&specialist, &offer).sport,
+                appraise(&specialist, &weak).sport
+            );
         }
     }
 

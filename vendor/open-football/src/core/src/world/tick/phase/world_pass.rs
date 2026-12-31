@@ -2,6 +2,7 @@ use crate::club::board::manager::ManagerMarketTick;
 use crate::club::team::squad::ContractRenewalManager;
 use crate::competitions::simulation::GlobalCompetitionSimulator;
 use crate::country::result::transfers::free::audit::FreeAgentMarketAuditor;
+use crate::r#match::MatchResult;
 use crate::utils::PerformanceProfiler;
 use crate::world::SimulatorData;
 use crate::world::free_agents::LoanWageSettlement;
@@ -14,10 +15,17 @@ use chrono::Datelike;
 pub struct WorldPass;
 
 impl WorldPass {
-    pub fn run(data: &mut SimulatorData) {
+    pub fn run(data: &mut SimulatorData, games: &[MatchResult]) {
         let today = data.date.date();
-        data.expire_external_registrations(today);
-        data.review_placements(today);
+        let phase = PerformanceProfiler::phase_scope("D0_registration_and_loan_reviews", 0);
+        PerformanceProfiler::phase("D0_registrations", 1, || {
+            data.expire_external_registrations(today)
+        });
+        PerformanceProfiler::phase("D0_campaigns", 1, || {
+            data.account_for_campaigns(today, games)
+        });
+        PerformanceProfiler::phase("D0_loan_reviews", 1, || data.review_placements(today));
+        drop(phase);
 
         // Order within the manager market is load-bearing — see
         // `ManagerMarketTick::run` for the dependency rationale.

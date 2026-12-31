@@ -12,11 +12,11 @@
 mod loan;
 use crate::club::player::events::transfer_social::TransferInterestSignal;
 use crate::club::player::statistics::{RecruitmentExperience, YouthCampaign};
+use crate::club::staff::coach::projection::LoanAccess;
 use crate::club::staff::perception::AbilityEstimator;
 use crate::club::staff::perception::PotentialEstimator;
 use crate::transfers::ScoutingRegion;
 use crate::transfers::loan::PlacementRequest;
-use crate::transfers::market::TransferListingType;
 use crate::{TransferInterestSource, TransferInterestStage};
 use chrono::NaiveDate;
 pub use loan::LoanMarket;
@@ -31,6 +31,7 @@ use crate::club::player::mind::{GoalKind, MindClock, MindSituation};
 use crate::club::player::statistics::StuckCareerScan;
 use crate::club::player::transfer::{LevelFloor, StandingReading};
 use crate::club::team::squad::SquadEvidenceContext;
+use crate::transfers::gate::options::PlayerOptions;
 use crate::transfers::gate::{
     AppraisalConfig, AvailabilityView, EffectivePlayerReputation, PlayerOfferAppraisal,
     PlayerStance, PlayerStanceBuilder, SquadEvidenceSource,
@@ -75,6 +76,16 @@ impl SummaryClubContext {
         stage_parent_loan: bool,
     ) -> Self {
         let fees = ScoutingFees::of(country, club);
+        Self::with_fees(country, club, date, stage_parent_loan, fees)
+    }
+
+    pub(crate) fn with_fees(
+        country: &Country,
+        club: &Club,
+        date: NaiveDate,
+        stage_parent_loan: bool,
+        fees: ScoutingFees,
+    ) -> Self {
         let main_team = club.teams.main();
         SummaryClubContext {
             seller_league_rep: fees.league,
@@ -106,6 +117,10 @@ impl SummaryClubContext {
 
     pub(crate) fn ranks(&self) -> &ClubGroupRanks {
         &self.group_ranks
+    }
+
+    pub(crate) fn listed_for_loan(&self, player: u32) -> Option<NaiveDate> {
+        self.fees.listed_for_loan(player)
     }
 }
 
@@ -319,17 +334,18 @@ impl<'a> SummaryInputs<'a> {
         if !self.player.statuses.has(PlayerStatusType::Loa) {
             return None;
         }
-        self.country
-            .transfer_market
-            .listings
-            .iter()
-            .find(|l| {
-                l.player_id == self.player.id
-                    && l.club_id == self.club.id
-                    && l.listing_type == TransferListingType::Loan
-                    && l.status.is_open()
-            })
-            .map(|l| l.asking_price.amount)
+        self.ctx.fees.loan_fee(self.player.id)
+    }
+
+    fn planned_share(&self) -> Option<f32> {
+        self.club.teams.main().and_then(|team| {
+            team.staffs
+                .head_coach()
+                .squad_plan
+                .entry(self.player.id)
+                .map(|entry| entry.share)
+                .or_else(|| (!team.players.contains(self.player.id)).then_some(0.0))
+        })
     }
 
     fn summary(
@@ -347,6 +363,11 @@ impl<'a> SummaryInputs<'a> {
         let primary = AbilityEstimator::on(player, date);
         let level = primary.for_shirt().map_or(0, |r| r.level.round() as u8);
         let mut summary = PlayerSummary {
+            loan_access: LoanAccess {
+                parent_team: club.teams.main().map(|t| t.id),
+                ..LoanAccess::read(player, date)
+            },
+            options: PlayerOptions::read(country, club, player, date, false),
             public_roles: roles,
             listed_loan_fee: self.listed_loan_fee(),
             placement_contacts: player
@@ -370,7 +391,7 @@ impl<'a> SummaryInputs<'a> {
             nationality_country_id: player.country_id,
             nationality_continent_id: player.nationality_continent_id,
             nationality_region: player.home_region(),
-            starter_share: player.happiness.starter_ratio,
+            starter_share: player.market_start_share(club),
             tenure_days: StuckCareerScan::club_tenure_days(player, date)
                 .unwrap_or(i64::from(u16::MAX))
                 .clamp(0, i64::from(u16::MAX)) as u16,
@@ -396,6 +417,8 @@ impl<'a> SummaryInputs<'a> {
             anchors: player.anchor_view(date),
             asks_for_a_bigger_stage: player.asks_only_for_a_bigger_stage(),
             parent_subsidy: player.loan_subsidy(),
+            loan_support: player.loan_support(date),
+            registration: player.registration,
             player_name: player.full_name.to_string(),
             club_name: club.name.clone(),
             position: player.position(),
@@ -407,14 +430,7 @@ impl<'a> SummaryInputs<'a> {
             is_listed: player.statuses.has(PlayerStatusType::Lst),
             is_loan_listed: player.statuses.has(PlayerStatusType::Loa),
             skill_ability: level,
-            planned_share: club.teams.main().and_then(|team| {
-                team.staffs
-                    .head_coach()
-                    .squad_plan
-                    .entry(player.id)
-                    .map(|entry| entry.share)
-                    .or_else(|| (!team.players.contains(player.id)).then_some(0.0))
-            }),
+            planned_share: self.planned_share(),
             observed_ceiling: PotentialEstimator::estimate(primary).estimated_potential,
             recent_growth: primary.trend.map_or(0.0, |r| r.level * r.confidence),
             observable_level: level,
@@ -692,7 +708,13 @@ pub(crate) struct CountryPlayerLookup {
 
 impl CountryPlayerLookup {
     pub(crate) fn build(country: &Country) -> Self {
-        let mut slot_by_player = FxHashMap::default();
+        let total = country
+            .clubs
+            .iter()
+            .flat_map(|club| club.teams.iter())
+            .map(|team| team.players.len())
+            .sum();
+        let mut slot_by_player = FxHashMap::with_capacity_and_hasher(total, Default::default());
         let mut slots = 0u32;
         for (club_idx, club) in country.clubs.iter().enumerate() {
             for team in &club.teams.teams {

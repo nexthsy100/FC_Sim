@@ -157,7 +157,7 @@ pub(crate) struct BuyerContext {
     pub form_discovery_mode: bool,
     /// Projection of the buyer's own surplus rules at the target's
     /// position group — rejects candidates who would classify as surplus
-    /// the day they arrive. [`SquadFitSnapshot::disabled`] opts out.
+    /// the day they arrive.
     pub fit: SquadFitSnapshot,
 }
 
@@ -419,9 +419,10 @@ impl ListedTargetScreen {
         // player it cannot register — and the sim must not either, because the
         // registration pass would omit him and the surplus maths would then list
         // a signing the club had just paid for.
-        if ctx
-            .fit
-            .would_be_unregistrable(target.nationality_country_id)
+        if !target.is_loan_listed
+            && ctx
+                .fit
+                .would_be_unregistrable(target.nationality_country_id)
         {
             return Err(WouldBeUnregistrable);
         }

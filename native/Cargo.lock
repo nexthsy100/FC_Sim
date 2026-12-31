@@ -81,7 +81,7 @@ dependencies = [
 
 [[package]]
 name = "core"
-version = "1.9.330"
+version = "2.0.0"
 dependencies = [
  "chrono",
  "deunicode",
@@ -92,6 +92,7 @@ dependencies = [
  "rayon",
  "rustc-hash",
  "serde",
+ "serde_json",
  "syn 3.0.10",
 ]
 
@@ -154,6 +155,7 @@ dependencies = [
  "chrono",
  "core",
  "godot",
+ "log",
  "serde_json",
 ]
 

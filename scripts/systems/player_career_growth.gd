@@ -1,7 +1,7 @@
 extends Node
 ## Career-only growth ledger.
-## Frozen source_attributes in CareerProfile are never modified here and no native
-## match-engine payload is changed until a separately verified attribute mapping exists.
+## Frozen source_attributes in CareerProfile are never modified here. This ledger keeps
+## the FC_Sim XP audit trail; actual skills are owned by Open Football and PlayerCareerState.
 
 const SAVE_PATH := "user://player_career_growth.json"
 var save_path: String = SAVE_PATH
@@ -55,6 +55,23 @@ func load_growth() -> bool:
 	print("[PlayerCareerGrowth] loaded career_players=", players.size(),
 		" frozen_source_attributes=true")
 	return true
+
+## A newly created career must never inherit XP/history from a prior player,
+## even if the native player ID is reused after profile deletion.
+func reset_for_new_career(native_id: int) -> bool:
+	if not loaded or native_id <= 0:
+		load_error = "새 커리어 훈련 경험치를 초기화할 수 없습니다."
+		return false
+	var previous := players.duplicate(true)
+	players.clear()
+	players[str(native_id)] = _empty_record()
+	if not save_growth():
+		players = previous
+		return false
+	print("[PlayerCareerGrowth] NEW_CAREER_RESET native_id=", native_id,
+		" training_sessions=0 attribute_xp=0 history=0")
+	return true
+
 
 func _empty_record() -> Dictionary:
 	return {"attribute_xp": {}, "training_sessions": 0, "history": []}

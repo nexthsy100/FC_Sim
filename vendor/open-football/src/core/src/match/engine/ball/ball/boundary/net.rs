@@ -474,7 +474,9 @@ impl Ball {
             ));
         }
         let origin = self.goal_origin(auto_goal);
-        self.clear_for_dead_ball();
+        // Publish the in-net state before the dead-ball cleanup so it can
+        // preserve last_shot_struck_tick for the immediately following
+        // PlayerEvent::Goal credit dispatch.
         self.in_net = Some(BallInNet {
             side,
             scorer_id,
@@ -484,6 +486,7 @@ impl Ball {
             give_side: None,
             give_roof: None,
         });
+        self.clear_for_dead_ball();
     }
 
     /// One tick of a ball that is in the goal: its own physics, then the
@@ -532,6 +535,23 @@ mod tests {
         ball.velocity = velocity;
         ball.enter_net(GoalSide::Home, 1, false);
         ball
+    }
+
+    #[test]
+    fn goal_entry_preserves_strike_identity_until_goal_credit_dispatch() {
+        let mut ball = Ball::with_coord(840.0, 545.0);
+        ball.position = Vector3::new(-0.5, 545.0 / 2.0, 0.3);
+        ball.last_shot_shooter_id = Some(42);
+        ball.last_shot_struck_tick = 12_345;
+
+        ball.enter_net(GoalSide::Home, 42, false);
+
+        assert_eq!(ball.last_shot_shooter_id, Some(42));
+        assert_eq!(ball.last_shot_struck_tick, 12_345);
+
+        // The normal restart reset still clears the old shot identity.
+        ball.reset();
+        assert_eq!(ball.last_shot_struck_tick, 0);
     }
 
     /// The headline bug: the ball has to end up IN the goal, not on the line.

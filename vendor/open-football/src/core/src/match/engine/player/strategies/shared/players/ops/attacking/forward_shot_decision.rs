@@ -1,6 +1,7 @@
 #[cfg(feature = "match-logs")]
 use self::time_band_diag::TimeBandDiag;
 use crate::r#match::MatchPlayerLite;
+use crate::shot_decision_math::{ShotDecisionMath, ShotRollOutcome};
 use crate::r#match::PlayerSide;
 use crate::r#match::StateProcessingContext;
 use crate::r#match::engine::goal::GOAL_WIDTH;
@@ -40,6 +41,8 @@ pub mod helper_diag {
         max_margin: f32,
         outlet_id: u32,
         outcome: u8,
+        final_appetite: f32,
+        final_threshold: f32,
         caller_samples: [u64; 6],
         urge: f32, urge_target_size: f32, urge_angle_quality: f32, urge_corridor: f32,
         urge_reach: f32, urge_poise: f32, urge_clear_run: f32, urge_pressure: f32,
@@ -52,7 +55,10 @@ pub mod helper_diag {
         bar_shape: f32, bar_level: f32, bar_population: f32, bar_unfloored: f32, threshold_floor: f32,
     }
 
+    /// Bound diagnostic memory use during long league simulations.
+    const MAX_CAPTURED_OPPORTUNITIES: usize = 20_000;
     static OPPORTUNITIES: Mutex<Vec<OpportunityRecord>> = Mutex::new(Vec::new());
+    static OPPORTUNITIES_DROPPED: AtomicU64 = AtomicU64::new(0);
 
     pub static CALLS: AtomicU64 = AtomicU64::new(0);
     pub static HOLD_HARDGATE: AtomicU64 = AtomicU64::new(0);
@@ -158,6 +164,7 @@ pub mod helper_diag {
                 .chain(CALLER_HOLD.iter()) {
                 c.store(0, Ordering::Relaxed);
             }
+            OPPORTUNITIES_DROPPED.store(0, Ordering::Relaxed);
             HOLD_TRACE_SEQUENCE.store(0, Ordering::Relaxed);
             if let Ok(mut rows) = HOLD_TRACE.lock() {
                 rows.clear();
@@ -221,8 +228,16 @@ pub mod helper_diag {
                         record.outlet_id = outlet_id;
                     }
                 }
-                if outcome > 0 { record.outcome = outcome; }
+                if outcome > 0 {
+                    record.outcome = outcome;
+                    record.final_appetite = appetite;
+                    record.final_threshold = threshold;
+                }
             } else {
+                if records.len() >= MAX_CAPTURED_OPPORTUNITIES {
+                    OPPORTUNITIES_DROPPED.fetch_add(1, Ordering::Relaxed);
+                    return;
+                }
                 records.push(OpportunityRecord {
                     key, player_id, tag, distance,
                     first_ms: time_ms, last_ms: time_ms, samples: 1,
@@ -233,6 +248,8 @@ pub mod helper_diag {
                     max_margin: if better_placed { margin } else { 0.0 },
                     outlet_id: if better_placed { outlet_id } else { 0 },
                     outcome,
+                    final_appetite: if outcome > 0 { appetite } else { 0.0 },
+                    final_threshold: if outcome > 0 { threshold } else { 0.0 },
                     caller_samples: {
                         let mut counts = [0u64; 6];
                         if outcome == 0 { counts[Self::caller_index(tag)] = 1; }
@@ -277,6 +294,33 @@ pub mod helper_diag {
                     r.bar_unfloored=bar_unfloored; r.threshold_floor=threshold_floor;
                 }
             }
+        }
+
+        /// Versioned JSONL snapshot of every captured unique opportunity.
+        /// Includes Shoot, Pass and Hold outcomes; unlike opportunity_trace(),
+        /// this is not a Hold-only diagnostic sample.
+        ///
+        /// Schema v1 is a diagnostic snapshot, not yet a full counterfactual
+        /// replay fixture: raw first-touch/stretch inputs and gate rejections
+        /// are not all available at this aggregation point.
+        pub fn opportunity_jsonl_snapshot() -> Vec<String> {
+            let Ok(records) = OPPORTUNITIES.lock() else { return Vec::new(); };
+            let mut rows = records.clone();
+            rows.sort_by_key(|r| (r.first_ms, r.player_id, r.key));
+            rows.into_iter().map(|r| format!(
+                "{{\"schema_version\":1,\"opportunity_key\":{},\"player_id\":{},\"caller\":\"{}\",\"distance\":{:.6},\"first_ms\":{},\"last_ms\":{},\"samples\":{},\"better_placed\":{},\"better_placed_samples\":{},\"outlet_id\":{},\"outcome_code\":{},\"final_appetite\":{:.7},\"final_threshold\":{:.7},\"max_appetite\":{:.7},\"min_threshold\":{:.7},\"max_gap\":{:.7},\"urge\":{:.7},\"discernment\":{:.7},\"boldness\":{:.7},\"situational\":{:.7},\"desire\":{:.7},\"shot_history\":{:.7},\"reach\":{:.7},\"poise\":{:.7},\"pressure\":{:.7},\"selection\":{:.7},\"range_ease\":{:.7},\"spread\":{:.7},\"xg\":{:.7},\"bar_shape\":{:.7},\"bar_level\":{:.7},\"bar_population\":{:.7},\"bar_unfloored\":{:.7},\"threshold_floor\":{:.7}}}",
+                r.key, r.player_id, r.tag, r.distance, r.first_ms, r.last_ms,
+                r.samples, r.better_placed, r.better_placed_samples, r.outlet_id,
+                r.outcome, r.final_appetite, r.final_threshold, r.max_appetite, r.min_threshold, r.max_gap, r.urge,
+                r.discernment, r.boldness, r.situational, r.desire, r.shot_history,
+                r.reach, r.poise, r.pressure, r.selection, r.range_ease, r.spread,
+                r.xg, r.bar_shape, r.bar_level, r.bar_population, r.bar_unfloored,
+                r.threshold_floor
+            )).collect()
+        }
+
+        pub fn opportunity_capture_dropped() -> u64 {
+            OPPORTUNITIES_DROPPED.load(Ordering::Relaxed)
         }
 
         pub fn opportunity_summary() -> [u64; 5] {
@@ -5962,7 +6006,6 @@ pub enum ShotDecision {
 /// all shot rolls, so any bar it can clear it clears constantly. The
 /// relief still exists and still ramps with distance; it simply no longer
 /// has to carry the 0.38 of headroom the base was holding.
-const LONG_RANGE_RELIEF: f32 = 0.14;
 /// The bar never falls below this, so a hopeful from 40 m is still a
 /// decision and not a reflex.
 ///
@@ -5970,7 +6013,6 @@ const LONG_RANGE_RELIEF: f32 = 0.14;
 /// the close-in relief feeds the same `range_ease`, so it was also
 /// capping how far the bar could fall for a striker inside the six-yard
 /// box — the one look in football that should be close to automatic.
-const LONG_RANGE_FLOOR: f32 = 0.20;
 /// **The bar, priced against the standard of football being played.**
 ///
 /// # The defect this fixes
@@ -6027,9 +6069,21 @@ const LONG_RANGE_FLOOR: f32 = 0.20;
 /// would otherwise double-count. Making it a per-player contest was the
 /// obvious alternative and it is the wrong one — it would hand the worse
 /// player the lower bar, which is neither the football nor the fix.
-struct ShotBarPopulation;
+pub struct ShotBarPopulation;
 
 impl ShotBarPopulation {
+    pub fn set_fc_sim_live_shot_bar_base(value: Option<f32>) {
+        let bits=value.filter(|v|v.is_finite()&&(SHOT_BAR_MIN..=SHOT_BAR_MAX).contains(v)).map(f32::to_bits).unwrap_or(0);
+        FC_SIM_LIVE_SHOT_BAR_BITS.with(|slot|slot.set(bits));
+    }
+    pub fn fc_sim_live_shot_bar_base()->f32 { Self::base() }
+    pub fn set_fc_sim_live_shot_settle_ms(value:Option<u64>) {
+        FC_SIM_LIVE_SHOT_SETTLE_MS.with(|slot|slot.set(value.filter(|v|*v<=1_800_000)));
+    }
+    pub fn fc_sim_live_shot_settle_ms()->u64 {
+        FC_SIM_LIVE_SHOT_SETTLE_MS.with(|slot|slot.get()).unwrap_or_else(||var("OF_SHOT_SETTLE_MS").ok().and_then(|v|v.parse::<u64>().ok()).unwrap_or(900_000))
+    }
+
     /// The standard of football the bar's height was calibrated at.
     ///
     /// **Measured, not chosen.** `SHOT_BAR_BASE` and every relief around
@@ -6350,40 +6404,86 @@ impl ShotBarPopulation {
 ///
 /// 0.820 rather than 0.840 because the 200-match realism batch read 2.305
 /// goals at 0.840, on the band's floor.
-const SHOT_BAR_BASE: f32 = 0.820;
+// EPL 2025-26 target: 12.505 shots per team per match.
+// Existing measured curve: 0.840 -> 13.2 and 0.880 -> 11.5 shots/team.
+// Linear interpolation gives 0.856; slider precision rounds to 0.855.
+// This changes shot selection volume only; execution calibration is separate.
+const SHOT_BAR_BASE: f32 = 0.855;
+const SHOT_BAR_MIN: f32 = 0.500;
+const SHOT_BAR_MAX: f32 = 1.200;
 
-/// `SHOT_BAR_BASE`, with `OF_SHOT_BAR` allowed to override it.
-///
-/// The knob is steep (~0.08 shots a team per thousandth) and the whole
-/// distance mix has to be re-read at every step, so a titration is many
-/// arms — and the harness's own noise floor means the arms have to be
-/// the same binary or the comparison is worthless. Same idiom as
-/// `MatchStandard::reference`. Read once per process.
+// FC_Sim applies these thread-local overrides only while a live match is
+// initialized or advanced. Zero means "use the environment/default value".
+thread_local! {
+    static FC_SIM_LIVE_SHOT_BAR_BITS: std::cell::Cell<u32> = std::cell::Cell::new(0);
+    static FC_SIM_LIVE_SHOT_SETTLE_MS: std::cell::Cell<Option<u64>> = std::cell::Cell::new(None);
+}
+
+ /// FC_Sim owns the primary tuning knob. The legacy Open Football variable
+/// remains a fallback for existing diagnostic/tuning workflows.
+impl ShotBarPopulation {
+    fn configured_base(fc_sim: Option<&str>, open_football: Option<&str>) -> f32 {
+        fn valid(value: Option<&str>) -> Option<f32> {
+            value
+                .and_then(|raw| raw.trim().parse::<f32>().ok())
+                .filter(|value| value.is_finite() && (SHOT_BAR_MIN..=SHOT_BAR_MAX).contains(value))
+        }
+
+        valid(fc_sim)
+            .or_else(|| valid(open_football))
+            .unwrap_or(SHOT_BAR_BASE)
+    }
+}
+
+/// Prefer the scoped FC_Sim live-tick override; otherwise read the process
+/// environment/default once so a non-live match keeps one stable threshold.
 impl ShotBarPopulation {
     #[inline]
     fn base() -> f32 {
+        let live_bits = FC_SIM_LIVE_SHOT_BAR_BITS.with(|slot| slot.get());
+        if live_bits != 0 {
+            return f32::from_bits(live_bits);
+        }
         use std::sync::OnceLock;
         static R: OnceLock<f32> = OnceLock::new();
         *R.get_or_init(|| {
-            var("OF_SHOT_BAR")
-                .ok()
-                .and_then(|v| v.parse::<f32>().ok())
-                .unwrap_or(SHOT_BAR_BASE)
+            Self::configured_base(
+                var("FC_SIM_SHOT_BAR").ok().as_deref(),
+                var("OF_SHOT_BAR").ok().as_deref(),
+            )
         })
     }
 }
+
+#[cfg(feature = "match-logs")]
 /// The base the three reliefs, the spread and the floor were all sized
 /// against. Changing this re-shapes the bar; changing `SHOT_BAR_BASE`
 /// does not.
-const RELIEF_REFERENCE_BASE: f32 = 0.520;
+const STRETCH_COST: f32 = 0.45;
+#[cfg(feature = "match-logs")]
+/// How much of the urge the hardest ball he could have just received
+/// costs him while it is still fresh.
+const FIRST_TIME_COST: f32 = 0.8;
+#[cfg(feature = "match-logs")]
+const CORRIDOR_FLOOR_FAR: f32 = 0.15;
+#[cfg(feature = "match-logs")]
+const CORRIDOR_FLOOR_NEAR: f32 = 0.85;
+#[cfg(feature = "match-logs")]
+const CORRIDOR_FLOOR_SPAN: f32 = 176.0;
+#[cfg(feature = "match-logs")]
+const TARGET_SIZE_WEIGHT: f32 = 0.33;
+#[cfg(feature = "match-logs")]
+/// How much a clean run at goal (nothing but the keeper left) lifts the urge.
+const THROUGH_ON_GOAL_LIFT: f32 = 0.45;
+
+/// against. Changing this re-shapes the bar; changing `SHOT_BAR_BASE`
+/// does not.
 /// How much of the urge a man stretching at full tilt for a ball he has
 /// not got under control gives up. See `poise`.
-const STRETCH_COST: f32 = 0.45;
 /// How much of the urge the hardest ball he could have just received
 /// costs him while it is still fresh. See `Poise::first_time`. Fitted on
 /// `stats 200 14 14`: shots within 15 ticks of the reception 15.0 → 11.0
 /// a match, shots 15.3 → 13.6 a team (master 11.6 and 13.9).
-const FIRST_TIME_COST: f32 = 0.8;
 /// How much of the urge survives a corridor that is completely blocked
 /// by outfield bodies. Not zero: a shot into traffic is a real shot, and
 /// whether the body gets in the way is largely `try_block_shot`'s
@@ -6425,8 +6525,6 @@ const FIRST_TIME_COST: f32 = 0.8;
 /// only obstacle that really counts is the goalkeeper — who is
 /// deliberately excluded from clarity (see `GoalSight`). So traffic
 /// barely discounts a point-blank shot and heavily discounts a long one.
-const CORRIDOR_FLOOR_FAR: f32 = 0.15;
-const CORRIDOR_FLOOR_NEAR: f32 = 0.85;
 
 /// How much of a player's willingness survives being past his own
 /// striking range. See `reach`: at zero, nobody in the engine ever hit a
@@ -6455,12 +6553,9 @@ const REACH_FLOOR: f32 = 0.70;
 /// Weighted toward range because that is where wanting a goal actually
 /// changes a decision: nobody declines a tap-in for want of urgency, and
 /// nobody hits one from thirty yards without it.
-const DESIRE_NEAR: f32 = 0.08;
-const DESIRE_FAR: f32 = 0.70;
 /// Range over which the floor falls from its point-blank value to its
 /// long-range one: 22 m, the far edge of the band where shots are
 /// actually worked.
-const CORRIDOR_FLOOR_SPAN: f32 = 176.0;
 /// Exponent on `angle_clarity` — how strongly the SIZE of the visible
 /// goal drives the urge, as against merely being central
 /// (`angle_quality`). This is the decision's distance spine; there is no
@@ -6525,7 +6620,6 @@ const CORRIDOR_FLOOR_SPAN: f32 = 176.0;
 /// against a real 3-8 m, and 48% of attackers in the defensive third have
 /// nobody within 3 m. Do not keep winding this up to chase the shot
 /// count; past ~0.4 it buys mix distortion for almost no volume.
-const TARGET_SIZE_WEIGHT: f32 = 0.33;
 /// How much of the full relief a point-blank chance gets.
 ///
 /// Sized against shot QUALITY, not shot count. At 1.0 the close-range
@@ -6553,17 +6647,13 @@ const TARGET_SIZE_WEIGHT: f32 = 0.33;
 /// close-in gradient. Before that the bar was the only thing that knew a
 /// five-metre chance is different from an eighteen-metre one; with both
 /// carrying it the six-yard box was being paid twice.
-const CLOSE_RANGE_RELIEF: f32 = 0.45;
 /// Bar units of relief at the peak of the normal-shooting band (~14 m).
 /// See the note at `box_relief`.
 /// How much a clean run at goal (nothing but the keeper left) lifts the
 /// urge. See `clear_run` — `GoalSight::cover` was previously unused.
-const THROUGH_ON_GOAL_LIFT: f32 = 0.45;
 /// Distance over which the close-range bar relief decays, in units
 /// (100u = 12.5 m). An absolute span: point blank is a property of the
 /// pitch, not of the player. See `close_ease`.
-const POINT_BLANK_SPAN: f32 = 100.0;
-const BOX_RELIEF: f32 = 0.22;
 /// How much further from goal than the carrier a lay-off target may be
 /// and still count as a release rather than a recycle.
 ///
@@ -6572,7 +6662,6 @@ const BOX_RELIEF: f32 = 0.22;
 /// square ball this tolerance allowed is one of the balls the "he passes
 /// backwards instead of shooting" report is about, and with the shot bar
 /// down there is no longer a reason to keep the escape hatch open.
-const RELEASE_BACKWARD_TOLERANCE: f32 = 0.0;
 
 pub struct StrikingRange;
 
@@ -7050,22 +7139,6 @@ struct ForwardShot<'a> {
     #[cfg(feature = "match-logs")]
     sight_pressure_clarity: f32,
     sight_cover: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_candidates: u32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_inside: u32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_mean_perp: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_nearest_perp: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_nearest_projection: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_nearest_id: u32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_strongest_block: f32,
-    #[cfg(feature = "match-logs")]
-    sight_corridor_strongest_id: u32,
     striking_range: f32,
     comfortable: f32,
     reach: f32,
@@ -7134,11 +7207,13 @@ impl<'a> ForwardShot<'a> {
             {
                 helper_diag::HOLD_NO_CLEAR.fetch_add(1, Ordering::Relaxed);
                 TimeBandDiag::record_reject(3, distance);
-                match sight.blind_reason {
-                    1 => helper_diag::HOLD_BLIND_ANGLE.fetch_add(1, Ordering::Relaxed),
-                    2 => helper_diag::HOLD_BLIND_PRESSURE.fetch_add(1, Ordering::Relaxed),
-                    _ => helper_diag::HOLD_BLIND_OTHER.fetch_add(1, Ordering::Relaxed),
-                };
+                // Open Football 2.0 no longer exposes a blind-reason code.
+                // Count only a confirmed angle rejection; otherwise keep an aggregate.
+                if sight.angle_quality <= 0.0 {
+                    helper_diag::HOLD_BLIND_ANGLE.fetch_add(1, Ordering::Relaxed);
+                } else {
+                    helper_diag::HOLD_BLIND_OTHER.fetch_add(1, Ordering::Relaxed);
+                }
                 if sight.lane <= 0.0 {
                     helper_diag::HOLD_NO_LANE.fetch_add(1, Ordering::Relaxed);
                 }
@@ -7197,22 +7272,6 @@ impl<'a> ForwardShot<'a> {
             #[cfg(feature = "match-logs")]
             sight_pressure_clarity: sight.pressure_clarity,
             sight_cover: sight.cover,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_candidates: sight.corridor_candidates,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_inside: sight.corridor_inside,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_mean_perp: sight.corridor_mean_perp,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_nearest_perp: sight.corridor_nearest_perp,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_nearest_projection: sight.corridor_nearest_projection,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_nearest_id: sight.corridor_nearest_id,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_strongest_block: sight.corridor_strongest_block,
-            #[cfg(feature = "match-logs")]
-            sight_corridor_strongest_id: sight.corridor_strongest_id,
             striking_range,
             comfortable,
             reach,
@@ -7348,10 +7407,7 @@ impl<'a> ForwardShot<'a> {
         // …and a ball he has only just received, struck before it is under
         // control. See `Poise::first_time`.
         let first_time = Poise::first_time(ctx);
-        ((1.0 - stretched * STRETCH_COST)
-            * (0.80 + physical_balance * 0.20)
-            * (1.0 - first_time * FIRST_TIME_COST))
-            .clamp(0.0, 1.0)
+        ShotDecisionMath::poise(stretched, physical_balance, first_time)
     }
 
     /// How big the goal looks, what is in the way, and the through-on-goal
@@ -7368,40 +7424,16 @@ impl<'a> ForwardShot<'a> {
         // inside the player's comfortable range, so distance was handled
         // NOWHERE inside it, and the only term left with any range in it was
         // the corridor, which gets WORSE the closer you are to goal.
-        let target_size = self
-            .sight_angle_clarity
-            .clamp(0.0, 1.0)
-            .powf(TARGET_SIZE_WEIGHT);
-        // Bodies in the corridor are a DISCOUNT, not a veto.
-        //
-        // A shot through traffic is a worse choice than a shot at an open
-        // net, and the model should say so — but as `lane^0.55` it said far
-        // more than that: corridor clarity measures 0.380 at <6 m against
-        // 0.935 beyond 30 m, so the term swung the appetite by 2.5× in the
-        // direction of shooting from range.
-        // …and the size of the discount depends on how long the ball is in
-        // front of the bodies. See `CORRIDOR_FLOOR_NEAR`.
-        let corridor_floor = {
-            let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
-            CORRIDOR_FLOOR_FAR + (CORRIDOR_FLOOR_NEAR - CORRIDOR_FLOOR_FAR) * near
-        };
-        let corridor = corridor_floor + (1.0 - corridor_floor) * self.sight_corridor_clarity;
-
-        // ── HE IS THROUGH ON GOAL ─────────────────────────────────────────
-        //
-        // `GoalSight::cover` answers "has the defence been beaten" — 0.0 when
-        // nothing but the goalkeeper stands between this player and the net.
-        // It is computed on every tick of every possession and, until now,
-        // **read by nothing at all**.
-        let clear_run = 1.0 + (1.0 - self.sight_cover).clamp(0.0, 1.0) * THROUGH_ON_GOAL_LIFT;
-        (target_size
-            * self.sight_angle_quality.powf(0.45)
-            * corridor
-            * self.reach
-            * self.poise
-            * clear_run
-            * (1.0 + self.pressure * 0.30))
-            .clamp(0.0, 1.0)
+        ShotDecisionMath::urge(
+            self.distance,
+            self.sight_angle_clarity,
+            self.sight_angle_quality,
+            self.sight_corridor_clarity,
+            self.reach,
+            self.poise,
+            self.sight_cover,
+            self.pressure,
+        )
     }
 
     /// Whether he fancies it: flair, composure and execution, centred on 1.0.
@@ -7426,60 +7458,53 @@ impl<'a> ForwardShot<'a> {
     /// game at kick-off.
     fn situational(&self) -> f32 {
         // ── The state of the game ─────────────────────────────────────────
-        let mut situational = 1.0_f32;
-        if let Some(side) = self.ctx.player.side {
-            let opp_side = match side {
-                PlayerSide::Left => PlayerSide::Right,
-                PlayerSide::Right => PlayerSide::Left,
+        let (opponent_recently_conceded, own_recently_conceded) =
+            if let Some(side) = self.ctx.player.side {
+                let opponent_side = match side {
+                    PlayerSide::Left => PlayerSide::Right,
+                    PlayerSide::Right => PlayerSide::Left,
+                };
+                (
+                    self.ctx.context.conceded_recently(opponent_side, 333),
+                    self.ctx.context.conceded_recently(side, 250),
+                )
+            } else {
+                (false, false)
             };
-            if self.ctx.context.conceded_recently(opp_side, 6000) {
-                situational *= 0.85;
-            }
-            if self.ctx.context.conceded_recently(side, 4500) {
-                situational *= 0.78;
-            }
-        }
-        let settle_window: u64 = var("OF_SHOT_SETTLE_MS")
-            .ok()
-            .and_then(|value| value.parse::<u64>().ok())
-            .unwrap_or(900_000);
-        if self.ctx.context.total_match_time < settle_window {
-            let progress = self.ctx.context.total_match_time as f32 / settle_window.max(1) as f32;
-            situational *= 0.55 + 0.45 * progress;
-        }
-        situational
+        ShotDecisionMath::situational_factor(
+            self.ctx.context.total_match_time,
+            ShotBarPopulation::fc_sim_live_shot_settle_ms(),
+            opponent_recently_conceded,
+            own_recently_conceded,
+        )
     }
 
     /// The plan's appetite — protecting a lead never changes whether a
     /// chance is taken.
     fn desire(&self) -> f32 {
         // ── Do we want a goal? ────────────────────────────────────────────
-        let risk = self.ctx.team().plan_risk().clamp(0.0, 1.0);
-        let speculative = (self.distance / self.striking_range.max(1.0)).clamp(0.0, 1.0);
-        (1.0 + (risk - 0.5) * (DESIRE_NEAR + (DESIRE_FAR - DESIRE_NEAR) * speculative))
-            .clamp(0.55, 1.45)
+        ShotDecisionMath::desire(
+            self.distance,
+            self.striking_range,
+            self.ctx.team().plan_risk(),
+        )
     }
 
     fn appetite(&self) -> ShotAppetite {
         let urge = self.urge();
-        // Selection SHARPENS rather than shifts. A discerning forward's
-        // appetite falls away faster on a poor look and holds up on a good
-        // one; a rash one is flatter across the board.
-        let discernment = (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45);
-        let mut appetite = urge.powf(discernment);
         let boldness = self.temperament();
-        appetite *= boldness;
         let situational = self.situational();
-        appetite *= situational;
-        appetite *= self.desire();
-
-        // ── Team-mates demand the ball ────────────────────────────────────
-        // A social force, not a quality filter: defenders key on the man who
-        // has shot all afternoon and his own side stop giving it to him.
+        let desire = self.desire();
         let shots_so_far = self.ctx.memory().shots_taken;
-        if shots_so_far > 14 {
-            appetite *= (1.0 - (shots_so_far - 14) as f32 * 0.04).clamp(0.35, 1.0);
-        }
+        let shot_history = ShotDecisionMath::shot_history(shots_so_far);
+        let appetite = ShotDecisionMath::appetite(
+            urge,
+            self.selection,
+            boldness,
+            situational,
+            desire,
+            shot_history,
+        );
 
         ShotAppetite {
             value: appetite,
@@ -7510,34 +7535,9 @@ impl<'a> ForwardShot<'a> {
         ((opportunity >> 40) as f32) / ((1u32 << 24) as f32)
     }
 
-    /// Relief for a speculative effort: the lane and range make it cheap.
-    fn speculative_ease(&self) -> f32 {
-        // ── The bar is not the same at 30 m as at 12 m ────────────────────
-        //
-        // A single absolute bar treats every strike as the same decision, and
-        // it isn't. Close in, both answers are expensive: a declined look
-        // wastes a big chance and so does a bad shot, so the bar is high and
-        // only a good look clears it. From range the arithmetic inverts — the
-        // shot is low-percentage, but so is everything else available.
-        //
-        // Keyed to ABSOLUTE distance, not to the fraction of the player's own
-        // range. Whether you can HIT it from there is the part that varies by
-        // player, and `reach` already carries it.
-        let speculative = ((self.distance - 88.0) / 212.0).clamp(0.0, 1.0);
-        let box_relief = BOX_RELIEF
-            * if self.distance <= 184.0 {
-                // The box edge. See `BOX_RELIEF`.
-                1.0
-            } else {
-                0.0
-            };
-        (speculative * LONG_RANGE_RELIEF).max(box_relief)
-    }
-
-    /// Point blank is a fact about the pitch, not about the man.
-    fn close_ease(&self) -> f32 {
-        // ── …and it eases CLOSE IN too, for the opposite reason ───────────
-        (1.0 - self.distance / POINT_BLANK_SPAN).clamp(0.0, 1.0) * CLOSE_RANGE_RELIEF
+    /// Absolute range relief shared with the offline shot-decision evaluator.
+    fn range_ease(&self) -> f32 {
+        ShotDecisionMath::range_ease(self.distance, false)
     }
 
     /// Who else could take it, and whether he is genuinely better placed.
@@ -7559,35 +7559,28 @@ impl<'a> ForwardShot<'a> {
             .passing()
             .find_best_pass_option_with_distance(140.0)
             .map(|(target, _)| target);
-        let generosity = (0.78 + self.decisions * 0.14).clamp(0.78, 0.92);
         let opp_goal = self.ctx.player().opponent_goal_position();
         // "Free" at 12u is 1.5 m — a team-mate with a defender two metres off
         // him failed it. 24u (3 m) is the distance at which a pass is
         // actually playable.
         //
         // ⚠ "BETTER PLACED" HAS TO MEAN BETTER, NOT A RATIO. An absolute
-        // margin on top of the ratio: four metres is the difference that
+        // margin on top of the ratio: twelve metres is the difference that
         // makes somebody genuinely better placed; below that the two of you
         // are in the same position and the man with the ball shoots.
-        const BETTER_PLACED_MARGIN: f32 = 96.0; // 12 m
-        let better_placed = outlet.is_some_and(|target| {
-            let their_distance = (opp_goal - target.position).magnitude();
-            their_distance < self.distance * generosity
-                && their_distance < self.distance - BETTER_PLACED_MARGIN
-                && self
-                    .ctx
-                    .tick_context
-                    .grid
-                    .opponents(target.id, 24.0)
-                    .next()
-                    .is_none()
+        let outlet_goal_distance = outlet.as_ref().map(|target| (opp_goal - target.position).magnitude());
+        let outlet_unmarked = outlet.as_ref().is_some_and(|target| {
+            self.ctx.tick_context.grid.opponents(target.id, 24.0).next().is_none()
         });
+        let better_placed = ShotDecisionMath::better_placed_outlet(
+            self.distance, outlet_goal_distance, self.decisions, outlet_unmarked,
+        );
         (outlet, better_placed)
     }
 
     fn bar(&self) -> ShotBar {
         let spread = self.spread();
-        let mut range_ease = self.speculative_ease().max(self.close_ease());
+        let mut range_ease = self.range_ease();
         let (outlet, better_placed) = self.alternative();
         if better_placed {
             range_ease = 0.0;
@@ -7612,14 +7605,12 @@ impl<'a> ForwardShot<'a> {
         // reliefs carries its own magnitude — so it is subtracted directly
         // rather than scaled by a shared constant. The whole assembled bar is
         // then scaled, and that is what makes `SHOT_BAR_BASE` a usable knob.
-        let shape = RELIEF_REFERENCE_BASE + spread * 0.24 - range_ease;
-        let level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
-        // …and the whole thing is then priced against the standard of
-        // football being played, so the bar means the same thing in the
-        // fourth tier as it does in the Champions League. See
-        // `ShotBarPopulation`, which is where the divisional spread lives.
-        let population = ShotBarPopulation::scale(self.ctx);
-        (shape * level * population).max(LONG_RANGE_FLOOR * level * population)
+        ShotDecisionMath::threshold(
+            spread,
+            range_ease,
+            ShotBarPopulation::base(),
+            ShotBarPopulation::scale(self.ctx),
+        )
     }
 
     fn decide(&self) -> ShotDecision {
@@ -7641,18 +7632,18 @@ impl<'a> ForwardShot<'a> {
                 self.ctx.player.id, self.tag, self.distance, appetite.value,
                 bar.threshold, bar.better_placed, outlet_id, margin, 0,
             );
-            let diag_range_ease = if bar.better_placed { 0.0 } else { self.speculative_ease().max(self.close_ease()) };
+            let diag_range_ease = if bar.better_placed { 0.0 } else { self.range_ease() };
             let desire = self.desire();
             let shots_so_far = self.ctx.memory().shots_taken;
             let shot_history = if shots_so_far > 14 {
                 (1.0 - (shots_so_far - 14) as f32 * 0.04).clamp(0.35, 1.0)
             } else { 1.0 };
             let spread = self.spread();
-            let bar_shape = RELIEF_REFERENCE_BASE + spread * 0.24 - diag_range_ease;
-            let bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
+            let bar_shape = ShotDecisionMath::bar_shape(spread, diag_range_ease);
+            let bar_level = ShotDecisionMath::bar_level(ShotBarPopulation::base());
             let bar_population = ShotBarPopulation::scale(self.ctx);
             let bar_unfloored = bar_shape * bar_level * bar_population;
-            let threshold_floor = LONG_RANGE_FLOOR * bar_level * bar_population;
+            let threshold_floor = ShotDecisionMath::threshold_floor(ShotBarPopulation::base(), bar_population);
             let diag_urge_target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
             let diag_urge_angle_quality = self.sight_angle_quality.powf(0.45);
             let diag_urge_corridor_floor = {
@@ -7693,16 +7684,16 @@ impl<'a> ForwardShot<'a> {
             } else {
                 1.0
             };
-            let mut range_ease = self.speculative_ease().max(self.close_ease());
+            let mut range_ease = self.range_ease();
             if bar.better_placed {
                 range_ease = 0.0;
             }
             let spread = self.spread();
-            let bar_shape = RELIEF_REFERENCE_BASE + spread * 0.24 - range_ease;
-            let bar_level = ShotBarPopulation::base() / RELIEF_REFERENCE_BASE;
+            let bar_shape = ShotDecisionMath::bar_shape(spread, range_ease);
+            let bar_level = ShotDecisionMath::bar_level(ShotBarPopulation::base());
             let bar_population = ShotBarPopulation::scale(self.ctx);
             let bar_unfloored = bar_shape * bar_level * bar_population;
-            let threshold_floor = LONG_RANGE_FLOOR * bar_level * bar_population;
+            let threshold_floor = ShotDecisionMath::threshold_floor(ShotBarPopulation::base(), bar_population);
             let target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
             let angle_term = self.sight_angle_quality.powf(0.45);
             let corridor_floor = {
@@ -7768,7 +7759,7 @@ impl<'a> ForwardShot<'a> {
             time_band_diag::ROLL_REACHED_BY_BAND[band].fetch_add(1, Ordering::Relaxed);
         }
 
-        if appetite.value >= bar.threshold {
+        if ShotDecisionMath::outcome(appetite.value, bar.threshold, false, false) == ShotRollOutcome::Shoot {
             #[cfg(feature = "match-logs")]
             helper_diag::ROLL_PASSED.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "match-logs")]
@@ -7803,7 +7794,7 @@ impl<'a> ForwardShot<'a> {
         // nobody is on him. Or: he is ALREADY in a position to shoot from and
         // has decided against it — then he releases, because taking it nearer
         // only narrows the angle.
-        if bar.better_placed {
+        if ShotDecisionMath::outcome(appetite.value, bar.threshold, bar.better_placed, false) == ShotRollOutcome::Pass {
             #[cfg(feature = "match-logs")]
             helper_diag::PASS_DEFERRAL.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "match-logs")]
@@ -7833,20 +7824,15 @@ impl<'a> ForwardShot<'a> {
         // And a release is never backwards. A team-mate materially further
         // from goal than the carrier is a recycle, not a lay-off.
         let outlet = bar.outlet;
-        let releasable = outlet.is_some_and(|target| {
+        let outlet_goal_distance = outlet.as_ref().map(|target| {
             (self.ctx.player().opponent_goal_position() - target.position).magnitude()
-                <= self.distance + RELEASE_BACKWARD_TOLERANCE
         });
-        // 2026-08-16: …and never from inside the penalty area. A player
-        // closed down in the box shoots — being pressed there is the normal
-        // condition of a shooting position, not a reason to give the ball
-        // away.
-        const NEVER_RELEASE_INSIDE: f32 = 132.0; // penalty-area depth
         let immediate_pressure = self.ctx.player().pressure().is_under_immediate_pressure();
-        if self.distance > NEVER_RELEASE_INSIDE
-            && self.distance <= self.comfortable
-            && releasable
-            && immediate_pressure
+        let release_eligible = ShotDecisionMath::release_is_eligible(
+            self.distance, self.comfortable, outlet_goal_distance, immediate_pressure,
+        );
+        if ShotDecisionMath::outcome(appetite.value, bar.threshold, false, release_eligible)
+            == ShotRollOutcome::Pass
         {
             #[cfg(feature = "match-logs")]
             helper_diag::PASS_DEFERRAL.fetch_add(1, Ordering::Relaxed);
@@ -7882,6 +7868,7 @@ impl<'a> ForwardShot<'a> {
             );
             helper_diag::HelperDiag::note_hold_trace(|| {
                 let outlet_id = bar.outlet.as_ref().map(|target| target.id).unwrap_or(0);
+                let outlet_available = bar.outlet.is_some();
                 let outlet_goal_distance = bar.outlet.as_ref()
                     .map(|target| (self.ctx.player().opponent_goal_position() - target.position).magnitude())
                     .unwrap_or(-1.0);
@@ -7921,7 +7908,7 @@ impl<'a> ForwardShot<'a> {
                 ).abs();
                 let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
                 format!(
-                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} corridor_candidates={} corridor_inside={} corridor_mean_perp={:.1} corridor_nearest_perp={:.1} corridor_nearest_projection={:.1} corridor_nearest_id={} corridor_strongest_block={:.3} corridor_strongest_id={} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} releasable={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                    "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} outlet_available={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
                     self.ctx.context.total_match_time, self.ctx.player.id,
                     self.ctx.current_tick().saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
                     self.ctx.tick_context.ball.ownership_duration, self.tag,
@@ -7935,7 +7922,7 @@ impl<'a> ForwardShot<'a> {
                         (1.0 - (self.ctx.memory().shots_taken - 14) as f32 * 0.04).clamp(0.35, 1.0)
                     } else { 1.0 },
                     self.spread(),
-                    if bar.better_placed { 0.0 } else { self.speculative_ease().max(self.close_ease()) },
+                    if bar.better_placed { 0.0 } else { self.range_ease() },
                     bar.threshold, appetite.value - bar.threshold,
                     self.profile.expected_xg(self.distance, self.ctx.player().has_clear_shot()),
                     self.pressure, immediate_pressure, self.sight_angle_quality,
@@ -7946,12 +7933,8 @@ impl<'a> ForwardShot<'a> {
                     diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
                     diag_first_time, diag_first_time_factor,
                     self.sight_angle_clarity, diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
-                    self.sight_corridor_candidates, self.sight_corridor_inside,
-                    self.sight_corridor_mean_perp, self.sight_corridor_nearest_perp,
-                    self.sight_corridor_nearest_projection, self.sight_corridor_nearest_id,
-                    self.sight_corridor_strongest_block, self.sight_corridor_strongest_id,
                     bar.better_placed, outlet_id, outlet_goal_distance, outlet_goal_margin,
-                    outlet_ratio_ok, outlet_margin_ok, outlet_unmarked, releasable,
+                    outlet_ratio_ok, outlet_margin_ok, outlet_unmarked, outlet_available,
                     self.ctx.player.position.x, self.ctx.player.position.y, self.ctx.player.position.z,
                     self.ctx.tick_context.positions.ball.position.x,
                     self.ctx.tick_context.positions.ball.position.y,
@@ -8085,6 +8068,48 @@ impl ShotDecision {
             }
         }
         best.map(|(t, _)| t)
+    }
+}
+
+#[cfg(test)]
+mod fc_sim_shot_bar_config_tests {
+    use super::{ShotBarPopulation, SHOT_BAR_BASE};
+
+    #[test]
+    fn fc_sim_setting_takes_precedence_over_legacy_open_football_setting() {
+        assert!((ShotBarPopulation::configured_base(Some("0.760"), Some("0.900")) - 0.760).abs() < 1e-6);
+    }
+
+    #[test]
+    fn legacy_setting_remains_a_fallback() {
+        assert!((ShotBarPopulation::configured_base(None, Some("0.840")) - 0.840).abs() < 1e-6);
+    }
+
+    #[test]
+    fn invalid_or_out_of_range_settings_use_the_fc_sim_default() {
+        assert!((ShotBarPopulation::configured_base(Some("not-a-number"), None) - SHOT_BAR_BASE).abs() < 1e-6);
+        assert!((ShotBarPopulation::configured_base(Some("4.0"), Some("NaN")) - SHOT_BAR_BASE).abs() < 1e-6);
+    }
+
+    #[test]
+    fn default_fc_sim_bar_uses_epl_2025_26_volume_calibration() {
+        assert!((SHOT_BAR_BASE - 0.855).abs() < 1e-6);
+    }
+
+    #[test]
+    fn fc_sim_live_balance_shot_bar_override_roundtrips() {
+        ShotBarPopulation::set_fc_sim_live_shot_bar_base(Some(0.910));
+        assert!((ShotBarPopulation::fc_sim_live_shot_bar_base() - 0.910).abs() < 1e-6);
+        ShotBarPopulation::set_fc_sim_live_shot_bar_base(None);
+    }
+
+    #[test]
+    fn fc_sim_live_balance_shot_settle_override_supports_zero_and_positive_windows() {
+        ShotBarPopulation::set_fc_sim_live_shot_settle_ms(Some(0));
+        assert_eq!(ShotBarPopulation::fc_sim_live_shot_settle_ms(), 0);
+        ShotBarPopulation::set_fc_sim_live_shot_settle_ms(Some(1_200_000));
+        assert_eq!(ShotBarPopulation::fc_sim_live_shot_settle_ms(), 1_200_000);
+        ShotBarPopulation::set_fc_sim_live_shot_settle_ms(None);
     }
 }
 

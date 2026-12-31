@@ -363,7 +363,7 @@ mod tests {
     }
 
     // ──────────────────────────────────────────────────────────────────
-    // Transition window — real tick units. MATCH_TIME_INCREMENT_MS is 10,
+    // Transition window — real simulation tick units. PHYSICS_STEP_MS is 10,
     // so 100 ticks = 1 sim second. The legacy 50-tick window claimed
     // "≈5 s" but was actually 0.5 s. The new defaults give ~3.5 s.
     // ──────────────────────────────────────────────────────────────────

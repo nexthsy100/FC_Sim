@@ -741,6 +741,8 @@ impl TestSummary {
     pub fn build(self) -> PlayerSummary {
         let region = ScoutingRegion::from_country(1, &self.country_code);
         let mut summary = PlayerSummary {
+            loan_access: Default::default(),
+            options: Default::default(),
             loan: None,
             listed_loan_fee: None,
             placement_contacts: None,
@@ -772,6 +774,8 @@ impl TestSummary {
             anchors: AnchorView::default(),
             asks_for_a_bigger_stage: false,
             parent_subsidy: 0.0,
+            loan_support: Default::default(),
+            registration: 0,
             player_name: format!("Player {}", self.player_id),
             club_name: format!("Club {}", self.club_id),
             position: PlayerPositionType::MidfielderCenter,

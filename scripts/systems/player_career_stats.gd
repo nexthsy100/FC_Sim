@@ -42,6 +42,21 @@ func load_stats() -> bool:
 	return true
 
 
+## A new career starts with an empty season ledger. Existing match records belong
+## to the previous career and must never leak into the new calendar or player stats.
+func reset_for_new_career() -> bool:
+	if not loaded:
+		load_error = "새 커리어 경기 기록을 초기화할 수 없습니다: 시스템이 준비되지 않았습니다."
+		return false
+	var previous := matches.duplicate(true)
+	matches.clear()
+	if not save_stats():
+		matches = previous
+		return false
+	print("[PlayerCareerStats] NEW_CAREER_RESET matches=0")
+	return true
+
+
 func record_match(match_id: String, season: int, home_club_id: String,
 		away_club_id: String, match_data: Dictionary, persist: bool = true) -> bool:
 	load_error = ""
@@ -60,8 +75,12 @@ func record_match(match_id: String, season: int, home_club_id: String,
 		return false
 	var raw_players: Variant = match_data.get("player_match_stats", null)
 	var raw_substitutions: Variant = match_data.get("substitutions", null)
+	var raw_physical_states: Variant = match_data.get("player_physical_states", {})
 	if not raw_players is Array or raw_players.is_empty() or not raw_substitutions is Array:
 		load_error = "선수별 기록 또는 교체 기록이 누락되었습니다."
+		return false
+	if not raw_physical_states is Dictionary:
+		load_error = "경기 후 선수 물리 상태 데이터 형식이 잘못되었습니다."
 		return false
 
 	var player_records: Array = []
@@ -90,7 +109,8 @@ func record_match(match_id: String, season: int, home_club_id: String,
 		"away_score": int(match_data.get("away_score", 0)),
 		"duration_ms": int(match_data.get("duration_ms", 0)),
 		"players": player_records,
-		"substitutions": raw_substitutions.duplicate(true)
+		"substitutions": raw_substitutions.duplicate(true),
+		"player_physical_states": raw_physical_states.duplicate(true)
 	}
 	matches[normalized_id] = stored_match
 	if persist and not save_stats():

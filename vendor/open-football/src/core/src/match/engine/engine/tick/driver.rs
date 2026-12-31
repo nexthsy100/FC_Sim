@@ -60,6 +60,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         tick_ctx: &mut GameTickContext,
         events: &mut EventCollection,
     ) {
+        field.ball.keeper_contacts.clear();
         events.clear();
 
         let prof_t = PhaseProf::enabled().then(Instant::now);
@@ -67,6 +68,10 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         #[cfg(feature = "match-logs")]
         let mut relocation = TeleportProbe::open(field);
 
+        // Stations may have been staged by the preceding event dispatch.
+        // Apply them BEFORE ball.update_light can decide that a penalty is
+        // formed and make the restart takeable.
+        Self::apply_pending_set_piece_teleport(field);
         field.ball.update_light(context, &field.players, events);
         #[cfg(feature = "match-logs")]
         relocation.ball_update(field, tc::STAGE_L_BALL_UPDATE);
@@ -118,7 +123,12 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         let (ball_pos, ball_vel) = (field.ball.position, field.ball.velocity);
         #[cfg(feature = "match-logs")]
         {
-            motion_diag::MotionDiagnostics::note_ball(ball_vel, tick_ctx.positions.ball.velocity);
+            motion_diag::MotionDiagnostics::note_ball(
+                ball_pos,
+                ball_vel,
+                tick_ctx.positions.ball.velocity,
+                context.total_match_time,
+            );
         }
 
         // Read before the loop borrows `field.players` — the man fetching a
@@ -141,18 +151,36 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             {
                 continue;
             }
+            // A non-shot light tick skips keeper AI, so no keeper request or
+            // commitment refreshes its physics clock. Align it before the
+            // shared movement step; finish_step then advances it to the same
+            // end-of-step boundary as a keeper updated on a full tick.
+            if !shot_in_flight
+                && let Some(motion) = player.keeper_motion.as_mut()
+            {
+                motion.now = context.physics_elapsed_ms;
+            }
             // Move first, then clamp — see `MatchPlayer::update`.
+            #[cfg(feature = "match-logs")]
+            let pre_move_velocity = player.velocity;
             player.move_to();
+            // Preserve the integrated position before boundary correction.
+            #[cfg(feature = "match-logs")]
+            let pre_boundary_position = player.position;
             player.check_boundary_collision(context, restart_taker);
             #[cfg(feature = "match-logs")]
-            player.trace_motion(context, ball_pos, ball_vel);
+            player.trace_motion(context, ball_pos, ball_vel, pre_move_velocity, pre_boundary_position);
         }
 
         #[cfg(feature = "match-logs")]
         relocation.at(field, tc::STAGE_L_PLAYER_MOVE);
 
-        if events.has_events() {
+        let dispatched = events.has_events();
+        if dispatched {
             EventDispatcher::dispatch(events, field, context, match_data, true);
+        }
+        let contact = Self::resolve_smother(field, context, tick_ctx, events, match_data);
+        if dispatched || contact {
             #[cfg(feature = "match-logs")]
             relocation.at(field, tc::STAGE_L_DISPATCH);
             // Before `handle_goal_reset`, which is what clears the flag. A
@@ -170,6 +198,19 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             #[cfg(feature = "match-logs")]
             relocation.at(field, tc::STAGE_L_SET_PIECE2);
         }
+
+        // Unlike the full tick, the light tick has no later player-AI pass
+        // followed by a final restart drain. Its velocity integration above
+        // can therefore move a penalty player off his station after the
+        // earlier drain. Reapply the live dead-ball shape after movement so
+        // the taker cannot strike while the field players are still walking.
+        Self::apply_pending_set_piece_teleport(field);
+
+        match_data.capture_keepers_at(
+            field,
+            context.total_match_time,
+            context.physics_elapsed_ms,
+        );
         #[cfg(feature = "match-logs")]
         Self::sample_censuses(field, context);
 
@@ -228,6 +269,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         tick_ctx: &mut GameTickContext,
         events: &mut EventCollection,
     ) {
+        field.ball.keeper_contacts.clear();
         let prof_on = PhaseProf::enabled();
 
         let t = prof_on.then(Instant::now);
@@ -262,6 +304,12 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         #[cfg(feature = "match-logs")]
         let mut relocation = TeleportProbe::open(field);
 
+        // A restart can become takeable inside play_ball. Reassert its
+        // stored dead-ball stations before that check, not only after the
+        // ball update; otherwise the taker can strike while opponents are
+        // still travelling to their penalty stations.
+        Self::apply_pending_set_piece_teleport(field);
+
         // ── AERIAL CONTESTS RESOLVE BEFORE THE BALL IS CLAIMABLE ─────
         // The aerial contest runs BEFORE `play_ball`, because claims
         // resolve inside it: on the tick a lofted delivery descended
@@ -285,6 +333,13 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
 
         let t = prof_on.then(Instant::now);
         Self::play_ball(field, context, tick_ctx, events);
+        #[cfg(feature = "match-logs")]
+        motion_diag::MotionDiagnostics::note_ball(
+            field.ball.position,
+            field.ball.velocity,
+            tick_ctx.positions.ball.velocity,
+            context.total_match_time,
+        );
         #[cfg(feature = "match-logs")]
         relocation.ball_update(field, tc::STAGE_BALL_UPDATE);
         Self::apply_pending_set_piece_teleport(field);
@@ -339,6 +394,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
 
         let t = prof_on.then(Instant::now);
         EventDispatcher::dispatch(events, field, context, match_data, true);
+        Self::resolve_smother(field, context, tick_ctx, events, match_data);
         Self::credit_aerial_duel(field);
         #[cfg(feature = "match-logs")]
         relocation.at(field, tc::STAGE_DISPATCH);
@@ -371,6 +427,11 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         Self::apply_pending_set_piece_teleport(field);
         #[cfg(feature = "match-logs")]
         relocation.at(field, tc::STAGE_SET_PIECE_POST);
+        match_data.capture_keepers_at(
+            field,
+            context.total_match_time,
+            context.physics_elapsed_ms,
+        );
         #[cfg(feature = "match-logs")]
         Self::sample_censuses(field, context);
         if let Some(t) = t {

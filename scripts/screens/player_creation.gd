@@ -11,9 +11,10 @@ const PLAYER_PHOTO_COUNT := 25
 @onready var club_picker_list: ItemList = $ClubPicker/ClubPickerMargin/ClubPickerContent/ClubPickerList
 @onready var club_picker_button: Button = $SafeArea/RootLayout/FormScroll/FormPanel/Form/ClubField/ClubPickerButton
 @onready var position_select: OptionButton = $SafeArea/RootLayout/FormScroll/FormPanel/Form/PositionField/PositionSelect
-@onready var role_select: OptionButton = $SafeArea/RootLayout/FormScroll/FormPanel/Form/RoleField/RoleSelect
 @onready var number_input: SpinBox = $SafeArea/RootLayout/FormScroll/FormPanel/Form/NumberField/NumberInput
 @onready var age_input: SpinBox = $SafeArea/RootLayout/FormScroll/FormPanel/Form/AgeField/AgeInput
+@onready var height_input: SpinBox = $SafeArea/RootLayout/FormScroll/FormPanel/Form/HeightField/HeightInput
+@onready var weight_input: SpinBox = $SafeArea/RootLayout/FormScroll/FormPanel/Form/WeightField/WeightInput
 @onready var foot_select: OptionButton = $SafeArea/RootLayout/FormScroll/FormPanel/Form/FootField/FootSelect
 @onready var status_label: Label = $SafeArea/RootLayout/FormScroll/FormPanel/Form/StatusLabel
 @onready var create_button: Button = $SafeArea/RootLayout/CreateButton
@@ -31,17 +32,29 @@ var selected_photo_path := ""
 var _clubs: Array[Dictionary] = []
 
 const POSITION_OPTIONS := [
-	{"id":"GK", "label":"골키퍼 (GK)"},
-	{"id":"DF", "label":"수비수 (DF)"},
-	{"id":"MF", "label":"미드필더 (MF)"},
-	{"id":"FW", "label":"공격수 (FW)"}
+	{"code":"GK", "label":"골키퍼 (GK)", "group":"GK"},
+	{"code":"SW", "label":"스위퍼 (SW)", "group":"DF"},
+	{"code":"DL", "label":"왼쪽 수비수 (DL)", "group":"DF"},
+	{"code":"DCL", "label":"왼쪽 중앙 수비수 (DCL)", "group":"DF"},
+	{"code":"DC", "label":"중앙 수비수 (DC)", "group":"DF"},
+	{"code":"DCR", "label":"오른쪽 중앙 수비수 (DCR)", "group":"DF"},
+	{"code":"DR", "label":"오른쪽 수비수 (DR)", "group":"DF"},
+	{"code":"DM", "label":"수비형 미드필더 (DM)", "group":"MF"},
+	{"code":"ML", "label":"왼쪽 미드필더 (ML)", "group":"MF"},
+	{"code":"MCL", "label":"왼쪽 중앙 미드필더 (MCL)", "group":"MF"},
+	{"code":"MC", "label":"중앙 미드필더 (MC)", "group":"MF"},
+	{"code":"MCR", "label":"오른쪽 중앙 미드필더 (MCR)", "group":"MF"},
+	{"code":"MR", "label":"오른쪽 미드필더 (MR)", "group":"MF"},
+	{"code":"AML", "label":"왼쪽 공격형 미드필더 (AML)", "group":"MF"},
+	{"code":"AMC", "label":"중앙 공격형 미드필더 (AMC)", "group":"MF"},
+	{"code":"AMR", "label":"오른쪽 공격형 미드필더 (AMR)", "group":"MF"},
+	{"code":"WL", "label":"왼쪽 윙백 (WL)", "group":"MF"},
+	{"code":"WR", "label":"오른쪽 윙백 (WR)", "group":"MF"},
+	{"code":"ST", "label":"스트라이커 (ST)", "group":"FW"},
+	{"code":"FL", "label":"왼쪽 포워드 (FL)", "group":"FW"},
+	{"code":"FC", "label":"중앙 포워드 (FC)", "group":"FW"},
+	{"code":"FR", "label":"오른쪽 포워드 (FR)", "group":"FW"}
 ]
-const ROLE_OPTIONS := {
-	"GK":["골키퍼"],
-	"DF":["센터백","풀백","윙백"],
-	"MF":["수비형 미드필더","중앙 미드필더","공격형 미드필더","측면 미드필더"],
-	"FW":["윙어","세컨드 스트라이커","스트라이커"]
-}
 
 func _ready() -> void:
 	$BackButton.pressed.connect(_go_back_to_game_start)
@@ -52,12 +65,11 @@ func _ready() -> void:
 	$PhotoPicker/PhotoPickerMargin/PhotoPickerContent/PhotoPickerActions/PhotoPickerConfirm.pressed.connect(_confirm_photo_selection)
 	club_picker_button.pressed.connect(_open_club_picker)
 	club_picker_list.item_clicked.connect(_on_club_picker_item_clicked)
-	position_select.item_selected.connect(func(_i): _update_roles())
 	create_button.pressed.connect(_create_player)
 	photo_preview.texture = _load_photo_texture(DEFAULT_PLAYER_PHOTO)
 	uniform_preview.visible = photo_preview.texture != null
+	_populate_positions()
 	_populate_clubs()
-	_update_roles()
 	print("[CareerUI] PLAYER_CREATION_READY clubs=", _clubs.size(), " photo_selection=true scene_editable=true")
 
 func _go_back_to_game_start() -> void:
@@ -199,12 +211,16 @@ func _apply_selected_club_visuals(team: Dictionary) -> void:
 	uniform_preview.modulate = _selected_uniform_color
 	uniform_preview.visible = photo_preview.texture != null
 
-func _update_roles() -> void:
-	role_select.clear()
-	var index := position_select.selected
-	var position := str(POSITION_OPTIONS[index].id) if index >= 0 else "FW"
-	for role in ROLE_OPTIONS.get(position, ["선수"]):
-		role_select.add_item(str(role))
+func _populate_positions() -> void:
+	position_select.clear()
+	var default_index := 0
+	for i in range(POSITION_OPTIONS.size()):
+		var option: Dictionary = POSITION_OPTIONS[i]
+		position_select.add_item(str(option.label))
+		position_select.set_item_metadata(i, str(option.code))
+		if str(option.code) == "ST":
+			default_index = i
+	position_select.select(default_index)
 
 func _selected_club_id() -> String:
 	if club_select.selected < 0:
@@ -235,15 +251,18 @@ func _create_player() -> void:
 			int(number_input.value), TestDatabase.get_player_display_name(conflict)
 		]
 		return
-	if position_select.selected < 0 or role_select.selected < 0 or foot_select.selected < 0:
-		status_label.text = "포지션, 역할, 주발을 선택하세요."
+	if position_select.selected < 0 or foot_select.selected < 0:
+		status_label.text = "세부 포지션과 주발을 선택하세요."
 		return
-	var position := str(POSITION_OPTIONS[position_select.selected].id)
+	var position_code := str(POSITION_OPTIONS[position_select.selected].code)
+	var position := str(POSITION_OPTIONS[position_select.selected].group)
 	var data := {
 		"name": player_name,
 		"club_id": _selected_club_id(),
 		"position": position,
-		"role": role_select.get_item_text(role_select.selected),
+		"position_code": position_code,
+		"height_cm": int(height_input.value),
+		"weight_kg": int(weight_input.value),
 		"age": int(age_input.value),
 		"shirt_number": int(number_input.value),
 		"preferred_foot": foot_select.get_item_text(foot_select.selected),
@@ -254,5 +273,5 @@ func _create_player() -> void:
 		status_label.text = CareerProfile.load_error
 		create_button.disabled = false
 		return
-	print("[CareerUI] CAREER_PROFILE_CREATED name=", player_name, " club=", data.club_id, " position=", position, " photo_selected=", not selected_photo_path.is_empty())
+	print("[CareerUI] CAREER_PROFILE_CREATED name=", player_name, " club=", data.club_id, " position=", position_code, " height_cm=", data.height_cm, " weight_kg=", data.weight_kg, " photo_selected=", not selected_photo_path.is_empty())
 	get_tree().change_scene_to_file("res://scenes/career_lobby.tscn")

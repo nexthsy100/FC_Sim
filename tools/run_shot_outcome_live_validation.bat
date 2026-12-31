@@ -201,18 +201,19 @@ echo [PASS] Identical fixed inputs produced byte-identical Rust replay output.
 set "STAGE=KEEPER_BODY_PHYSICS_TEST"
 echo [92%%] KEEPER_BODY_PHYSICS_TEST
 cargo test --locked --manifest-path vendor\open-football\src\core\Cargo.toml --lib it_comes_off_him_slower_and_outward >> "%SELF_TEST_LOG%" 2>&1
-if errorlevel 1 (
-  set "EXIT_CODE=!ERRORLEVEL!"
-  set "CAUSE=KeeperBody physical rebound unit test failed. See %SELF_TEST_LOG%"
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=KeeperBody rebound physics unit test failed. See %SELF_TEST_LOG%"
   goto :failed
 )
+echo [PASS] KeeperBody rebound physics unit test passed.
 cargo test --locked --manifest-path vendor\open-football\src\core\Cargo.toml --lib captured_body_contact_replays_the_exact_production_rebound >> "%SELF_TEST_LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
   set "CAUSE=KeeperBody replay equality unit test failed. See %SELF_TEST_LOG%"
   goto :failed
 )
-echo [PASS] KeeperBody physics and replay equality tests passed.
+echo [PASS] KeeperBody production/replay equality test passed.
 
 set "STAGE=AUDIT_OFFICIAL_PLAYER_STATS"
 echo [95%%] AUDIT_OFFICIAL_PLAYER_STATS
@@ -270,7 +271,7 @@ echo ============================================================
 >>"%RUN_LOG%" echo SELF_TEST_LOG=%SELF_TEST_LOG%
 echo SELF_TEST_LOG=%SELF_TEST_LOG%
 echo.
-pause
+if not defined FC_SIM_BATCH_MODE pause
 exit /b 0
 
 :failed
@@ -303,5 +304,5 @@ if defined RUN_LOG (
   >>"%RUN_LOG%" echo SELF_TEST_LOG=%SELF_TEST_LOG%
 )
 echo.
-pause
+if not defined FC_SIM_BATCH_MODE pause
 exit /b !EXIT_CODE!

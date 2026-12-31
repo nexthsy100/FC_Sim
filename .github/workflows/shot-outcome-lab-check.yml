@@ -1,0 +1,128 @@
+name: FC_Sim Shot Outcome Input Audit
+
+on:
+  push:
+    branches: [upgrade/open-football-2.0.0]
+    paths:
+      - "tools/shot_player_decision_corpus.py"
+      - "tools/shot_decision_lab_rs/**"
+      - "tools/shot_decision_lab_rs/Cargo.lock"
+      - "vendor/open-football/src/core/Cargo.toml"
+      - "vendor/open-football/src/core/src/bin/shot_outcome_live_replay.rs"
+      - "vendor/open-football/src/core/src/match/engine/player/strategies/shared/players/ops/skill/**"
+      - "vendor/open-football/src/core/src/match/engine/player/events/models/shooting.rs"
+      - "vendor/open-football/src/core/src/match/engine/player/events/players.rs"
+      - "vendor/open-football/src/core/src/match/engine/ball/ball/contest/save.rs"
+      - "vendor/open-football/src/core/src/match/engine/ball/ball/tick.rs"
+      - "vendor/open-football/src/core/src/shot_outcome_math.rs"
+      - "vendor/open-football/src/core/src/lib.rs"
+      - "docs/data/k_league_2027/provisional_team_lineups_review.json"
+      - "data/k_league_2027/season_schedule_2027.json"
+      - "tools/shot_outcome_lab/**"
+      - "tools/shot_outcome_lab/prepare_live_outcome_inputs.py"
+      - "tools/shot_outcome_lab/build_live_shot_ledger.py"
+      - "data/k_league_2027/runtime_players.json"
+      - ".github/workflows/shot-outcome-lab-check.yml"
+  pull_request:
+    branches: [upgrade/open-football-2.0.0]
+    paths:
+      - "tools/shot_player_decision_corpus.py"
+      - "tools/shot_decision_lab_rs/Cargo.lock"
+      - "vendor/open-football/src/core/Cargo.toml"
+      - "vendor/open-football/src/core/src/bin/shot_outcome_live_replay.rs"
+      - "vendor/open-football/src/core/src/match/engine/ball/ball/tick.rs"
+      - "tools/shot_outcome_lab/**"
+      - "data/k_league_2027/runtime_players.json"
+      - ".github/workflows/shot-outcome-lab-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate corpus generator
+        run: python tools/shot_player_decision_corpus.py --self-test
+      - name: Compile and test Rust decision replay with stable-key output
+        run: cargo test --manifest-path tools/shot_decision_lab_rs/Cargo.toml --locked
+      - name: Compile and run focused production shot-profile unit test
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --lib epl_quality_and_on_target_scales_are_applied_without_changing_random_error
+      - name: Run production Rust Outcome calculator unit tests
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --lib shot_outcome_math::tests
+      - name: Generate deterministic player opportunity corpus
+        run: python tools/shot_player_decision_corpus.py --output Log/shot_player_decision_inputs.jsonl
+      - name: Validate average player profile builder
+        run: python tools/shot_outcome_lab/build_average_profiles.py --self-test
+      - name: Build average, upper-quartile and lower-quartile player profiles
+        run: python tools/shot_outcome_lab/build_average_profiles.py
+      - name: Validate reference matchup builder
+        run: python tools/shot_outcome_lab/build_reference_matchups.py --self-test
+      - name: Build deterministic fixture and opponent goalkeeper mapping
+        run: python tools/shot_outcome_lab/build_reference_matchups.py
+      - name: Run keyed Rust shot-decision replay
+        run: >-
+          cargo run --manifest-path tools/shot_decision_lab_rs/Cargo.toml --locked --
+          --input Log/shot_player_decision_inputs.jsonl
+          --profiles epl_reference
+          --baseline-profile epl_reference
+          --output Log/shot_outcome_decision_profile.csv
+          --effects-output Log/shot_outcome_decision_effects.csv
+          --opportunities-output Log/shot_outcome_decision_opportunities.csv
+          --skip-parameter-effects true
+      - name: Validate strict Outcome input eligibility filter
+        run: python tools/shot_outcome_lab/prepare_eligible_inputs.py --self-test
+      - name: Join decision outputs to source players and opponent goalkeepers by opportunity_key
+        run: python tools/shot_outcome_lab/join_decision_matchups.py
+      - name: Exclude incomplete Outcome opportunities without imputing values
+        run: python tools/shot_outcome_lab/prepare_eligible_inputs.py
+      - name: Validate keyed live observation extractor
+        run: python tools/shot_outcome_lab/extract_live_observations.py --self-test
+      - name: Extract observed shot and SaveModel averages from available logs
+        run: python tools/shot_outcome_lab/extract_live_observations.py
+      - name: Validate keyed live shot outcome ledger
+        run: python tools/shot_outcome_lab/build_live_shot_ledger.py --self-test
+      - name: Build shot-level ledger from actual match events
+        run: python tools/shot_outcome_lab/build_live_shot_ledger.py
+      - name: Validate live per-shot Outcome Lab input preparation
+        run: python tools/shot_outcome_lab/prepare_live_outcome_inputs.py --self-test
+      - name: Prepare actual per-shot Outcome Lab inputs without imputation
+        run: python tools/shot_outcome_lab/prepare_live_outcome_inputs.py
+      - name: Validate Rust production Outcome replay integration
+        run: cargo run --locked --manifest-path vendor/open-football/src/core/Cargo.toml --bin shot_outcome_live_replay -- --self-test
+      - name: Calculate Outcome Lab results from observed live shot inputs
+        run: >-
+          cargo run --locked --manifest-path vendor/open-football/src/core/Cargo.toml
+          --bin shot_outcome_live_replay --
+          --input Log/shot_outcome_live_calculation_inputs_log_bridge.jsonl
+          --output Log/shot_outcome_live_calculation_results.jsonl
+      - name: Validate pre-shot and post-shot audit contract
+        run: python tools/shot_outcome_lab/audit_inputs.py --self-test
+      - name: Audit outcome inputs
+        run: python tools/shot_outcome_lab/audit_inputs.py
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shot-outcome-input-audit
+          path: |
+            Log/shot_outcome_input_audit.json
+            Log/shot_outcome_average_profiles.json
+            Log/shot_outcome_live_observation_averages.json
+            Log/shot_outcome_live_shot_ledger.json
+            Log/shot_outcome_live_calculation_inputs_log_bridge.jsonl
+            Log/shot_outcome_live_calculation_results.jsonl
+            Log/shot_outcome_reference_matchups.csv
+            Log/shot_outcome_decision_profile.csv
+            Log/shot_outcome_decision_opportunities.csv
+            Log/shot_outcome_joined_opportunities.csv
+            Log/shot_outcome_eligible_inputs.jsonl
+            Log/shot_outcome_eligibility_report.json
+          if-no-files-found: warn

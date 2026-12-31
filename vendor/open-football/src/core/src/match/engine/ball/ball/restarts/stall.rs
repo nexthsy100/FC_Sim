@@ -253,7 +253,7 @@ pub mod dead_ball_diag {
         /// kilometres over a ninety-minute match.
         ///
         /// A unit is 0.125 m and a tick is 10 ms — see
-        /// `MATCH_TIME_INCREMENT_MS` — so a hundred ticks are a second and
+        /// `PHYSICS_STEP_MS` — so a hundred ticks are a second and
         /// 5400 seconds are a match.
         fn per_90(units: u64, ticks: u64) -> f32 {
             const METRES_PER_MILLI_UNIT: f64 = 0.125 / 1000.0;
@@ -736,6 +736,10 @@ impl Ball {
         self.velocity = Vector3::new(push_x * speed, 0.0, vz);
         self.previous_owner = self.current_owner;
         self.current_owner = None;
+        // This emergency release is a real loss of control: do not let a
+        // stale touch/reception keep the ball attached to the former owner.
+        self.controlled_by = None;
+        self.reception = None;
         self.ownership_duration = 0;
         self.claim_cooldown = 0;
         // 40 ticks of protected flight — matches a short pass,
@@ -791,5 +795,32 @@ impl Ball {
             );
         }
         out
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::r#match::ball::motion::Reception;
+
+    #[test]
+    fn breaking_position_stall_releases_player_touch_state() {
+        let mut ball = Ball::with_coord(840.0, 545.0);
+        ball.current_owner = Some(7);
+        ball.controlled_by = Some(7);
+        ball.reception = Some(Reception {
+            by: 7,
+            velocity: Vector3::new(1.0, 0.0, 0.0),
+        });
+
+        ball.break_position_stall(&[]);
+
+        assert_eq!(ball.previous_owner, Some(7));
+        assert_eq!(ball.current_owner, None);
+        assert_eq!(ball.controlled_by, None);
+        assert!(ball.reception.is_none());
+        assert_eq!(ball.flags.in_flight_state, 40);
+        assert!(ball.velocity.iter().all(|value| value.is_finite()));
     }
 }

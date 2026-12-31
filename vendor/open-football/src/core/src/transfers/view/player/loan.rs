@@ -4,8 +4,11 @@ use super::{PlayerSummary, SellerPlausibilityContext, SummaryClubContext, Summar
 use crate::club::player::model::registration::LoanSpellId;
 use crate::club::player::squad::plan::OwnershipObjective;
 use crate::club::staff::perception::AbilityEstimator;
+use crate::transfers::TransferListingType;
+use crate::transfers::loan::LoanValuation;
 use crate::{Club, Country, Player, SimulatorData, Team};
 use chrono::NaiveDate;
+use rayon::prelude::*;
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 
@@ -37,6 +40,7 @@ pub struct SaleAuthority {
     pub name: String,
     pub price: f64,
     pub listed: bool,
+    pub valuation: Option<LoanValuation>,
     pub protected: bool,
     pub world_reputation: i16,
     pub best_in_group: u8,
@@ -44,7 +48,13 @@ pub struct SaleAuthority {
 }
 
 impl SaleAuthority {
-    fn read(country: &Country, club: &Club, player: &Player, date: NaiveDate) -> Option<Self> {
+    fn read(
+        country: &Country,
+        club: &Club,
+        player: &Player,
+        spell: LoanSpellId,
+        date: NaiveDate,
+    ) -> Option<Self> {
         let team = club.teams.main()?;
         let ctx = SummaryClubContext::of(country, club, date, false);
         let mut seller = SummaryInputs::of(country, club, &ctx, team, player, date).seller_ctx;
@@ -62,12 +72,10 @@ impl SaleAuthority {
             .plan
             .as_ref()
             .filter(|plan| plan.owner == Some(club.id));
-        let listed = seller.is_marketed
-            || player
-                .contract
-                .as_ref()
-                .is_some_and(|c| c.is_transfer_listed)
-            || owner_plan.is_some_and(|plan| plan.intention.objective == OwnershipObjective::Sell);
+        let listed = country
+            .transfer_market
+            .public_listing(club.id, player.id, TransferListingType::Transfer)
+            .is_some();
         let protected = owner_plan.is_some_and(|p| {
             matches!(
                 p.intention.objective,
@@ -83,6 +91,7 @@ impl SaleAuthority {
             name: club.name.clone(),
             price: ctx.fees.fee(player, date, observed),
             listed,
+            valuation: LoanValuation::read(player, spell, date),
             protected,
             world_reputation: ctx.club_world_rep,
             best_in_group: ctx.group_ranks.best(group),
@@ -103,7 +112,7 @@ impl LoanMarket {
         let spell = p.loan_spell_id(team.club_id)?;
         let authority = spell.owner.filter(|id| *id != team.club_id).and_then(|id| {
             let source = owner?;
-            SaleAuthority::read(source, source.club(id)?, p, date)
+            SaleAuthority::read(source, source.club(id)?, p, spell, date)
         });
         Some(Self {
             date,
@@ -211,21 +220,28 @@ impl PlayerSummary {
 
 impl SimulatorData {
     pub(crate) fn snapshot_loan_market(&mut self, date: NaiveDate) {
-        let mut by_country = FxHashMap::default();
-        for country in self.continents.iter().flat_map(|c| &c.countries) {
-            let mut rows = FxHashMap::default();
-            for club in &country.clubs {
-                for (team, player) in club.teams.loanees() {
-                    let owner = player
-                        .parent_club_id()
-                        .and_then(|id| self.country_by_club(id));
-                    if let Some(view) = LoanMarket::read(country, team, player, date, owner) {
-                        rows.insert(player.id, Arc::new(view));
-                    }
-                }
-            }
-            by_country.insert(country.id, rows);
-        }
+        // A loanee's employer may be abroad. Finish all reads against the
+        // same world before publishing any country's replacement market.
+        let mut by_country: FxHashMap<_, _> = self
+            .continents
+            .par_iter()
+            .flat_map(|c| c.countries.par_iter())
+            .map(|country| {
+                let rows = country
+                    .clubs
+                    .par_iter()
+                    .flat_map_iter(|club| club.teams.loanees())
+                    .filter_map(|(team, player)| {
+                        let owner = player
+                            .parent_club_id()
+                            .and_then(|id| self.country_by_club(id));
+                        let view = LoanMarket::read(country, team, player, date, owner)?;
+                        Some((player.id, Arc::new(view)))
+                    })
+                    .collect::<FxHashMap<_, _>>();
+                (country.id, rows)
+            })
+            .collect();
         for country in self.continents.iter_mut().flat_map(|c| &mut c.countries) {
             country.transfer_market.loan_market =
                 by_country.remove(&country.id).unwrap_or_default();

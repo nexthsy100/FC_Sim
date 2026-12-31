@@ -12,7 +12,7 @@ use crate::r#match::engine::ball::ball::knock_diag::{KnockEnd, KnockSource};
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::strike_diag::{GrantPath, StrikeCensus};
 use crate::r#match::engine::ball::ball::{
-    AerialReach, Ball, BallRoll, GRAVITY_PER_TICK, ShotTarget,
+    AerialReach, Ball, BallRoll, GRAVITY_PER_TICK, KeeperResult, ShotTarget,
 };
 use crate::r#match::engine::goal::{GOAL_HEIGHT, GOAL_WIDTH, GoalPosition};
 #[cfg(feature = "match-logs")]
@@ -908,13 +908,12 @@ impl SaveModel {
     /// of [`Self::settle_position`], NOT the position of the mean flight
     /// (the curve is concave, and the two differ).
     ///
-    /// Derived from the strike ranges the engine actually produces, ~9 /
-    /// 14.5 / 22 m weighted by the `arrived` column of `KEEPER BY SHOT
-    /// RANGE`, against the 10.85 m a full stretch is worth at an ordinary
-    /// strike speed. **Re-derive it from there whenever the shot mix or
-    /// `FULL_STRETCH_TICKS` moves** — it is the whole of this term's
-    /// calibration-neutrality, exactly as `ORDINARY_PACE` is for pace.
-    const ORDINARY_SETTLE: f32 = 0.591;
+    /// A committed dive now excludes arrivals outside the actual reach.
+    /// The 200-match keeper census found 948 / 579 / 475 / 18 arrivals
+    /// in the four shot-range bands. Weight d / (d + 10.34 m) at 9,
+    /// 14.5, 22 and 30 m by those counts. The 10.34 m is ORDINARY_STRIKE
+    /// times FULL_STRETCH_TICKS in metres. Re-centre when the mix changes.
+    const ORDINARY_SETTLE: f32 = 0.552;
     /// Width of the flight axis, in units of the geometric ceiling.
     ///
     /// Fitted to the end the reach axis cannot reach: a shot from 22-30 m
@@ -971,8 +970,6 @@ impl SaveModel {
     /// [`KeeperSpread`] exists to undo, and it reappears here in full if
     /// this reads his own position (measured: coming out went from worth
     /// +16 points to worth −34).
-    /// [`Self::settle`] for a strike, off the one reference that is
-    /// allowed: the flight to the goal mouth.
     #[inline]
     pub(crate) fn settle_from_strike(
         struck_from: Vector3<f32>,
@@ -980,6 +977,14 @@ impl SaveModel {
         goal: Vector3<f32>,
     ) -> f32 {
         Self::settle(Self::flight_ratio(struck_from, ball_speed, goal))
+    }
+
+    /// The physical reach test has already charged the keeper for time
+    /// spent reacting before he could push. A shot reaching his stance
+    /// even earlier still catches him unprepared for the remaining share
+    /// of that delay. A long sight of the strike keeps its normal benefit.
+    fn contact_settle(settle: f32, ready: f32) -> f32 {
+        settle - settle.min(0.0) * ready.clamp(0.0, 1.0)
     }
 
     #[inline]
@@ -1005,6 +1010,62 @@ impl SaveModel {
             * Self::skill_multiplier(skill, threat)
             + env_handling_delta)
             .clamp(Self::MIN_SAVE, Self::MAX_SAVE)
+    }
+
+    /// Conditional chance of a touch on a shot that beats the keeper.
+    #[inline]
+    pub(crate) fn deflection_probability(reach_ratio: f32) -> f32 {
+        (Self::DEFLECT_SHARE * (1.0 - reach_ratio)).clamp(0.0, 1.0)
+    }
+
+    /// Shared post-contact handling decomposition. Keep this formula in one
+    /// place so the live match and offline average-profile experiments cannot
+    /// drift apart.
+    #[inline]
+    pub(crate) fn handling_distribution(
+        input: SaveHandlingInputs,
+    ) -> SaveHandlingDistribution {
+        let hold_difficulty =
+            (input.shot_power_norm * 0.55 + input.reach_stretch * 0.45).clamp(0.0, 1.0);
+        let hands = (1.0
+            + (input.scaled_handling - Self::POPULATION_HANDLING) * Self::HANDS_SPREAD
+            + (input.scaled_concentration - 0.5) * 0.24)
+            .max(0.0);
+        let catch_probability = (Self::HOLD_BASE
+            * (1.0 - hold_difficulty * Self::HOLD_DIFFICULTY)
+            * hands
+            * input.skid
+            * KeeperAppetite::hold_share(input.appetite))
+        .clamp(0.05, 0.95);
+        let safe_share = (Self::SAFE_SHARE
+            * (1.0
+                + (input.scaled_punching - Self::POPULATION_HANDLING) * 0.55
+                + (input.scaled_handling - Self::POPULATION_HANDLING) * 0.35
+                + (input.scaled_strength - 0.5) * 0.20
+                + (input.scaled_reflexes - 0.5) * 0.20))
+            .clamp(0.15, 0.95);
+        let safe_parry_probability = (1.0 - catch_probability) * safe_share;
+        let spill_probability = (1.0 - catch_probability - safe_parry_probability).max(0.0);
+        let lapse_probability = input.lapse_probability.clamp(0.0, 1.0);
+        let conditional_howler_probability = lapse_probability * ActionLapse::HOWLER_SHARE;
+        let conditional_held_probability = (1.0 - lapse_probability) * catch_probability;
+        let conditional_safe_parry_probability =
+            (1.0 - lapse_probability) * safe_parry_probability;
+        let conditional_spill_probability = lapse_probability
+            * (1.0 - ActionLapse::HOWLER_SHARE)
+            + (1.0 - lapse_probability) * spill_probability;
+        SaveHandlingDistribution {
+            hold_difficulty,
+            hands,
+            catch_probability,
+            safe_share,
+            safe_parry_probability,
+            spill_probability,
+            conditional_howler_probability,
+            conditional_held_probability,
+            conditional_safe_parry_probability,
+            conditional_spill_probability,
+        }
     }
 
     /// Reference point for the spread guard: an ordinary centred shot
@@ -1161,6 +1222,7 @@ impl SaveSkills {
 /// the roll and the handling split read.
 struct SaveReach {
     minute: u32,
+    ready: f32,
     scaled_handling: f32,
     scaled_reflexes: f32,
     scaled_punching: f32,
@@ -1208,6 +1270,40 @@ struct SavePlan {
     outcome_roll: f32,
     p_catch: f32,
     p_safe: f32,
+}
+
+/// Exact post-contact handling inputs shared by the live resolver and the
+/// offline Outcome calculator.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SaveHandlingInputs {
+    pub shot_power_norm: f32,
+    pub reach_stretch: f32,
+    pub scaled_handling: f32,
+    pub scaled_concentration: f32,
+    pub scaled_punching: f32,
+    pub scaled_strength: f32,
+    pub scaled_reflexes: f32,
+    pub skid: f32,
+    pub appetite: f32,
+    pub lapse_probability: f32,
+}
+
+/// Conditional and population-weighted handling outcomes. The four conditional
+/// probabilities sum to one after a physics contact and retain the live
+/// resolver's single physics save roll followed by this disposition.
+#[cfg_attr(not(feature = "match-logs"), allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct SaveHandlingDistribution {
+    pub hold_difficulty: f32,
+    pub hands: f32,
+    pub catch_probability: f32,
+    pub safe_share: f32,
+    pub safe_parry_probability: f32,
+    pub spill_probability: f32,
+    pub conditional_howler_probability: f32,
+    pub conditional_held_probability: f32,
+    pub conditional_safe_parry_probability: f32,
+    pub conditional_spill_probability: f32,
 }
 
 impl Ball {
@@ -1318,6 +1414,7 @@ impl Ball {
             0.0,
         );
         let turned = (flat + turn).try_normalize(1e-6).unwrap_or(flat) * speed * pace;
+        self.keeper_contact(keeper.id, KeeperResult::Tip);
         self.velocity = Vector3::new(turned.x, turned.y, self.velocity.z * pace);
         let tick = self.current_tick_cached;
         self.record_touch(keeper.id, keeper.team_id, tick, false);
@@ -1350,12 +1447,27 @@ impl Ball {
             return;
         };
         let Some(reach) = self.shot_save_reach(context, &save) else {
+            // A reach test can fail on the approach and succeed as his
+            // shoulder reaches the plane. Only settle a miss once the
+            // ball has passed, before any second attempt can start.
+            if (self.position.x - save.keeper.position.x) * self.velocity.x >= 0.0
+                && save.keeper.keeper_motion.and_then(|m| m.action).is_some()
+            {
+                if let Some(t) = &mut self.cached_shot_target {
+                    t.save_rolled = true;
+                }
+                self.keeper_contact(save.keeper.id, KeeperResult::Miss);
+            }
             return;
         };
         let Some(ball_speed) = self.roll_save(context, &save, &reach) else {
             return;
         };
         let Some(plan) = self.save_handling_plan(context, &save, &reach, ball_speed, events) else {
+            // Keep the exact SaveModel and HOWLER observations alive: a later
+            // KeeperBody collision may still be the contact that earns the
+            // save credit. If no credit follows, the dead-ball boundary retires
+            // these pending observations.
             return;
         };
         let tick = self.stage_save_credit(&save);
@@ -1367,7 +1479,7 @@ impl Ball {
             self.save_parry(context, players, &save, &plan, tick);
             return;
         }
-        self.save_spill(context, players, &save, &plan, tick, events);
+        self.save_spill(context, players, &save, &plan, tick);
     }
 
     /// The shot, the keeper and the plane the save resolves on — everything
@@ -1389,14 +1501,7 @@ impl Ball {
         players: &'p [MatchPlayer],
     ) -> Option<(ShotTarget, &'p MatchPlayer, f32, f32)> {
         let shot_target = self.cached_shot_target?;
-        // A shot gets one definitive keeper adjudication. This also covers
-        // a positioning miss (the ball reaches the keeper's plane outside
-        // his physical reach), which is not a save-probability roll but must
-        // not be reconsidered on every subsequent physics tick.
-        if shot_target.save_rolled
-            || self.current_owner.is_some()
-            || self.flags.in_flight_state == 0
-        {
+        if self.current_owner.is_some() || self.flags.in_flight_state == 0 {
             return None;
         }
 
@@ -1418,7 +1523,7 @@ impl Ball {
                 && p.tactical_position.current_position.position_group()
                     == PlayerFieldPositionGroup::Goalkeeper
                 && !p.off_pitch
-                && p.state != PlayerState::Injured
+                && p.can_play_ball()
         })?;
 
         // Reject balls that have already crossed the goal line. Using
@@ -1610,6 +1715,9 @@ impl Ball {
         save: &ShotSave<'_>,
     ) -> Option<SaveReach> {
         let minute = sc::minute_from_ms(context.total_match_time);
+        if !KeeperBody::reaches_shot(save.keeper, self.position, self.velocity) {
+            return None;
+        }
         let skills = SaveSkills::read(save.keeper, minute);
         let base_reach = Self::save_base_reach(&skills);
 
@@ -1629,8 +1737,10 @@ impl Ball {
         );
         // Still moving as it was struck: the reaction he gave away is time
         // he does not have to stretch.
-        let late = KeeperShotReaction::reaction_ticks(&profile)
-            * KeeperShotReaction::moving_penalty(save.keeper);
+        let reaction = KeeperShotReaction::reaction_ticks(&profile);
+        let late = reaction * KeeperShotReaction::moving_penalty(save.keeper);
+        let seen =
+            KeeperShotReaction::seen_ticks(&save.target, self.position, self.velocity.norm());
         let (lateral_error, reach) = SaveModel::contact(
             save.target.seen_from,
             self.velocity.norm(),
@@ -1657,6 +1767,7 @@ impl Ball {
         let gap = lateral_error.hypot(climb);
         let reach = SaveReach {
             minute,
+            ready: seen / (reaction + late),
             scaled_handling: skills.scaled_handling,
             scaled_reflexes: skills.scaled_reflexes,
             scaled_punching: skills.scaled_punching,
@@ -1686,47 +1797,54 @@ impl Ball {
             // and lumping the two together is what let the keeper's
             // whereabouts during the build-up go unmeasured. See
             // `KeeperGuardDiag`.
-            //
-            // This is the final outcome for this shot: latch it just like a
-            // successful save roll. Without the latch, the same ball remains
-            // in the arrival window for several physics ticks and this
-            // counter (and the reach/contact diagnostics) count one missed
-            // shot repeatedly. The shot continues toward goal; only another
-            // keeper adjudication is suppressed.
-            if let Some(target) = self.cached_shot_target.as_mut() {
-                target.save_rolled = true;
-            }
             #[cfg(feature = "match-logs")]
             {
                 KeeperGuardDiag::note(10);
                 KeeperGuardDiag::add(11, (lateral_error * 100.0) as u64);
                 KeeperCensus::note_beyond_reach();
-                println!(
-                    "[FC_Sim][KeeperBeyondReach] shot_key={} tick={} shooter_id={} keeper_id={} keeper_state={:?} keeper_dive_aim={} keeper_grounded={} gap={:.3} reach={:.3} lateral_error={:.3} ball_z={:.3} extended={} late={:.3} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} goal_line_y={:.3} keeper_ball_y_error={:.3} keeper_goal_line_y_error={:.3} keeper_depth={:.3}",
-                    format!("{:.3}:{:.3}:{:.3}:{:.3}", save.target.struck_from.x, save.target.struck_from.y, save.target.goal_line_y, save.target.goal_line_z),
-                    self.census_shot_tick,
-                    self.census_shot_shooter_id,
-                    save.keeper.id,
-                    save.keeper.state,
-                    save.keeper.dive_aim.is_some(),
-                    grounded,
-                    reach.gap,
-                    reach.reach,
-                    reach.lateral_error,
-                    self.position.z,
-                    reach.extended,
-                    reach.late,
-                    save.keeper.position.x,
-                    save.keeper.position.y,
-                    save.goal_x,
-                    save.goal_y,
-                    self.position.x,
-                    self.position.y,
-                    save.target.goal_line_y,
-                    (save.keeper.position.y - self.position.y).abs(),
-                    (save.keeper.position.y - save.target.goal_line_y).abs(),
-                    (save.keeper.position.x - save.goal_x).abs()
-                );
+                // Preserve the detailed FC_Sim keeper-positioning record from
+                // the 1.9 integration. One bounded sample per process keeps
+                // match logs useful without allowing repeated shot ticks to
+                // overwhelm the log.
+                static KEEPER_BEYOND_REACH_DIAG: std::sync::atomic::AtomicU64 =
+                    std::sync::atomic::AtomicU64::new(0);
+                let index = KEEPER_BEYOND_REACH_DIAG.fetch_add(1, Ordering::Relaxed);
+                if index < 128 {
+                    // The 2.0.0 Ball retains the authoritative strike identity
+                    // under the gameplay provenance names. These are stamped
+                    // together when the shot is released and survive keeper
+                    // touches until the shot/dead-ball lifecycle clears them.
+                    let shooter_id = self
+                        .last_shot_shooter_id
+                        .map(|id| id.to_string())
+                        .unwrap_or_else(|| "unavailable".to_owned());
+                    println!(
+                        "[FC_Sim][KeeperBeyondReach] shot_key={} tick={} shooter_id={} keeper_id={} keeper_state={:?} keeper_dive_aim={} keeper_grounded={} gap={:.3} reach={:.3} lateral_error={:.3} ball_z={:.3} extended={} late={:.3} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} goal_line_y={:.3} keeper_ball_y_error={:.3} keeper_goal_line_y_error={:.3} keeper_depth={:.3}",
+                        format!("{:.3}:{:.3}:{:.3}:{:.3}", save.target.struck_from.x, save.target.struck_from.y, save.target.goal_line_y, save.target.goal_line_z),
+                        self.last_shot_struck_tick,
+                        shooter_id,
+                        save.keeper.id,
+                        save.keeper.state,
+                        save.keeper.dive_aim.is_some(),
+                        grounded,
+                        reach.gap,
+                        reach.reach,
+                        reach.lateral_error,
+                        self.position.z,
+                        reach.extended,
+                        reach.late,
+                        save.keeper.position.x,
+                        save.keeper.position.y,
+                        save.goal_x,
+                        save.goal_y,
+                        self.position.x,
+                        self.position.y,
+                        save.target.goal_line_y,
+                        (save.keeper.position.y - self.position.y).abs(),
+                        (save.keeper.position.y - save.target.goal_line_y).abs(),
+                        (save.keeper.position.x - save.goal_x).abs()
+                    );
+                }
             }
             return None;
         }
@@ -1844,8 +1962,9 @@ impl Ball {
         // the ball; this tests him, and the two differ only for a keeper
         // standing on the edge of his area with the ball inside it.
         let area = context.penalty_area(save.keeper.side == Some(PlayerSide::Left));
-        if !((area.min.x..=area.max.x).contains(&save.keeper.position.x)
-            && (area.min.y..=area.max.y).contains(&save.keeper.position.y))
+        if !self.legal_keeper_contact(save.keeper, context)
+            || !((area.min.x..=area.max.x).contains(&save.keeper.position.x)
+                && (area.min.y..=area.max.y).contains(&save.keeper.position.y))
         {
             if let Some(t) = self.cached_shot_target.as_mut() {
                 t.save_rolled = true;
@@ -1901,17 +2020,20 @@ impl Ball {
         // wind on cross-claims has a subtler effect (the keeper still
         // sets feet under a regular shot).
         let env_handling_delta = context.conditions.goalkeeper_handling;
-        let save_prob = SaveModel::save_probability(
-            reach_ratio,
-            speed_penalty,
-            // …and how long he had to read it. The reach term saturates
-            // at a full stretch and cannot tell an 11 m strike from a
-            // 30 m one; see [`SaveModel::settle`].
+        // Capture the exact live contact-settle term once so the production
+        // resolver and the offline observation log use the same value.
+        let settle = SaveModel::contact_settle(
             SaveModel::settle_from_strike(
                 save.target.seen_from,
                 ball_speed,
                 Vector3::new(save.goal_x, save.goal_y, 0.0),
             ),
+            reach.ready,
+        );
+        let save_prob = SaveModel::save_probability(
+            reach_ratio,
+            speed_penalty,
+            settle,
             skill,
             save.target.shooter_threat,
             env_handling_delta,
@@ -1927,10 +2049,86 @@ impl Ball {
         #[cfg(feature = "match-logs")]
         save_accounting_stats::SAVE_PHYSICS_FIRED.fetch_add(1, Ordering::Relaxed);
 
-        if context.rng.unit_f32() >= save_prob {
+        let physics_roll = context.rng.unit_f32();
+        #[cfg(feature = "match-logs")]
+        let save_observation_log = format!(
+            "SHOT_OUTCOME_SAVE shot_id={}:{} shooter={} goalkeeper={} minute={} goalkeeper_condition_pct={:.5} goalkeeper_jadedness={:.5} ball_speed={:.5} ball_x={:.5} ball_y={:.5} ball_z={:.5} goalkeeper_x={:.5} goalkeeper_y={:.5} goalkeeper_z={:.5} goal_x={:.5} goal_y={:.5} strike_x={:.5} strike_y={:.5} strike_z={:.5} seen_x={:.5} seen_y={:.5} seen_z={:.5} reach_gap={:.5} reach={:.5} reach_ratio={:.5} ready={:.5} scaled_reflexes={:.5} scaled_handling={:.5} scaled_concentration={:.5} scaled_punching={:.5} scaled_strength={:.5} speed_penalty={:.5} settle={:.5} goalkeeper_skill={:.5} shooter_threat={:.5} environment_handling_delta={:.5} on_frame={} deflected={} physics_save_probability={:.6} physics_roll={:.6} result={}",
+            self.last_shot_shooter_id.unwrap_or(0),
+            self.last_shot_struck_tick,
+            self.last_shot_shooter_id.unwrap_or(0),
+            save.keeper.id,
+            reach.minute,
+            (save.keeper.player_attributes.condition as f32 / 10_000.0).clamp(0.0, 1.0),
+            (save.keeper.player_attributes.jadedness as f32 / 10_000.0).clamp(0.0, 1.0),
+            ball_speed,
+            self.position.x,
+            self.position.y,
+            self.position.z,
+            save.keeper.position.x,
+            save.keeper.position.y,
+            save.keeper.position.z,
+            save.goal_x,
+            save.goal_y,
+            save.target.struck_from.x,
+            save.target.struck_from.y,
+            save.target.struck_from.z,
+            save.target.seen_from.x,
+            save.target.seen_from.y,
+            save.target.seen_from.z,
+            reach.gap,
+            reach.reach,
+            reach_ratio,
+            reach.ready,
+            reach.scaled_reflexes,
+            reach.scaled_handling,
+            reach.scaled_concentration,
+            reach.scaled_punching,
+            reach.scaled_strength,
+            speed_penalty,
+            settle,
+            skill,
+            save.target.shooter_threat,
+            env_handling_delta,
+            save.on_frame,
+            save.target.deflected,
+            save_prob,
+            physics_roll,
+            if physics_roll < save_prob { "CONTACT_SAVE" } else { "BEATEN" },
+        );
+        #[cfg(feature = "match-logs")]
+        match_log_info!("{}", save_observation_log);
+        #[cfg(feature = "match-logs")]
+        {
+            self.pending_save_observation_log = Some(save_observation_log.clone());
+            self.pending_save_observation_shot_id = Some((
+                self.last_shot_shooter_id.unwrap_or(0),
+                self.last_shot_struck_tick,
+            ));
+            self.pending_save_body_log = None;
+            self.pending_save_handling_log = None;
+            self.pending_save_deflection_log = None;
+            self.pending_save_contact_log = None;
+        }
+        if physics_roll >= save_prob {
             // Beaten — but a ball he was in range of may still take a touch
             // off him on its way past.
-            if context.rng.unit_f32() < SaveModel::DEFLECT_SHARE * (1.0 - reach_ratio) {
+            let deflect_roll = context.rng.unit_f32();
+            let deflect_probability = SaveModel::deflection_probability(reach_ratio);
+            #[cfg(feature = "match-logs")]
+            {
+                let deflection_observation_log = format!(
+                    "SHOT_OUTCOME_DEFLECTION shot_id={}:{} goalkeeper={} probability={:.6} roll={:.6} result={}",
+                    self.last_shot_shooter_id.unwrap_or(0),
+                    self.last_shot_struck_tick,
+                    save.keeper.id,
+                    deflect_probability,
+                    deflect_roll,
+                    if deflect_roll < deflect_probability { "DEFLECTED" } else { "NO_DEFLECTION" },
+                );
+                self.pending_save_deflection_log = Some(deflection_observation_log.clone());
+                match_log_info!("{}", deflection_observation_log);
+            }
+            if deflect_roll < deflect_probability {
                 self.deflect_off(
                     save.keeper,
                     save.goal_x,
@@ -1938,10 +2136,13 @@ impl Ball {
                     save.on_frame,
                     context,
                 );
+                // Keep the SaveModel and deflection observations until the
+                // shot is fully resolved: KeeperBody may still earn the save.
                 return None;
             }
             #[cfg(feature = "match-logs")]
             KeeperCensus::note_physics(SaveSettlement::Beaten);
+            self.keeper_contact(save.keeper.id, KeeperResult::Miss);
             return None; // Keeper beaten — shot goes on.
         }
         #[cfg(feature = "match-logs")]
@@ -2004,45 +2205,6 @@ impl Ball {
     ) -> Option<SavePlan> {
         let shot_power_norm = SaveModel::strike_power(ball_speed);
         let reach_stretch = (reach.gap / reach.reach).clamp(0.0, 1.0);
-        // **What he DOES with the save, and HANDLING is what decides it.**
-        //
-        // Held, tipped round the post, or spilled back into the six-yard
-        // box: three endings a viewer can tell apart, and the only three
-        // that say whether the man in goal has a pair of hands. This used
-        // to be two additive sums with clamps —
-        //
-        //   catch  = (0.12 + handling·0.26 + positioning·0.10 + …
-        //             − power·0.18 − stretch·0.18).clamp(0.04, 0.62)
-        //   safe   = (0.20 + reflexes·0.10 + handling·0.07 + …).clamp(0.12, 0.52)
-        //
-        // — and both halves of that were wrong in the same way.
-        //
-        // **The clamp-floor ratchet.** An additive skill term inside a
-        // floored expression is RECTIFIED: on a hard shot taken at full
-        // stretch the sum went negative and every keeper alive landed on
-        // the 0.04 floor together, so exactly where handling should matter
-        // most it did not enter at all. The project rule is that a skill
-        // term into a floored expression must be multiplicative; see the
-        // corner `att_win` note in the skill audit.
-        //
-        // **And the population was wrong.** Measured over 300 matches at
-        // `SQUAD_SPREAD=3`: the WORST handler in the game held 22% of his
-        // saves and spilled 45% of them back into danger, the best held
-        // 36% and spilled 27%. Real keepers hold the majority of what they
-        // save and put almost none of it back into the six-yard box.
-        //
-        // Rebuilt as a difficulty and a multiplier, the shape the rest of
-        // this file uses. `hold_difficulty` is the pace on it and how far
-        // out on the edge of his reach he took it — both already signed
-        // against an ordinary strike. `hands` is CENTRED on the measured
-        // population mean of the same scaled value the term reads, so a
-        // median keeper multiplies by exactly 1.0 and the calibrated split
-        // is untouched while the band opens around it.
-        let hold_difficulty = (shot_power_norm * 0.55 + reach_stretch * 0.45).clamp(0.0, 1.0);
-        let hands = (1.0
-            + (reach.scaled_handling - SaveModel::POPULATION_HANDLING) * SaveModel::HANDS_SPREAD
-            + (reach.scaled_concentration - 0.5) * 0.24)
-            .max(0.0);
         // A long shot skidding off a wet surface is the one he spills.
         let skid = if (save.target.struck_from - Vector3::new(save.goal_x, save.goal_y, 0.0)).norm()
             > SaveModel::LONG_RANGE
@@ -2056,42 +2218,73 @@ impl Ball {
         // stream stays aligned between the A/B arms.
         let psych = context.psychology.get(save.keeper.id);
         let appetite = psych.map_or(0.0, Psychology::keeper_appetite);
-        let lapsed = context.rng.unit_f32()
-            < ActionLapse::probability(LapseFamily::Save, save.keeper, psych);
-        let howled = context.rng.unit_f32() < ActionLapse::HOWLER_SHARE;
+        let lapse_probability = ActionLapse::probability(LapseFamily::Save, save.keeper, psych);
+        let lapse_roll = context.rng.unit_f32();
+        let lapsed = lapse_roll < lapse_probability;
+        let howler_roll = context.rng.unit_f32();
+        let howled = howler_roll < ActionLapse::HOWLER_SHARE;
+        let handling = SaveModel::handling_distribution(SaveHandlingInputs {
+            shot_power_norm,
+            reach_stretch,
+            scaled_handling: reach.scaled_handling,
+            scaled_concentration: reach.scaled_concentration,
+            scaled_punching: reach.scaled_punching,
+            scaled_strength: reach.scaled_strength,
+            scaled_reflexes: reach.scaled_reflexes,
+            skid,
+            appetite,
+            lapse_probability,
+        });
+        #[cfg(feature = "match-logs")]
+        let hold_difficulty = handling.hold_difficulty;
+        #[cfg(feature = "match-logs")]
+        let hands = handling.hands;
+        let catch_prob = handling.catch_probability;
+        #[cfg(feature = "match-logs")]
+        let safe_share = handling.safe_share;
+        let safe_parry_prob = handling.safe_parry_probability;
+
         // The one he should have saved and did not: the shot goes on,
-        // through him, and the error is his.
+        // through him, and the error is his. Capture the full handling
+        // input snapshot even for a howler so population averages are not
+        // biased by excluding lapse events.
         if lapsed && howled {
             #[cfg(feature = "match-logs")]
+            {
+                let handling_observation_log = format!(
+                    "SHOT_OUTCOME_HANDLING shot_id={}:{} goalkeeper={} result=HOWLER shot_power_norm={:.5} reach_stretch={:.5} hands={:.5} skid={:.5} hold_difficulty={:.5} scaled_handling={:.5} scaled_concentration={:.5} scaled_punching={:.5} scaled_strength={:.5} scaled_reflexes={:.5} appetite={:.5} lapse_probability={:.6} lapse_roll={:.6} lapsed={} howler_roll={:.6} catch_probability={:.6} safe_share={:.6} safe_parry_probability={:.6} spill_probability={:.6} p_catch=0.0 p_safe=0.0",
+                    self.last_shot_shooter_id.unwrap_or(0),
+                    self.last_shot_struck_tick,
+                    save.keeper.id,
+                    shot_power_norm,
+                    reach_stretch,
+                    hands,
+                    skid,
+                    hold_difficulty,
+                    reach.scaled_handling,
+                    reach.scaled_concentration,
+                    reach.scaled_punching,
+                    reach.scaled_strength,
+                    reach.scaled_reflexes,
+                    appetite,
+                    lapse_probability,
+                    lapse_roll,
+                    lapsed,
+                    howler_roll,
+                    catch_prob,
+                    safe_share,
+                    safe_parry_prob,
+                    handling.spill_probability,
+                );
+                self.pending_save_handling_log = Some(handling_observation_log.clone());
+                match_log_info!("{}", handling_observation_log);
+            }
+            #[cfg(feature = "match-logs")]
             KeeperCensus::note_physics(SaveSettlement::Howler);
+            self.keeper_contact(save.keeper.id, KeeperResult::Miss);
             events.add_player_event(PlayerEvent::Howler(save.keeper.id));
             return None;
         }
-        let catch_prob = (SaveModel::HOLD_BASE
-            * (1.0 - hold_difficulty * SaveModel::HOLD_DIFFICULTY)
-            * hands
-            * skid
-            * KeeperAppetite::hold_share(appetite))
-        .clamp(0.05, 0.95);
-        // Of the ones he cannot hold, the share he still puts somewhere
-        // safe — round the post, or wide of it — rather than back off his
-        // palms into the danger area. Expressed as a SHARE of the ones he
-        // does not hold, so the three outcomes are a genuine decomposition
-        // and improving his hands cannot quietly increase the spills.
-        // PUNCHING leads it, and that is the point: getting a ball he
-        // cannot catch AWAY from goal is a strength-and-technique job, not
-        // a reflex one. Handling still carries a share — a keeper with a
-        // pair of hands steers a parry rather than being hit by it — and
-        // strength decides whether it clears the six-yard box at all.
-        // Multiplicative and centred, for the same reason `hands` is.
-        let safe_share = (SaveModel::SAFE_SHARE
-            * (1.0
-                + (reach.scaled_punching - SaveModel::POPULATION_HANDLING) * 0.55
-                + (reach.scaled_handling - SaveModel::POPULATION_HANDLING) * 0.35
-                + (reach.scaled_strength - 0.5) * 0.20
-                + (reach.scaled_reflexes - 0.5) * 0.20))
-            .clamp(0.15, 0.95);
-        let safe_parry_prob = (1.0 - catch_prob) * safe_share;
 
         let outcome_roll = context.rng.unit_f32();
         // A lapse is the save he should have held or pushed clear and
@@ -2101,6 +2294,40 @@ impl Ball {
         } else {
             (catch_prob, (catch_prob + safe_parry_prob).min(0.92))
         };
+        #[cfg(feature = "match-logs")]
+        {
+            let handling_observation_log = format!(
+                "SHOT_OUTCOME_HANDLING shot_id={}:{} goalkeeper={} result={} shot_power_norm={:.5} reach_stretch={:.5} hands={:.5} skid={:.5} hold_difficulty={:.5} scaled_handling={:.5} scaled_concentration={:.5} scaled_punching={:.5} scaled_strength={:.5} scaled_reflexes={:.5} appetite={:.5} lapse_probability={:.6} lapse_roll={:.6} lapsed={} howler_roll={:.6} catch_probability={:.6} safe_share={:.6} safe_parry_probability={:.6} spill_probability={:.6} p_catch={:.6} p_safe={:.6} outcome_roll={:.6}",
+                self.last_shot_shooter_id.unwrap_or(0),
+                self.last_shot_struck_tick,
+                save.keeper.id,
+                if outcome_roll < p_catch { "HELD" } else if outcome_roll < p_safe { "SAFE_PARRY" } else { "SPILL" },
+                shot_power_norm,
+                reach_stretch,
+                hands,
+                skid,
+                hold_difficulty,
+                reach.scaled_handling,
+                reach.scaled_concentration,
+                reach.scaled_punching,
+                reach.scaled_strength,
+                reach.scaled_reflexes,
+                appetite,
+                lapse_probability,
+                lapse_roll,
+                lapsed,
+                howler_roll,
+                catch_prob,
+                safe_share,
+                safe_parry_prob,
+                (1.0 - catch_prob - safe_parry_prob).max(0.0),
+                p_catch,
+                p_safe,
+                outcome_roll,
+            );
+            self.pending_save_handling_log = Some(handling_observation_log.clone());
+            match_log_info!("{}", handling_observation_log);
+        }
 
         // How far the point the ball is about to turn at is from the only
         // man who could have turned it. See `SaveContactDiag`.
@@ -2140,6 +2367,13 @@ impl Ball {
         })
     }
 
+    /// Resolve the striker for a pending physics-save credit. Live ownership
+    /// can be cleared during a save/contact transition, so prefer the exact
+    /// strike-time shooter identity and fall back to the previous owner.
+    fn resolve_save_credit_shooter(last_shot_shooter_id: Option<u32>, previous_owner: Option<u32>) -> Option<u32> {
+        last_shot_shooter_id.or(previous_owner)
+    }
+
     /// Stage the save credit before clearing the shot target. This marker is
     /// consumed by the event-dispatch step so the GK earns a save in the stats
     /// sheet and the shooter's on-target count increments. Without this, the
@@ -2149,7 +2383,8 @@ impl Ball {
     fn stage_save_credit(&mut self, save: &ShotSave<'_>) -> u64 {
         self.previous_owner = self.current_owner.or(self.previous_owner);
         self.pass_target_player_id = None;
-        if let Some(shooter_id) = self.previous_owner {
+        let shooter_id = Self::resolve_save_credit_shooter(self.last_shot_shooter_id, self.previous_owner);
+        if let Some(shooter_id) = shooter_id {
             self.pending_save_credit = Some((save.keeper.id, shooter_id));
             self.pending_save_on_frame = save.on_frame;
             self.pending_save_spot_kick = self
@@ -2160,7 +2395,19 @@ impl Ball {
             save_accounting_stats::PENDING_STAGED.fetch_add(1, Ordering::Relaxed);
         } else {
             #[cfg(feature = "match-logs")]
-            save_accounting_stats::PENDING_NO_SHOOTER.fetch_add(1, Ordering::Relaxed);
+            {
+                save_accounting_stats::PENDING_NO_SHOOTER.fetch_add(1, Ordering::Relaxed);
+                match_log_info!(
+                    "SHOT_OUTCOME_CREDIT_KEY_MISSING shooter=0 goalkeeper={} outcome=SAVE source=PHYSICS_SAVE_CREDIT reason=NO_SHOOTER_ID",
+                    save.keeper.id,
+                );
+                self.pending_save_observation_log = None;
+                self.pending_save_body_log = None;
+                self.pending_save_observation_shot_id = None;
+                self.pending_save_handling_log = None;
+                self.pending_save_deflection_log = None;
+                self.pending_save_contact_log = None;
+            }
         }
         self.cached_shot_target = None;
         let tick = self.current_tick_cached;
@@ -2306,18 +2553,21 @@ impl Ball {
             .clamp(0.0, 1.0);
 
         if SaveModel::tip_over_armed() && SaveModel::tips_over(plan.contact.z, save.frame_z) {
+            self.keeper_contact(save.keeper.id, KeeperResult::Tip);
             self.save_tip_over(save, plan, exit_x, share);
             return;
         }
 
         let off_centre = self.position.y - goal_y_for_side;
         if share >= (off_centre.abs() / GOAL_WIDTH).clamp(0.0, 1.0) {
+            self.keeper_contact(save.keeper.id, KeeperResult::Parry);
             self.save_parry_kept_in_play(context, players, save, plan, tick, off_centre);
             return;
         }
         #[cfg(feature = "match-logs")]
         KeeperCensus::note_physics(SaveSettlement::Tipped);
 
+        self.keeper_contact(save.keeper.id, KeeperResult::Tip);
         self.save_parry_out(save, plan, tick, to_top, goal_y_for_side, exit_x);
     }
 
@@ -2490,7 +2740,6 @@ impl Ball {
         save: &ShotSave<'_>,
         plan: &SavePlan,
         tick: u64,
-        events: &mut EventCollection,
     ) {
         #[cfg(feature = "match-logs")]
         {
@@ -2514,6 +2763,7 @@ impl Ball {
                 plan.hold_difficulty,
             );
         }
+        self.keeper_contact(save.keeper.id, KeeperResult::Spill);
         self.pending_save_site = 0; // parry — spilled
         self.last_rebound_tick = tick;
         // Real goalkeepers under pressure push the ball toward the side
@@ -2544,16 +2794,8 @@ impl Ball {
         self.position.z = plan.contact.z;
         self.velocity.z = 0.0;
         self.current_owner = None;
-        // Flight window 30 → 10 ticks: the genuine time a spilled ball
-        // is ungatherable. At 30 the entire rebound lived inside the
-        // claims-locked window — and because `previous_owner` stayed the
-        // SHOOTER, try_intercept treated the spill as an attacker pass,
-        // making DEFENDERS the only players able to win it. Setting the
-        // keeper as previous owner (he is physically the last player the
-        // ball came off) flips the intercept population to its realistic
-        // one — attackers pouncing on the spill — through the untouched
-        // existing gate, and the keeper's own bounce-back reclaim still
-        // lets him smother a ball that dies at his feet.
+        // His touch starts a loose rebound. Give it a tenth of a second
+        // to leave his hands, then either side may win it.
         self.previous_owner = Some(save.keeper.id);
         self.flags.in_flight_state = 10;
         self.claim_cooldown = 0;
@@ -2574,11 +2816,6 @@ impl Ball {
         self.note_keeper_knock(save.keeper, KnockSource::Spill, players);
         #[cfg(not(feature = "match-logs"))]
         let _ = players;
-        events.add_ball_event(BallEvent::Intercepted(
-            save.keeper.id,
-            self.previous_owner,
-            false,
-        ));
     }
 
     /// Where a spilled ball comes to rest. A lapse is the ball he should
@@ -2788,8 +3025,30 @@ impl Ball {
 }
 #[cfg(test)]
 mod tests {
-    use super::{KeeperSpread, SaveModel};
+    use super::{Ball, KeeperSpread, SaveModel};
     use nalgebra::Vector3;
+
+    #[test]
+    fn physics_save_credit_falls_back_to_strike_time_shooter_identity() {
+        assert_eq!(Ball::resolve_save_credit_shooter(Some(42), Some(41)), Some(42));
+        assert_eq!(Ball::resolve_save_credit_shooter(None, Some(42)), Some(42));
+        assert_eq!(Ball::resolve_save_credit_shooter(None, None), None);
+    }
+
+    #[test]
+    fn a_reachable_reflex_save_does_not_pay_the_reaction_delay_twice() {
+        let goal = Vector3::new(0.0, 270.0, 0.0);
+        let close = goal + Vector3::x() * 44.0;
+        let far = goal + Vector3::x() * 200.0;
+        let speed = SaveModel::ORDINARY_STRIKE;
+        let before = |from| SaveModel::settle(SaveModel::flight_ratio(from, speed, goal));
+        assert!(before(close) < 0.0);
+        let at = |from, ready| SaveModel::contact_settle(before(from), ready);
+        assert_eq!(at(close, 0.0), before(close));
+        assert!(at(close, 0.5) > before(close) && at(close, 0.5) < 0.0);
+        assert_eq!(at(close, 1.0), 0.0);
+        assert_eq!(at(far, 1.0), before(far));
+    }
 
     /// **The close-range save rate lives in his STANCE, and nothing else
     /// can move it.**

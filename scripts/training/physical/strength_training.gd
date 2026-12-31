@@ -166,8 +166,8 @@ func build_screen() -> void:
 	retry_button.pressed.connect(_retry_training)
 	result_box.add_child(retry_button)
 	var back := Button.new()
-	back.text = "커리어 홈으로"
-	back.pressed.connect(func(): SceneRouter.go("res://scenes/career_lobby.tscn"))
+	back.text = "훈련 목록으로"
+	back.pressed.connect(func(): SceneRouter.go("res://scenes/training.tscn"))
 	result_box.add_child(back)
 
 	_start_round()
@@ -185,8 +185,8 @@ func _build_blocked_screen(message: String) -> void:
 	panel.offset_bottom = 90
 	panel.add_child(_make_label(message, 20))
 	var back := Button.new()
-	back.text = "커리어 홈으로"
-	back.pressed.connect(func(): SceneRouter.go("res://scenes/career_lobby.tscn"))
+	back.text = "훈련 목록으로"
+	back.pressed.connect(func(): SceneRouter.go("res://scenes/training.tscn"))
 	panel.add_child(back)
 	add_child(panel)
 
@@ -203,8 +203,8 @@ func _build_no_fitness() -> void:
 	panel.offset_bottom = 90.0
 	panel.add_child(_make_label("체력이 부족합니다. 훈련에는 체력 5가 필요합니다.", 20))
 	var back := Button.new()
-	back.text = "커리어 홈으로"
-	back.pressed.connect(func(): SceneRouter.go("res://scenes/career_lobby.tscn"))
+	back.text = "훈련 목록으로"
+	back.pressed.connect(func(): SceneRouter.go("res://scenes/training.tscn"))
 	panel.add_child(back)
 	add_child(panel)
 
@@ -484,7 +484,7 @@ func _finish_round() -> void:
 	if not progress_lines.is_empty():
 		growth_text = "\n성장 EXP: " + " / ".join(PackedStringArray(progress_lines))
 	for gain in growth.get("gains", []):
-		growth_text += "\n%s +%d" % [str(gain.get("label", stat_label)), int(gain.get("amount", 0))]
+		growth_text += "\n%s +%.3f (현재 %.2f)" % [str(gain.get("label", stat_label)), float(gain.get("amount", 0.0)), float(gain.get("value", 0.0))]
 	if growth_text.is_empty():
 		growth_text = "\n능력치 성장 EXP가 누적되었습니다."
 	result_label.text = "%s 훈련 결과\n등급 %s   총점 %d\n노란색 적중 %d회   붉은색 적중 %d회   실패 %d회\n전체 성공률 %.1f%%   노란색 적중률 %.1f%%\n최고 콤보 x%d   총 입력 %d회\nEXP +%d%s" % [training_title, grade, score, yellow_hits, red_hits, misses, ratio * 100.0, perfect_ratio * 100.0, best_combo, attempts, xp, growth_text]

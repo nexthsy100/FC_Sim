@@ -78,6 +78,7 @@ impl<'a> MatchdayAssignmentPass<'a> {
         self.pin_force_selected();
         self.assign_senior_keepers();
         self.find_keepers();
+        self.offer_trial();
         self.cover_senior_outfield_shortfall();
         self.release_from_the_first_team();
         self.assign_guests();
@@ -100,6 +101,48 @@ impl<'a> MatchdayAssignmentPass<'a> {
             if self.taken.contains(&player.id) || !Self::can_play(player, Some(family)) {
                 continue;
             }
+            self.assign(player, main);
+        }
+    }
+
+    fn offer_trial(&mut self) {
+        let Some(main) = self.club.teams.main() else {
+            return;
+        };
+        let Some(family) = main.fixture_window.competes_on(self.day) else {
+            return;
+        };
+        let next = self
+            .club
+            .teams
+            .iter()
+            .filter(|t| t.id == main.id || !t.fixture_window.plays_on(self.day))
+            .flat_map(|t| t.players.iter())
+            .filter(|p| {
+                !self.taken.contains(&p.id)
+                    && !p.positions.is_goalkeeper()
+                    && Self::can_play(p, Some(family))
+                    && !p.player_attributes.is_banned
+            })
+            .filter_map(|p| {
+                let trial = p.mind.career.history.home.trial?;
+                (trial.holds(self.day)
+                    && (trial.fixture.is_none() || trial.scheduled(self.day))
+                    && main.tactics().positions().contains(&trial.position)
+                    && p.can_trial_at(trial.position))
+                .then_some((
+                    p,
+                    (
+                        trial.fixture.is_none(),
+                        trial.starts,
+                        trial.minutes,
+                        trial.until,
+                        p.id,
+                    ),
+                ))
+            })
+            .min_by_key(|(_, key)| *key);
+        if let Some((player, _)) = next {
             self.assign(player, main);
         }
     }
@@ -392,6 +435,20 @@ impl<'a> MatchdayAssignmentPass<'a> {
         for day in [self.day, self.day + Duration::days(1)] {
             if let Some(family) = main.fixture_window.competes_on(day) {
                 held.extend(self.senior_sheet(main, family, day));
+                // A new loanee can arrive between squad-plan reviews. Keep
+                // him available for the senior duty his borrower signed for.
+                for p in main.players.iter() {
+                    if p.contract_loan.as_ref().is_some_and(|c| {
+                        c.loan_to_club_id == Some(self.club.id)
+                            && c.started.is_none_or(|d| d <= day)
+                            && day <= c.expiration
+                            && c.loan_min_appearances.is_some_and(|n| n > 0)
+                            && c.loan_playing_time.is_some()
+                    }) && Self::can_play(p, Some(family))
+                    {
+                        held.insert(p.id);
+                    }
+                }
             }
         }
         held
