@@ -30,7 +30,7 @@ concurrency:
 jobs:
   compile:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - name: Checkout project and pinned Open Football source
         uses: actions/checkout@v4
@@ -85,11 +85,39 @@ jobs:
       - name: Run keeper recording parity regression
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs recorded_ticks_and_decisions_match_without_events
 
-      # Full keeper_ coverage is retained, but removed from every push/PR run.
-      # Run it explicitly with workflow_dispatch when a full keeper audit is needed.
-      - name: Run complete keeper regression group (manual full audit)
+      # Audit only goalkeeper-owned test modules. The broad "keeper_" name
+      # filter also selected unrelated dead-ball tests (including a >60s case),
+      # which made the audit exceed its budget and obscured the real failures.
+      # Run module-scoped suites independently so each failure reports its panic.
+      - name: Run complete keeper regression modules (15-minute audit)
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[keeper-full-audit]'))
-        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs keeper_
+        shell: bash
+        run: |
+          set +e
+          manifest="vendor/open-football/src/core/Cargo.toml"
+          modules=(
+            keeper_body_tests
+            keeper_census_tests
+            keeper_law_tests
+            keeper_motion_tests
+            keeper_punt_tests
+            keeper_read_tests
+            keeper_release_tests
+            keeper_save_contact_tests
+            keeper_space_tests
+            keeper_tip_over_tests
+            goal_kick_tests
+            restart_law_tests
+          )
+          failed=0
+          for module in "${modules[@]}"; do
+            echo "===== KEEPER AUDIT: ${module} ====="
+            cargo test --manifest-path "$manifest" --features match-logs "${module}::"
+            result=$?
+            echo "MODULE_RESULT ${module} EXIT_CODE=${result}"
+            if [ "$result" -ne 0 ]; then failed=1; fi
+          done
+          exit "$failed"
 
       - name: Run dismissed-player defensive duty regression tests
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs dismissed_defender_
