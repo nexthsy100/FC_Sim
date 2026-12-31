@@ -152,6 +152,15 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             {
                 continue;
             }
+            // A non-shot light tick skips keeper AI, so no keeper request or
+            // commitment refreshes its physics clock. Align it before the
+            // shared movement step; finish_step then advances it to the same
+            // end-of-step boundary as a keeper updated on a full tick.
+            if !shot_in_flight
+                && let Some(motion) = player.keeper_motion.as_mut()
+            {
+                motion.now = context.physics_elapsed_ms;
+            }
             // Move first, then clamp — see `MatchPlayer::update`.
             #[cfg(feature = "match-logs")]
             let pre_move_velocity = player.velocity;
@@ -201,7 +210,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         match_data.capture_keepers_at(
             field,
             context.total_match_time,
-            context.physics_elapsed_ms.saturating_add(PHYSICS_STEP_MS),
+            context.physics_elapsed_ms,
         );
         #[cfg(feature = "match-logs")]
         Self::sample_censuses(field, context);
@@ -422,7 +431,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         match_data.capture_keepers_at(
             field,
             context.total_match_time,
-            context.physics_elapsed_ms.saturating_add(PHYSICS_STEP_MS),
+            context.physics_elapsed_ms,
         );
         #[cfg(feature = "match-logs")]
         Self::sample_censuses(field, context);

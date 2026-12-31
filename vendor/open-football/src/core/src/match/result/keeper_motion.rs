@@ -59,8 +59,12 @@ impl Action {
     /// accelerated match clock. Convert absolute action times at the sample
     /// boundary so the viewer's action markers remain aligned with player
     /// and ball positions, including after dead-time pauses.
-    fn from_physics(a: KeeperAction, physics_now: u64, match_now: u64) -> Self {
-        let scale = MATCH_CLOCK_STEP_MS / PHYSICS_STEP_MS;
+    fn from_physics(
+        a: KeeperAction,
+        physics_now: u64,
+        match_now: u64,
+        scale: u64,
+    ) -> Self {
         let to_match = |time: u64| {
             if time >= physics_now {
                 match_now.saturating_add((time - physics_now).saturating_mul(scale))
@@ -145,12 +149,12 @@ impl KeeperTrack {
         }
         out
     }
-    fn sample(&mut self, p: &MatchPlayer, t: u64, physics_now: u64, ball: &Ball) -> Option<Vector3<f32>> {
+    fn sample(&mut self, p: &MatchPlayer, t: u64, physics_now: u64, scale: u64, ball: &Ball) -> Option<Vector3<f32>> {
         let held = ball.held_in_hands && ball.current_owner == Some(p.id);
         let m = p.keeper_motion?;
         let rows = self.players.entry(p.id).or_default();
         let last = rows.last().copied();
-        let action = m.action.map(|a| Action::from_physics(a, physics_now, t));
+        let action = m.action.map(|a| Action::from_physics(a, physics_now, t, scale));
         let mut cue = Cue {
             t,
             order: 1,
@@ -228,24 +232,31 @@ impl ResultMatchPositionData {
     /// Compatibility wrapper for callers that only have a match timestamp.
     /// The live engine uses `capture_keepers_at` with its exact physics clock.
     pub fn capture_keepers(&mut self, field: &MatchField, t: u64) {
-        // Motion clocks are advanced by finish_step before recording.
-        // Use that exact end-of-step clock; subtracting a physics step made
-        // every action marker one tick early. Synthetic callers may not have
-        // advanced a keeper clock, so fall back to their same-clock timestamp.
-        let physics_now = field
-            .players
-            .iter()
-            .filter(|p| !p.off_pitch)
-            .filter_map(|p| p.keeper_motion.map(|m| m.now))
-            .max()
-            .filter(|now| *now > 0)
-            .unwrap_or(t);
-        self.capture_keepers_at(field, t, physics_now);
+        // Compatibility callers only provide the match clock. Their synthetic
+        // action timestamps are already expressed in that same clock domain;
+        // applying the live 18:1 physics conversion would move them and break
+        // carry-in cues when a recording window opens.
+        self.capture_keepers_with_scale(field, t, t, 1);
     }
 
     /// Sample keeper motion with both clocks: cue timestamps are match time,
     /// while action timing is measured against the live 10 ms physics clock.
     pub fn capture_keepers_at(&mut self, field: &MatchField, t: u64, physics_now: u64) {
+        self.capture_keepers_with_scale(
+            field,
+            t,
+            physics_now,
+            MATCH_CLOCK_STEP_MS / PHYSICS_STEP_MS,
+        );
+    }
+
+    fn capture_keepers_with_scale(
+        &mut self,
+        field: &MatchField,
+        t: u64,
+        physics_now: u64,
+        scale: u64,
+    ) {
         if !self.track_positions {
             return;
         }
@@ -256,7 +267,7 @@ impl ResultMatchPositionData {
             .iter()
             .filter(|p| !p.off_pitch && p.keeper_motion.is_some())
         {
-            if let Some(centre) = self.keeper_motion.sample(p, t, physics_now, ball) {
+            if let Some(centre) = self.keeper_motion.sample(p, t, physics_now, scale, ball) {
                 self.pin_keeper(p, t, centre);
             }
         }

@@ -891,7 +891,7 @@ impl Breakaway {
                 data.capture_keepers_at(
                     &field,
                     match_ms,
-                    ctx.physics_elapsed_ms.saturating_add(10),
+                    ctx.physics_elapsed_ms,
                 );
             } else {
                 Engine::game_tick_inner(&mut field, &mut ctx, data, &mut tick, &mut events);
