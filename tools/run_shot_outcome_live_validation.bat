@@ -67,6 +67,7 @@ echo ============================================================
 >>"%RUN_LOG%" echo RUN_DIR=%RUN_DIR%
 >>"%RUN_LOG%" echo EXPECTED_BUILD=%EXPECTED_BUILD%
 >>"%RUN_LOG%" echo FIXTURE_OFFSET=%FIXTURE_OFFSET%
+>>"%RUN_LOG%" echo FIXTURE_COUNT=%FIXTURE_COUNT%
 
 set "STAGE=BUILD_NATIVE_RELEASE"
 echo [5%%] BUILD_NATIVE_RELEASE
