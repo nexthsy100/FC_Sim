@@ -60,6 +60,7 @@ fn kickoff() -> (MatchField, MatchContext) {
     let field = MatchField::new(840, 545, home, away);
     let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
     context.total_match_time = KICKOFF_MS;
+    context.simulation_elapsed_ms = KICKOFF_MS / 18;
     (field, context)
 }
 
