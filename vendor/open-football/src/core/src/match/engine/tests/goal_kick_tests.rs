@@ -42,8 +42,8 @@ use crate::r#match::player::events::PlayerEvent;
 use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::transition::TransitionSource;
 use crate::r#match::{
-    GameTickContext, MatchContext, MatchField, MatchPlayerCollection, MatchRng, PlayerSide,
-    ResultMatchPositionData, StateProcessingContext, StateProcessingHandler,
+    GameTickContext, MatchContext, MatchField, MatchPlayerCollection, MatchRng, PlayerFieldPositionGroup,
+    PlayerSide, ResultMatchPositionData, StateProcessingContext, StateProcessingHandler,
     events::EventCollection,
 };
 use nalgebra::Vector3;
@@ -822,21 +822,16 @@ fn whatever_state_he_is_in_the_hand_over_is_kicked() {
                 context: &context,
                 tick_context: &tick_context,
             };
-            // `Catching` rolls for the ball, so give it the draws.
-            let change = (0..200)
-                .find_map(|_| {
-                    match waiting {
-                        GoalkeeperState::Catching => {
-                            GoalkeeperCatchingState::default().process(&ctx)
-                        }
-                        GoalkeeperState::Standing => {
-                            GoalkeeperStandingState::default().process(&ctx)
-                        }
-                        _ => GoalkeeperTakeBallState::default().process(&ctx),
-                    }
-                    .filter(|change| change.state.is_some())
-                })
-                .unwrap_or_else(|| panic!("{waiting} never answered the hand-over"));
+            // Exercise the real role dispatcher and StateProcessor. Calling
+            // individual handlers directly would bypass the common
+            // KeeperGoalKick hand-over rule and could pass while a live match
+            // still leaves this keeper in the wrong state.
+            let change = PlayerFieldPositionGroup::Goalkeeper.process(
+                0,
+                field.get_player_mut(gk).unwrap(),
+                &context,
+                &tick_context,
+            );
             let kick = if long {
                 GoalkeeperState::Kicking
             } else {
