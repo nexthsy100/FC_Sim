@@ -1,21 +1,23 @@
 @echo off
 setlocal EnableExtensions
+chcp 65001 >nul
 
 rem ============================================================
 rem FC_Sim - Open Football goalkeeper regression verification
 rem Place this file in: D:\FC\FC_Sim\Log\
-rem The report is written beside this BAT file.
+rem Run from any directory. All Cargo commands run from project root.
+rem This is important: vendor\open-football\.cargo\config.toml installs
+rem clippy-driver only when Cargo is launched from inside that subtree.
+rem The GitHub workflow launches from project root and uses manifest-path.
 rem ============================================================
 
 set "LOG_DIR=%~dp0"
 for %%I in ("%LOG_DIR%..") do set "PROJECT_DIR=%%~fI"
 set "OPEN_FOOTBALL_DIR=%PROJECT_DIR%\vendor\open-football"
+set "CORE_MANIFEST=%OPEN_FOOTBALL_DIR%\src\core\Cargo.toml"
 
-if not exist "%OPEN_FOOTBALL_DIR%\Cargo.toml" (
-    echo [FAIL] Cargo.toml not found:
-    echo        "%OPEN_FOOTBALL_DIR%\Cargo.toml"
-    echo Put this BAT file in the FC_Sim\Log folder.
-    pause
+if not exist "%CORE_MANIFEST%" (
+    echo [FAIL] Core Cargo.toml not found: "%CORE_MANIFEST%"
     exit /b 2
 )
 
@@ -23,90 +25,110 @@ for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss
 if not defined STAMP set "STAMP=%RANDOM%_%RANDOM%"
 set "LOG_FILE=%LOG_DIR%verify_keeper_regression_%STAMP%.txt"
 
-echo ============================================================ > "%LOG_FILE%"
-echo FC_Sim Open Football goalkeeper regression verification >> "%LOG_FILE%"
-echo DATE=%DATE% %TIME% >> "%LOG_FILE%"
-echo PROJECT_DIR=%PROJECT_DIR% >> "%LOG_FILE%"
-echo OPEN_FOOTBALL_DIR=%OPEN_FOOTBALL_DIR% >> "%LOG_FILE%"
-echo ============================================================ >> "%LOG_FILE%"
+set "FAILED=0"
+set "FMT_EXIT=0"
 
-echo.
-echo [INFO] Log: "%LOG_FILE%"
-echo [INFO] Running from: "%OPEN_FOOTBALL_DIR%"
-echo.
+> "%LOG_FILE%" echo ============================================================
+>>"%LOG_FILE%" echo FC_Sim Open Football goalkeeper regression verification
+>>"%LOG_FILE%" echo DATE=%DATE% %TIME%
+>>"%LOG_FILE%" echo PROJECT_DIR=%PROJECT_DIR%
+>>"%LOG_FILE%" echo OPEN_FOOTBALL_DIR=%OPEN_FOOTBALL_DIR%
+>>"%LOG_FILE%" echo CORE_MANIFEST=%CORE_MANIFEST%
+>>"%LOG_FILE%" echo ============================================================
 
-pushd "%OPEN_FOOTBALL_DIR%"
+pushd "%PROJECT_DIR%"
 if errorlevel 1 (
-    echo [FAIL] Cannot enter Open Football directory.
-    >> "%LOG_FILE%" echo [FAIL] Cannot enter Open Football directory.
-    pause
+    >>"%LOG_FILE%" echo [FATAL] Cannot enter project root.
+    echo [FAIL] Cannot enter project root.
     exit /b 3
 )
 
-set "FMT_EXIT=0"
-set "KEEPER_EXIT=0"
-set "GOAL_KICK_EXIT=0"
-set "RESTART_EXIT=0"
+>>"%LOG_FILE%" echo [ENV] Cargo working directory:
+cd >>"%LOG_FILE%" 2>&1
+>>"%LOG_FILE%" echo [ENV] Rust toolchain:
+rustc -Vv >>"%LOG_FILE%" 2>&1
+cargo -V >>"%LOG_FILE%" 2>&1
+>>"%LOG_FILE%" echo.
 
-echo [1/4] Checking Rust formatting...
-echo.>> "%LOG_FILE%"
-echo [1/4] cargo fmt --all -- --check>> "%LOG_FILE%"
-cargo fmt --all -- --check >> "%LOG_FILE%" 2>&1
+echo.
+echo [INFO] Log: "%LOG_FILE%"
+echo [INFO] Cargo working directory: "%PROJECT_DIR%"
+echo [INFO] Running formatting check and all 12 regression modules.
+echo.
+
+echo [1/13] Rust formatting check...
+>>"%LOG_FILE%" echo [1/13] cargo fmt --manifest-path "%CORE_MANIFEST%" --all -- --check
+cargo fmt --manifest-path "%CORE_MANIFEST%" --all -- --check >>"%LOG_FILE%" 2>&1
 set "FMT_EXIT=%ERRORLEVEL%"
+>>"%LOG_FILE%" echo [RESULT] FORMAT_EXIT_CODE=%FMT_EXIT%
+if not "%FMT_EXIT%"=="0" set "FAILED=1"
 echo [RESULT] FORMAT_EXIT_CODE=%FMT_EXIT%
->> "%LOG_FILE%" echo [RESULT] FORMAT_EXIT_CODE=%FMT_EXIT%
 
 echo.
-echo [2/4] Running 10 keeper_* regression modules...
-echo.>> "%LOG_FILE%"
-echo [2/4] cargo test -p core --features match-logs keeper_ -- --test-threads=8>> "%LOG_FILE%"
-cargo test -p core --features match-logs keeper_ -- --test-threads=8 >> "%LOG_FILE%" 2>&1
-set "KEEPER_EXIT=%ERRORLEVEL%"
-echo [RESULT] KEEPER_EXIT_CODE=%KEEPER_EXIT%
->> "%LOG_FILE%" echo [RESULT] KEEPER_EXIT_CODE=%KEEPER_EXIT%
+echo [2/13] keeper_body_tests
+call :RUN_MODULE keeper_body_tests
 
 echo.
-echo [3/4] Running goal_kick_tests...
-echo.>> "%LOG_FILE%"
-echo [3/4] cargo test -p core --features match-logs goal_kick_tests -- --test-threads=8>> "%LOG_FILE%"
-cargo test -p core --features match-logs goal_kick_tests -- --test-threads=8 >> "%LOG_FILE%" 2>&1
-set "GOAL_KICK_EXIT=%ERRORLEVEL%"
-echo [RESULT] GOAL_KICK_EXIT_CODE=%GOAL_KICK_EXIT%
->> "%LOG_FILE%" echo [RESULT] GOAL_KICK_EXIT_CODE=%GOAL_KICK_EXIT%
+echo [3/13] keeper_census_tests
+call :RUN_MODULE keeper_census_tests
 
 echo.
-echo [4/4] Running restart_law_tests...
-echo.>> "%LOG_FILE%"
-echo [4/4] cargo test -p core --features match-logs restart_law_tests -- --test-threads=8>> "%LOG_FILE%"
-cargo test -p core --features match-logs restart_law_tests -- --test-threads=8 >> "%LOG_FILE%" 2>&1
-set "RESTART_EXIT=%ERRORLEVEL%"
-echo [RESULT] RESTART_EXIT_CODE=%RESTART_EXIT%
->> "%LOG_FILE%" echo [RESULT] RESTART_EXIT_CODE=%RESTART_EXIT%
+echo [4/13] keeper_law_tests
+call :RUN_MODULE keeper_law_tests
+
+echo.
+echo [5/13] keeper_motion_tests
+call :RUN_MODULE keeper_motion_tests
+
+echo.
+echo [6/13] keeper_punt_tests
+call :RUN_MODULE keeper_punt_tests
+
+echo.
+echo [7/13] keeper_read_tests
+call :RUN_MODULE keeper_read_tests
+
+echo.
+echo [8/13] keeper_release_tests
+call :RUN_MODULE keeper_release_tests
+
+echo.
+echo [9/13] keeper_save_contact_tests
+call :RUN_MODULE keeper_save_contact_tests
+
+echo.
+echo [10/13] keeper_space_tests
+call :RUN_MODULE keeper_space_tests
+
+echo.
+echo [11/13] keeper_tip_over_tests
+call :RUN_MODULE keeper_tip_over_tests
+
+echo.
+echo [12/13] goal_kick_tests
+call :RUN_MODULE goal_kick_tests
+
+echo.
+echo [13/13] restart_law_tests
+call :RUN_MODULE restart_law_tests
 
 popd
 
 set "OVERALL=PASS"
-if not "%FMT_EXIT%"=="0" set "OVERALL=FAIL"
-if not "%KEEPER_EXIT%"=="0" set "OVERALL=FAIL"
-if not "%GOAL_KICK_EXIT%"=="0" set "OVERALL=FAIL"
-if not "%RESTART_EXIT%"=="0" set "OVERALL=FAIL"
+if not "%FAILED%"=="0" set "OVERALL=FAIL"
 
-echo.>> "%LOG_FILE%"
-echo ============================================================>> "%LOG_FILE%"
-echo FORMAT_EXIT_CODE=%FMT_EXIT%>> "%LOG_FILE%"
-echo KEEPER_EXIT_CODE=%KEEPER_EXIT%>> "%LOG_FILE%"
-echo GOAL_KICK_EXIT_CODE=%GOAL_KICK_EXIT%>> "%LOG_FILE%"
-echo RESTART_EXIT_CODE=%RESTART_EXIT%>> "%LOG_FILE%"
-echo OVERALL_RESULT=%OVERALL%>> "%LOG_FILE%"
-echo ============================================================>> "%LOG_FILE%"
+>>"%LOG_FILE%" echo.
+>>"%LOG_FILE%" echo ============================================================
+>>"%LOG_FILE%" echo FORMAT_EXIT_CODE=%FMT_EXIT%
+>>"%LOG_FILE%" echo FAILED_MODULE_OR_STAGE=%FAILED%
+>>"%LOG_FILE%" echo OVERALL_RESULT=%OVERALL%
+>>"%LOG_FILE%" echo ============================================================
 
 echo.
 echo ============================================================
 echo OVERALL_RESULT=%OVERALL%
 echo FORMAT_EXIT_CODE=%FMT_EXIT%
-echo KEEPER_EXIT_CODE=%KEEPER_EXIT%
-echo GOAL_KICK_EXIT_CODE=%GOAL_KICK_EXIT%
-echo RESTART_EXIT_CODE=%RESTART_EXIT%
+echo FAILED_MODULE_OR_STAGE=%FAILED%
 echo.
 echo [INFO] Full output saved to:
 echo "%LOG_FILE%"
@@ -116,3 +138,15 @@ pause
 
 if "%OVERALL%"=="PASS" exit /b 0
 exit /b 1
+
+:RUN_MODULE
+set "MODULE=%~1"
+>>"%LOG_FILE%" echo.
+>>"%LOG_FILE%" echo [MODULE] %MODULE%
+>>"%LOG_FILE%" echo COMMAND: cargo test --manifest-path "%CORE_MANIFEST%" --features match-logs --lib "%MODULE%::" -- --test-threads=8
+cargo test --manifest-path "%CORE_MANIFEST%" --features match-logs --lib "%MODULE%::" -- --test-threads=8 >>"%LOG_FILE%" 2>&1
+set "MODULE_EXIT=%ERRORLEVEL%"
+>>"%LOG_FILE%" echo [RESULT] MODULE_RESULT %MODULE% EXIT_CODE=%MODULE_EXIT%
+echo [RESULT] MODULE_RESULT %MODULE% EXIT_CODE=%MODULE_EXIT%
+if not "%MODULE_EXIT%"=="0" set "FAILED=1"
+exit /b 0
