@@ -57,6 +57,8 @@ fn kickoff() -> (MatchField, MatchContext) {
     let field = MatchField::new(840, 545, home, away);
     let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
     context.total_match_time = KICKOFF_MS;
+    context.simulation_elapsed_ms = KICKOFF_MS / 18;
+    context.physics_elapsed_ms = KICKOFF_MS / 18;
     (field, context)
 }
 
@@ -439,6 +441,7 @@ fn nobody_may_touch_a_dead_ball_including_its_taker() {
             break;
         }
         context.increment_time();
+        context.note_simulation_step();
         let players = field.players.clone();
         field
             .ball
@@ -560,6 +563,8 @@ fn tick(field: &mut MatchField, context: &mut MatchContext) {
     let mut tick_context = GameTickContext::new(field, &context.players);
     FootballEngine::<840, 545>::game_tick(field, context, &mut data, &mut tick_context);
     context.increment_time();
+    context.note_simulation_step();
+    context.note_physics_step();
 }
 
 /// A keeper who plays his goal kicks short: no leg, all touch.
