@@ -19,7 +19,6 @@ use crate::r#match::engine::ball::ball::teleport as tc;
 use crate::r#match::engine::engine::diagnostics::teleport_probe::TeleportProbe;
 use crate::r#match::engine::engine::phase_prof::PhaseProf;
 use crate::r#match::engine::engine::*;
-use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
 use crate::r#match::engine::goal::GoalSequence;
 use crate::r#match::engine::player::events::players::FoulResolver;
 #[cfg(feature = "match-logs")]
