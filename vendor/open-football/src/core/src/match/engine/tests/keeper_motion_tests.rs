@@ -175,9 +175,9 @@ impl Play {
                 // expire before the keeper physically reached the ball.
                 // This case isolates the already-awarded punch resolution,
                 // not the keeper's ability to reach a distant cross. Keep the
-                // ball inside standing contact range so the claim cannot expire
-                // into a miss before the outcome is carried out.
-                ball.position = point(62.0, Y, 2.0);
+                // ball just above standing reach so the test exercises a real
+                // jump and the punch must survive the state change.
+                ball.position = point(62.0, Y, 2.3);
                 ball.velocity = Vector3::new(-direction * 0.05, -0.02, -0.001);
                 ball.pending_cross_type = Some(CrossType::FloatedFarPost);
                 ball.pending_pass_was_cross = true;
