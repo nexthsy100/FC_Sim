@@ -1,7 +1,8 @@
 extends SceneTree
 
 const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20261230_SAVE_PATH_DIAGNOSTICS_13"
-const FIXTURE_COUNT := 30
+const DEFAULT_fixture_count := 30
+var fixture_count := DEFAULT_fixture_count
 const SCHEDULE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
 const OUTPUT_PATH := "res://Log/shot_outcome_simulation_30_results.json"
 var output_path := OUTPUT_PATH
@@ -14,6 +15,8 @@ func _initialize() -> void:
 			output_path = str(user_args[index + 1])
 		elif user_args[index] == "--fixture-offset":
 			fixture_offset = maxi(0, int(user_args[index + 1]))
+		elif user_args[index] == "--fixture-count":
+			fixture_count = clampi(int(user_args[index + 1]), 1, 90)
 	call_deferred("_run")
 
 func _write_failure(reason: String, code: int) -> void:
@@ -71,10 +74,10 @@ func _run() -> void:
 			"home_club_id": home_id,
 			"away_club_id": away_id
 		})
-		if fixtures.size() == FIXTURE_COUNT:
+		if fixtures.size() == fixture_count:
 			break
-	if fixtures.size() != FIXTURE_COUNT:
-		_write_failure("expected_30_scheduled_fixtures_found=" + str(fixtures.size()), 6)
+	if fixtures.size() != fixture_count:
+		_write_failure("expected_scheduled_fixtures=" + str(fixture_count) + "_found=" + str(fixtures.size()), 6)
 		return
 
 	for fixture in fixtures:
@@ -94,7 +97,7 @@ func _run() -> void:
 		_write_failure("native_batch_failed payload=" + raw_result.left(1800), 7)
 		return
 	var results: Variant = batch.get("results", [])
-	if not results is Array or results.size() != FIXTURE_COUNT:
+	if not results is Array or results.size() != fixture_count:
 		_write_failure("batch_result_count_mismatch", 8)
 		return
 
@@ -195,7 +198,7 @@ func _run() -> void:
 			" shots=", match_shots, " saves=", match_saves,
 			" shots_faced=", match_shots_faced, " blocks=", match_blocks)
 
-	if successful != FIXTURE_COUNT:
+	if successful != fixture_count:
 		_write_failure("successful_matches=" + str(successful), 10)
 		return
 	var output := {
@@ -206,7 +209,7 @@ func _run() -> void:
 		"team_source": "data/k_league_2027/runtime_teams.json",
 		"goalkeeper_skills_source": "runtime_players.source_attributes.goalkeeping",
 		"player_state_policy": "empty_state_uses_frozen_runtime_attributes",
-		"fixture_count": FIXTURE_COUNT,
+		"fixture_count": fixture_count,
 		"fixture_offset": fixture_offset,
 		"successful_matches": successful,
 		"total_goals": total_goals,
