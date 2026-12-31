@@ -8,6 +8,7 @@ on:
       - "vendor/open-football/**"
       - "scripts/systems/native_*.gd"
       - "tools/verify_native_dll_runtime.bat"
+      - "tools/verify_keeper_regression_group.bat"
       - ".github/workflows/rust-compile-check.yml"
   pull_request:
     paths:
@@ -73,6 +74,10 @@ jobs:
       - name: Run KeeperBody replay window carry-in regression
         if: always()
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs keeper_openings_carry_phase_but_never_a_discarded_touch
+
+      - name: Run complete keeper regression group
+        if: always()
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs keeper_ -- --test-threads=1
 
       - name: Run dismissed-player defensive duty regression tests
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs dismissed_defender_
