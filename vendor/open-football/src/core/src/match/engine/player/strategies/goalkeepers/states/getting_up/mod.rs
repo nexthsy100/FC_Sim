@@ -43,7 +43,7 @@ impl GoalkeeperGettingUpState {
             .and_then(|a| a.recovered)
             .map_or_else(
                 || ctx.in_state_time < Self::time_down(ctx),
-                |end| ctx.context.total_match_time < end,
+                |end| ctx.context.physics_elapsed_ms < end,
             )
     }
 
