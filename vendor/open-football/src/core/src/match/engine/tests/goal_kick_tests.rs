@@ -35,9 +35,6 @@ use crate::r#match::engine::officiating::restart_shape::RestartShape;
 use crate::r#match::engine::result::{DeadTime, Score};
 use crate::r#match::events::Event;
 use crate::r#match::goalkeepers::states::state::GoalkeeperState;
-use crate::r#match::goalkeepers::states::{
-    GoalkeeperCatchingState, GoalkeeperStandingState, GoalkeeperTakeBallState,
-};
 use crate::r#match::player::events::PlayerEvent;
 use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::transition::TransitionSource;
@@ -815,13 +812,6 @@ fn whatever_state_he_is_in_the_hand_over_is_kicked() {
                 TransitionSource::EventHandler,
             );
             let tick_context = GameTickContext::new(&field, &context.players);
-            let keeper = field.get_player(gk).unwrap();
-            let ctx = StateProcessingContext {
-                in_state_time: 0,
-                player: keeper,
-                context: &context,
-                tick_context: &tick_context,
-            };
             // Exercise the real role dispatcher and StateProcessor. Calling
             // individual handlers directly would bypass the common
             // KeeperGoalKick hand-over rule and could pass while a live match
