@@ -7,7 +7,7 @@ use crate::r#match::engine::environment::EnvModifiers;
 use crate::r#match::events::{Event, EventCollection};
 use crate::r#match::forwarders::states::shared::ForwardRead;
 use crate::r#match::forwarders::states::{ForwardState, ForwardStrategies};
-use crate::r#match::goalkeepers::states::shared::KeeperRead;
+use crate::r#match::goalkeepers::states::shared::{KeeperGoalKick, KeeperRead};
 use crate::r#match::goalkeepers::states::state::{GoalkeeperState, GoalkeeperStrategies};
 use crate::r#match::midfielders::states::shared::MidfielderRead;
 use crate::r#match::midfielders::states::{MidfielderState, MidfielderStrategies};
@@ -836,6 +836,21 @@ impl<'p> StateProcessor<'p> {
                 result.events.add(kick);
             }
             return result;
+        }
+
+        // A goal kick is handed to its goalkeeper regardless of the state
+        // he happened to be in when the restart was awarded. Resolve that
+        // hand-over at the common dispatch point, not only in selected
+        // keeper handlers: otherwise Standing/Catching can miss the
+        // transition even though KeeperGoalKick has already decided it.
+        // Once in the destination state, let that handler execute the kick.
+        if let Some(state) = KeeperGoalKick::release_state(&processing_ctx) {
+            let destination = PlayerState::Goalkeeper(state);
+            if processing_ctx.player.state != destination {
+                result.velocity = Some(Vector3::zeros());
+                result.state = Some(destination);
+                return result;
+            }
         }
 
         if let Some(change) = handler.process(&processing_ctx) {
