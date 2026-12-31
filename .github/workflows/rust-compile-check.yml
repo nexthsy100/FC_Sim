@@ -63,10 +63,10 @@ jobs:
         run: cargo test --no-run --manifest-path native/Cargo.toml
 
       - name: Compile Open Football unit tests without executing them
-        run: cargo test --no-run --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs
+        run: cargo test --no-run --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs --lib
 
       - name: Run focused production shot-decision math tests
-        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs shot_decision_math
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs --lib shot_decision_math
 
       - name: Run KeeperBody physics clock regression
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs committed_push_uses_physics_time_at_either_decision_rate
@@ -113,7 +113,7 @@ jobs:
           failed=0
           for module in "${modules[@]}"; do
             echo "===== KEEPER AUDIT: ${module} ====="
-            cargo test --manifest-path "$manifest" --features match-logs "${module}::"
+            cargo test --manifest-path "$manifest" --features match-logs --lib "${module}::"
             result=$?
             echo "MODULE_RESULT ${module} EXIT_CODE=${result}"
             if [ "$result" -ne 0 ]; then failed=1; fi
