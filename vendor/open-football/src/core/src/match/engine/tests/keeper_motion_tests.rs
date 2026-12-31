@@ -32,6 +32,7 @@ const START: u64 = 270_540;
 /// live simulation/physics iteration advances by 10 ms.
 fn advance_keeper_test_tick(context: &mut MatchContext) {
     context.increment_time();
+    context.total_match_time += 180;
     context.note_simulation_step();
     context.note_physics_step();
 }
