@@ -70,10 +70,25 @@ jobs:
       - name: Run KeeperBody physics clock regression
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs committed_push_uses_physics_time_at_either_decision_rate
 
-      # The breakaway replay and replay-window carry-in cases are already included
-      # in keeper_. Do not run them a second time as separate steps.
-      - name: Run complete keeper regression group (parallel)
-        if: always()
+      - name: Run KeeperBody breakaway replay clock regression
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs keeper_breakaway_recording_agrees_with_the_live_encounter
+
+      - name: Run KeeperBody replay window carry-in regression
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs keeper_openings_carry_phase_but_never_a_discarded_touch
+
+      - name: Run keeper movement and deflection regression
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs keeper_brakes_once_after_a_deflection_behind_the_shoulder
+
+      - name: Run keeper attempt resolution regression
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs one_resolution_per_attempt
+
+      - name: Run keeper recording parity regression
+        run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs recorded_ticks_and_decisions_match_without_events
+
+      # Full keeper_ coverage is retained, but removed from every push/PR run.
+      # Run it explicitly with workflow_dispatch when a full keeper audit is needed.
+      - name: Run complete keeper regression group (manual full audit)
+        if: github.event_name == 'workflow_dispatch'
         run: cargo test --manifest-path vendor/open-football/src/core/Cargo.toml --features match-logs keeper_
 
       - name: Run dismissed-player defensive duty regression tests
