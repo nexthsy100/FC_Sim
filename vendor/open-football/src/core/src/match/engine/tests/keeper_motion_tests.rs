@@ -150,7 +150,20 @@ impl Play {
                 ball.position = point(84.0, Y, 0.11);
                 ball.velocity.x = -direction * 0.25;
             }
-            Self::Cross | Self::Overhead | Self::Punch | Self::Miss => {
+            Self::Overhead => {
+                // This is the low-spring timing case: the keeper reaches his
+                // apex first, then meets the descending ball just inside his
+                // own aerial envelope. The old 4.25 m, zero-vz start carried
+                // the ball over him before it fell within a 1.0-jumping
+                // keeper's reach, so the expected Catch was physically
+                // impossible and the test was asserting the wrong outcome.
+                ball.position = point(86.0, Y + 19.2, 3.5);
+                ball.velocity = Vector3::new(-direction * 0.64, -0.512, -0.02);
+                ball.pending_cross_type = Some(CrossType::FloatedFarPost);
+                ball.pending_pass_was_cross = true;
+                ball.flags.in_flight_state = 95;
+            }
+            Self::Cross | Self::Punch | Self::Miss => {
                 ball.position = point(86.0, Y + 19.2, 4.25);
                 ball.velocity = Vector3::new(-direction * 0.64, -0.512, 0.0);
                 ball.pending_cross_type = Some(CrossType::FloatedFarPost);
