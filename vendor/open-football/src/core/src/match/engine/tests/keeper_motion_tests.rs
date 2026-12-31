@@ -36,11 +36,11 @@ fn advance_keeper_test_tick(context: &mut MatchContext) {
     context.note_physics_step();
 }
 
-/// Advance the compressed match clock only for replay traces that compare
-/// recorded match-time cues with the live encounter.
+/// Replay traces use the same single clock-advance path as live test ticks.
+/// `increment_time` already advances the compressed match clock exactly once;
+/// adding another increment here would silently change the compression ratio.
 fn advance_keeper_replay_test_tick(context: &mut MatchContext) {
     advance_keeper_test_tick(context);
-    context.total_match_time += 180;
 }
 const Y: f32 = 279.0;
 
