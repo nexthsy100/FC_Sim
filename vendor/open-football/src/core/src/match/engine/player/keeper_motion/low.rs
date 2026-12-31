@@ -57,7 +57,7 @@ impl LowInterception {
         if motion.action.is_some_and(|a| {
             a.kind != KeeperActionKind::Stand
                 && a.recovered
-                    .is_none_or(|end| end > ctx.context.total_match_time)
+                    .is_none_or(|end| end > ctx.context.physics_elapsed_ms)
         }) {
             return None;
         }
