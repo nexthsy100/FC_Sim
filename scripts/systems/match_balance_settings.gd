@@ -72,7 +72,7 @@ func set_value(key: String, value: float) -> bool:
 	if not _save_settings():
 		_values[key] = previous_value
 		return false
-	print("[MatchBalanceSettings] SAVED key=%s value=%.3f path=%s applies=NEXT_LIVE_FIXTURE" % [key, next_value, CONFIG_PATH])
+	print("[MatchBalanceSettings] SAVED key=%s value=%.3f path=%s applies=NEXT_FIXTURE" % [key, next_value, CONFIG_PATH])
 	return true
 
 
