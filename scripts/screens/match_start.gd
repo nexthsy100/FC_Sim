@@ -959,9 +959,15 @@ func _begin_half_time_ui() -> void:
 
 
 func _advance_half_time_relocation() -> void:
+	if _live_session_id <= 0:
+		_status_label.text = "하프타임 선수 이동 대기 · 유효한 경기 세션이 없습니다."
+		_start_button.disabled = true
+		push_error("[MatchStart] HALF_TIME_MOVEMENT_BLOCKED reason=invalid_live_session_id")
+		return
 	if _runtime == null or not _runtime.has_method("advance_half_time_movement"):
 		_status_label.text = "하프타임 선수 이동 API를 찾을 수 없습니다."
 		_start_button.disabled = true
+		push_error("[MatchStart] HALF_TIME_MOVEMENT_BLOCKED reason=api_unavailable")
 		return
 	var movement_result := FixtureMatchRunner.advance_half_time_movement(_live_session_id, 10)
 	if not bool(movement_result.get("success", false)):
@@ -983,7 +989,14 @@ func _advance_half_time_relocation() -> void:
 
 
 func _start_second_half_from_ui() -> void:
-	if not _half_time_waiting_ui or _start_button.disabled or _runtime == null:
+	if not _half_time_waiting_ui or _start_button.disabled:
+		return
+	if _live_session_id <= 0 or _runtime == null or not _runtime.has_method("start_second_half"):
+		_status_label.text = "후반 시작 실패: 유효한 경기 세션 또는 후반 시작 API가 없습니다."
+		_start_button.disabled = true
+		push_error("[MatchStart] SECOND_HALF_START_BLOCKED session_id=%d api_available=%s" % [
+			_live_session_id, str(_runtime != null and _runtime.has_method("start_second_half"))
+		])
 		return
 	var second_half_result := FixtureMatchRunner.start_live_second_half(_live_session_id)
 	if not bool(second_half_result.get("success", false)):
