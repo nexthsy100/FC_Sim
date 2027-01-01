@@ -58,6 +58,7 @@ struct Kick {
     ball_side: i32,
     dive_side: Option<i32>,
     keeper_y_at_keeper_plane: f32,
+    keeper_action_planned: bool,
     keeper_action_launched: bool,
     keeper_action_target_y: f32,
 }
@@ -296,7 +297,7 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
     let mut crossed: Option<f32> = None;
     let mut dive: Option<f32> = None;
     let mut touched_at: Option<u32> = None;
-    let mut keeper_at_plane: Option<(f32, bool, f32)> = None;
+    let mut keeper_at_plane: Option<(f32, bool, bool, f32)> = None;
     let outcome = 'kick: {
         for t in 0..4_000 + PassOriginRestart::Penalty.set_routine_ticks() as u32 {
             tick(&mut field, &mut context);
@@ -322,6 +323,7 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
                 let action = k.keeper_motion.and_then(|motion| motion.action);
                 keeper_at_plane = Some((
                     k.position.y,
+                    action.is_some(),
                     action.is_some_and(|action| action.launched),
                     action.map_or(k.position.y, |action| action.target.y),
                 ));
@@ -355,17 +357,22 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
         Outcome::Unresolved
     };
     let offset = crossed.map_or(0.0, |y| y - goal_y);
-    let (keeper_y_at_keeper_plane, keeper_action_launched, keeper_action_target_y) =
-        keeper_at_plane.unwrap_or_else(|| {
-            field.get_player(keeper).map_or((goal_y, false, goal_y), |k| {
-                let action = k.keeper_motion.and_then(|motion| motion.action);
-                (
-                    k.position.y,
-                    action.is_some_and(|action| action.launched),
-                    action.map_or(k.position.y, |action| action.target.y),
-                )
-            })
-        });
+    let (
+        keeper_y_at_keeper_plane,
+        keeper_action_planned,
+        keeper_action_launched,
+        keeper_action_target_y,
+    ) = keeper_at_plane.unwrap_or_else(|| {
+        field.get_player(keeper).map_or((goal_y, false, false, goal_y), |k| {
+            let action = k.keeper_motion.and_then(|motion| motion.action);
+            (
+                k.position.y,
+                action.is_some(),
+                action.is_some_and(|action| action.launched),
+                action.map_or(k.position.y, |action| action.target.y),
+            )
+        })
+    });
     Kick {
         outcome,
         on_frame: crossed.is_some()
@@ -374,6 +381,7 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
         ball_side: side_of(offset),
         dive_side: dive.map(|d| side_of(d - goal_y)),
         keeper_y_at_keeper_plane,
+        keeper_action_planned,
         keeper_action_launched,
         keeper_action_target_y,
     }
@@ -397,6 +405,7 @@ struct Census {
     /// Kicks the keeper stayed in the middle for, wherever the ball went.
     stayed: u32,
     /// Samples where the keeper's dive action had launched by his plane.
+    keeper_action_planned: u32,
     keeper_action_launched: u32,
     /// Samples where his lateral position changed by more than half a unit.
     keeper_moved: u32,
@@ -436,6 +445,7 @@ impl Census {
             let scored = kick.outcome == Outcome::Goal;
             c.kicks += 1;
             c.stayed += (kick.dive_side == Some(0)) as u32;
+            c.keeper_action_planned += kick.keeper_action_planned as u32;
             c.keeper_action_launched += kick.keeper_action_launched as u32;
             let y_shift = (kick.keeper_y_at_keeper_plane - HEIGHT * 0.5).abs();
             c.keeper_moved += (y_shift > 0.5) as u32;
@@ -530,9 +540,9 @@ fn penalties_go_in_about_four_times_in_five() {
         "penalties_go_in_about_four_times_in_five",
         c.kicks as u64,
         &format!(
-            "goals={};saved={};missed={};unresolved={};on_frame={};keeper_action_launched={};keeper_moved={};keeper_y_shift_total={:.2};keeper_target_error_total={:.2};right_way_saved={}",
+            "goals={};saved={};missed={};unresolved={};on_frame={};keeper_action_planned={};keeper_action_launched={};keeper_moved={};keeper_y_shift_total={:.2};keeper_target_error_total={:.2};right_way_saved={}",
             c.goals, c.saved, c.missed, c.unresolved, c.on_frame,
-            c.keeper_action_launched, c.keeper_moved, c.keeper_y_shift_total,
+            c.keeper_action_planned, c.keeper_action_launched, c.keeper_moved, c.keeper_y_shift_total,
             c.keeper_target_error_total, c.right_way - c.scored_right_way
         ),
     );
