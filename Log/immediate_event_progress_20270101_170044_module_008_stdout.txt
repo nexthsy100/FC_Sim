@@ -1,0 +1,18 @@
+
+running 13 tests
+test r#match::engine::ball::ball::restarts::restart::throw_in_tests::every_extra_point_of_long_throws_buys_ground ... ok
+test r#match::engine::ball::ball::restarts::restart::throw_in_tests::range_scales_with_the_attribute_and_reaches_the_box ... ok
+test r#match::engine::ball::ball::restarts::restart::throw_in_tests::box_throw_needs_the_third_and_the_distance ... ok
+test r#match::engine::tests::throw_in_tests::a_ball_put_out_is_placed_at_the_touchline_restart_spot ... ok
+test r#match::engine::tests::throw_in_tests::the_throw_is_still_taken_from_the_point_it_crossed ... ok
+test r#match::engine::tests::throw_in_tests::a_taker_is_teleported_to_the_throw_in_on_the_award_tick ... ok
+test r#match::engine::tests::throw_in_tests::the_throw_in_taker_and_team_are_staged_immediately ... ok
+test r#match::engine::tests::throw_in_tests::the_second_touch_bar_expires_rather_than_deadlocking ... ok
+test r#match::engine::tests::throw_in_tests::the_fetch_list_does_not_hand_the_thrower_his_own_throw ... ok
+test r#match::engine::tests::throw_in_tests::a_deflection_off_the_defender_is_the_attackers_throw ... ok
+test r#match::engine::tests::throw_in_tests::the_thrower_holds_the_ball_rather_than_standing_on_it ... ok
+test r#match::engine::tests::throw_in_tests::the_thrower_may_not_be_first_to_touch_his_own_throw ... ok
+test r#match::engine::tests::throw_in_tests::the_throw_goes_to_the_side_that_did_not_put_it_out ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 7445 filtered out; finished in 0.01s
+

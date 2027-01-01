@@ -1,0 +1,10 @@
+
+running 5 tests
+test r#match::engine::tests::substitution_break_tests::a_substitute_who_is_not_coming_on_is_not_drawn_at_all ... ok
+test r#match::engine::tests::substitution_break_tests::a_change_waits_for_the_ball_to_be_dead ... ok
+test r#match::engine::tests::substitution_break_tests::an_interval_substitution_is_immediate_and_costs_no_window ... ok
+test r#match::engine::tests::substitution_break_tests::a_substitution_replaces_both_positions_immediately_without_a_break ... ok
+test r#match::engine::tests::substitution_break_tests::a_penalty_substitute_inherits_the_live_station_immediately ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 7453 filtered out; finished in 0.00s
+

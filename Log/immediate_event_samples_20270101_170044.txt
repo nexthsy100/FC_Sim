@@ -1,0 +1,2 @@
+test|seed_offset|samples|metrics
+penalties_go_in_about_four_times_in_five|0|80|goals=60;saved=16;missed=4;unresolved=0;on_frame=67;keeper_action_planned=70;keeper_action_launched=70;keeper_moved=74;keeper_y_shift_total=641.28;keeper_target_error_total=151.60;right_way_saved=2
