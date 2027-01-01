@@ -47,7 +47,7 @@ func _run() -> void:
 	print("[FC_SIM_NATIVE_LOAD] status=LOADED build=", identity)
 
 	if parse_only:
-		if not has_node("/root/MatchBalanceSettings"):
+		if not root.has_node("MatchBalanceSettings"):
 			_write_failure("match_balance_settings_autoload_missing", 12)
 			return
 		var match_balance: Dictionary = MatchBalanceSettings.get_native_payload()
