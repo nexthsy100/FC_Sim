@@ -52,7 +52,6 @@ pub(crate) use engine::{
     BallSide,
     BallSideZone,
     BallZone,
-    Bench,
     BoxSlot,
     ClaimIntent,
     ClaimOutcome,
