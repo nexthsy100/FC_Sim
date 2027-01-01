@@ -583,7 +583,8 @@ impl GoalkeeperSkillProfile {
                 * 0.5
                 * decision_mult)
                 .clamp(0.0, 1.0),
-            decision_making: (Self::keeper_curve(reads.decisions01) * decision_mult).clamp(0.0, 1.0),
+            decision_making: (Self::keeper_curve(reads.decisions01) * decision_mult)
+                .clamp(0.0, 1.0),
             composure: (Self::keeper_curve(reads.composure01) * decision_mult).clamp(0.0, 1.0),
             distribution,
             communication,
@@ -849,7 +850,8 @@ mod tests {
     #[test]
     fn clearance_kicking_power_uses_effective_skill_and_condition() {
         let weak = GoalkeeperSkillProfile::from_player(&build_keeper(5.0, 9000), &default_inputs());
-        let elite = GoalkeeperSkillProfile::from_player(&build_keeper(17.0, 9000), &default_inputs());
+        let elite =
+            GoalkeeperSkillProfile::from_player(&build_keeper(17.0, 9000), &default_inputs());
         let tired = GoalkeeperSkillProfile::from_player(
             &build_keeper(17.0, 2500),
             &GoalkeeperSkillInputs {

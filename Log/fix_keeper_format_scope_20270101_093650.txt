@@ -1,0 +1,27 @@
+============================================================
+FC_Sim Keeper Scoped Formatting and Regression
+DATE=2027-01-01  9:36:50.68
+REPO=D:\FC\FC_Sim
+BRANCH:
+main
+HEAD:
+856d94a20d70ecc4cbd1071ec3c6a1b3980165e1
+C:\Users\nexthsyHOME\.cargo\bin\rustfmt.exe
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-pc-windows-msvc
+release: 1.100.1
+LLVM version: 23.1.5
+TARGETED_FORMAT=PASS
+[1/4] Repository and working tree
+[2/4] Workspace-wide rustfmt baseline check
+[3/4] Classify formatter paths without changing unrelated files
+[4/4] Keeper-only rustfmt check (six audited files plus two previously fixed goal-kick files)
+[FAIL] Keeper-only formatting check failed. EXIT_CODE=1
+LOG=D:\FC\FC_Sim\Log\verify_keeper_format_scope_20270101_093651.txt
+FORMAT_SCOPE_SCRIPT_EXIT_CODE=1
+RESULT=FAIL
+EXIT_CODE=1

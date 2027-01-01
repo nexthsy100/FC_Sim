@@ -23,8 +23,8 @@ use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::transition::TransitionSource;
 use crate::r#match::{
     Ball, ClaimIntent, GameTickContext, MatchContext, MatchField, MatchPlayer,
-    MatchPlayerCollection, MatchRng, PlayerSide, ResultMatchPositionData, ShotTarget, StateProcessingContext,
-    StateProcessingHandler,
+    MatchPlayerCollection, MatchRng, PlayerSide, ResultMatchPositionData, ShotTarget,
+    StateProcessingContext, StateProcessingHandler,
     events::{Event, EventCollection},
 };
 use nalgebra::Vector3;

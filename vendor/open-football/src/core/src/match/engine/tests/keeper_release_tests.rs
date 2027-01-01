@@ -27,7 +27,6 @@ fn kickoff() -> (MatchField, MatchContext) {
     (field, context)
 }
 
-
 /// The home keeper on the edge of his area with the ball in his gloves,
 /// gathered `held_ticks` ago, looking for a short pass with every home
 /// outfielder off the pitch. Returns his id.

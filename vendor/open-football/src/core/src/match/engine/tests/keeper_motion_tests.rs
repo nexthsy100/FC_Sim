@@ -105,7 +105,11 @@ impl Play {
         let players = MatchPlayerCollection::from_squads(&home, &away);
         let mut field = MatchField::new(840, 545, home, away);
         let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
-        let start = if self == Self::Overhead { 270_570 } else { START };
+        let start = if self == Self::Overhead {
+            270_570
+        } else {
+            START
+        };
         context.total_match_time = start;
         context.simulation_elapsed_ms = start;
         context.physics_elapsed_ms = start;
@@ -720,7 +724,7 @@ fn committed_push_uses_physics_time_at_either_decision_rate() {
             if kind == KeeperActionKind::Smother {
                 assert!(field.ball.held_in_hands && field.ball.current_owner == Some(100));
             }
-                    }
+        }
         (plan, path, landing)
     };
     use KeeperActionKind::{Dive, Jump, Smother, Stand};
@@ -798,7 +802,7 @@ fn the_keeper_closes_a_breakaway_before_the_runner_reaches_the_box() {
                 }
                 peak = peak.max((p.position.x - goal).abs());
                 assert!(peak < 120.0);
-                            }
+            }
             (stepped, peak)
         };
         let open = run(false);
@@ -931,11 +935,7 @@ impl Breakaway {
                 Engine::play_goalkeepers(&mut field, &mut ctx, &tick, &mut events);
                 EventDispatcher::dispatch(&mut events, &mut field, &mut ctx, data, true);
                 Engine::resolve_smother(&mut field, &mut ctx, &tick, &mut events, data);
-                data.capture_keepers_at(
-                    &field,
-                    match_ms,
-                    ctx.physics_elapsed_ms,
-                );
+                data.capture_keepers_at(&field, match_ms, ctx.physics_elapsed_ms);
             } else {
                 Engine::game_tick_inner(&mut field, &mut ctx, data, &mut tick, &mut events);
             }
@@ -972,7 +972,7 @@ impl Breakaway {
                 b.current_owner == Some(runner) && b.controlled_by == Some(runner) && depth > 3.;
             pushed |= motion.action.is_some();
             Engine::write_match_positions(&mut field, match_ms, data);
-                        if (pushed && motion.action.is_none())
+            if (pushed && motion.action.is_none())
                 || (!pushed && depth < 1.)
                 || (self.speed == 0. && step >= 150)
             {
@@ -1165,9 +1165,7 @@ fn keeper_breakaway_recording_agrees_with_the_live_encounter() {
                 let match_push = contact
                     .match_ms
                     .saturating_sub((contact.ms - push.push) * 18);
-                let match_land = contact
-                    .match_ms
-                    .saturating_add((land - contact.ms) * 18);
+                let match_land = contact.match_ms.saturating_add((land - contact.ms) * 18);
                 let matching_action = rows.iter().any(|r| {
                     r["action"]["push"] == match_push && r["action"]["land"] == match_land
                 });
@@ -1406,8 +1404,14 @@ fn recorded_ticks_and_decisions_match_without_events() {
             .map_or(START + 1500, |frame| frame.match_ms);
         for (recording_mode, mut data) in [
             ("full", ResultMatchPositionData::new()),
-            ("full_with_events", ResultMatchPositionData::new_with_tracking()),
-            ("goals", ResultMatchPositionData::new().with_scope(RecordingScope::Goals)),
+            (
+                "full_with_events",
+                ResultMatchPositionData::new_with_tracking(),
+            ),
+            (
+                "goals",
+                ResultMatchPositionData::new().with_scope(RecordingScope::Goals),
+            ),
         ] {
             if !data.is_tracking_events() {
                 data.mark_goal(goal_ms);
@@ -1450,7 +1454,11 @@ fn recorded_ticks_and_decisions_match_without_events() {
                         serde_json::to_string(rows).unwrap(),
                     );
                     if result != KeeperResult::Miss {
-                        assert!(data.ball_track().iter().any(|s| s.timestamp == frame.match_ms));
+                        assert!(
+                            data.ball_track()
+                                .iter()
+                                .any(|s| s.timestamp == frame.match_ms)
+                        );
                         assert!(
                             data.player_track(200)
                                 .unwrap()
@@ -1635,7 +1643,7 @@ fn an_assigned_backpass_still_needs_a_first_touch() {
             if field.ball.controlled_by == Some(id) {
                 break;
             }
-                    }
+        }
         assert_eq!(field.ball.controlled_by, Some(id), "{side:?}");
         assert!(!field.ball.held_in_hands);
     }
@@ -1692,7 +1700,7 @@ fn a_keeper_stranded_wide_recovers_the_angle_before_setting() {
                 assert!(motion.facing.dot(&player.velocity) > 0.0);
                 fast_steps += 1;
             }
-                    }
+        }
         let player = field.get_player(keeper).unwrap();
         assert!(fast_steps > 30, "{fast_steps} fast steps");
         assert!(
