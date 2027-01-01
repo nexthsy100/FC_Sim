@@ -19,6 +19,7 @@ set "KEEPER_BALL=vendor\open-football\src\core\src\match\engine\ball\ball\mod.rs
 set "KEEPER_CREDIT=vendor\open-football\src\core\src\match\engine\engine\resolve\save_credit.rs"
 set "KEEPER_STATE=vendor\open-football\src\core\src\match\engine\player\state.rs"
 set "KEEPER_PLAYER=vendor\open-football\src\core\src\match\engine\player\player.rs"
+set "KEEPER_SET_PIECE=vendor\open-football\src\core\src\match\engine\engine\resolve\set_piece.rs"
 
 > "%LOG%" echo ============================================================
 >> "%LOG%" echo FC_Sim Keeper Scoped Formatting and Regression
@@ -36,7 +37,7 @@ rustfmt --version >> "%LOG%" 2>&1
 rustc -Vv >> "%LOG%" 2>&1
 
 echo [2/5] Format all six audited keeper files with confirmed formatter diffs
-rustfmt --edition 2024 "%RELEASE%" "%SKILL%" "%MOTION_TESTS%" "%RELEASE_TESTS%" "%SAVE_TESTS%" "%MOTION_RESULT%" "%KEEPER_BODY%" "%KEEPER_SAVE%" "%KEEPER_BALL%" "%KEEPER_CREDIT%" "%KEEPER_STATE%" "%KEEPER_PLAYER%" >> "%LOG%" 2>&1
+rustfmt --edition 2024 "%RELEASE%" "%SKILL%" "%MOTION_TESTS%" "%RELEASE_TESTS%" "%SAVE_TESTS%" "%MOTION_RESULT%" "%KEEPER_BODY%" "%KEEPER_SAVE%" "%KEEPER_BALL%" "%KEEPER_CREDIT%" "%KEEPER_STATE%" "%KEEPER_PLAYER%" "%KEEPER_SET_PIECE%" >> "%LOG%" 2>&1
 if errorlevel 1 goto :fail
 >> "%LOG%" echo TARGETED_FORMAT=PASS
 
