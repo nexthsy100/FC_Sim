@@ -1,0 +1,14 @@
+
+running 9 tests
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::halftime_relocation_snaps_all_players_without_advancing_match_or_ball ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::live_match_event_cursor_returns_only_new_engine_events ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::recovery_possession_falls_back_to_an_active_teammate_when_last_owner_is_off_pitch ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::recovery_possession_uses_saved_owner_without_saved_ball_coordinates ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::halftime_side_swap_updates_targets_without_teleporting_players ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::period_end_drains_a_shot_without_advancing_match_clock ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::second_half_is_blocked_until_all_players_arrive_and_only_starts_once ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::bounded_advance_preserves_period_state_across_calls ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::first_half_state_transition_enters_halftime_relocation ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 7449 filtered out; finished in 0.01s
+

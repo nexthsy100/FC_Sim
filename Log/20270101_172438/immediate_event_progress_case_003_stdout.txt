@@ -1,0 +1,6 @@
+
+running 1 test
+test r#match::engine::tests::dead_ball_kick_tests::a_free_kick_is_struck_or_played_and_never_carried ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7457 filtered out; finished in 6.63s
+

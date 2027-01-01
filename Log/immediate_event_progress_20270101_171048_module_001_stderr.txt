@@ -1,4 +1,0 @@
-    Blocking waiting for file lock on build directory
-   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 17s
-     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)

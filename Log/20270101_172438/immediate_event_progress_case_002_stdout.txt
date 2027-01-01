@@ -1,0 +1,6 @@
+
+running 1 test
+test r#match::engine::tests::dead_ball_kick_tests::penalties_go_in_about_four_times_in_five ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7457 filtered out; finished in 3.28s
+

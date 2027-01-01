@@ -1,0 +1,667 @@
+============================================================
+FC_Sim Immediate Event Teleport Regression Batch
+DATE=2027-01-01 17:24:38.73
+REPO=D:\FC\FC_Sim
+SAMPLE_LOG=D:\FC\FC_Sim\Log\20270101_172438\immediate_event_samples.txt
+BRANCH:
+main
+HEAD:
+ac5e4584e0390537219b35fa3042f48d75982aca
+WORKTREE:
+ D Log/immediate_event_progress_20270101_163023_module_001_stderr.txt
+ D Log/immediate_event_progress_20270101_163023_module_001_stdout.txt
+ D Log/immediate_event_progress_20270101_164320_module_001_stderr.txt
+ D Log/immediate_event_progress_20270101_164320_module_001_stdout.txt
+ D Log/immediate_event_progress_20270101_165518_module_001_result.txt
+ D Log/immediate_event_progress_20270101_165518_module_001_stderr.txt
+ D Log/immediate_event_progress_20270101_165518_module_001_stdout.txt
+ D Log/immediate_event_progress_20270101_170044_case_001.txt
+ D Log/immediate_event_progress_20270101_170044_case_001_result.txt
+ D Log/immediate_event_progress_20270101_170044_case_001_stderr.txt
+ D Log/immediate_event_progress_20270101_170044_case_001_stdout.txt
+ D Log/immediate_event_progress_20270101_170044_case_002.txt
+ D Log/immediate_event_progress_20270101_170044_case_002_stderr.txt
+ D Log/immediate_event_progress_20270101_170044_case_002_stdout.txt
+ D Log/immediate_event_progress_20270101_170044_module_001_result.txt
+ D Log/immediate_event_progress_20270101_170044_module_001_stderr.txt
+ D Log/immediate_event_progress_20270101_170044_module_001_stdout.txt
+ D Log/immediate_event_progress_20270101_170044_module_002_result.txt
+ D Log/immediate_event_progress_20270101_170044_module_002_stderr.txt
+ D Log/immediate_event_progress_20270101_170044_module_002_stdout.txt
+ D Log/immediate_event_progress_20270101_170044_module_003_result.txt
+ D Log/immediate_event_progress_20270101_170044_module_003_stderr.txt
+ D Log/immediate_event_progress_20270101_170044_module_003_stdout.txt
+ D Log/immediate_event_progress_20270101_170044_module_004_result.txt
+ D Log/immediate_event_progress_20270101_170044_module_004_stderr.txt
+ D Log/immediate_event_progress_20270101_170044_module_004_stdout.txt
+ D Log/immediate_event_progress_20270101_170044_module_005_result.txt
+ D Log/immediate_event_progress_20270101_170044_module_005_stderr.txt
+ D Log/immediate_event_progress_20270101_170044_module_005_stdout.txt
+ D Log/immediate_event_progress_20270101_170044_module_006_result.txt
+ D Log/immediate_event_progress_20270101_170044_module_006_stderr.txt
+ D Log/immediate_event_progress_20270101_170044_module_006_stdout.txt
+ D Log/immediate_event_progress_20270101_170044_module_007_result.txt
+ D Log/immediate_event_progress_20270101_170044_module_007_stderr.txt
+ D Log/immediate_event_progress_20270101_170044_module_007_stdout.txt
+ D Log/immediate_event_progress_20270101_170044_module_008_result.txt
+ D Log/immediate_event_progress_20270101_170044_module_008_stderr.txt
+ D Log/immediate_event_progress_20270101_170044_module_008_stdout.txt
+ D Log/immediate_event_progress_20270101_170044_module_009_result.txt
+ D Log/immediate_event_progress_20270101_170044_module_009_stderr.txt
+ D Log/immediate_event_progress_20270101_170044_module_009_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_case_001.txt
+ D Log/immediate_event_progress_20270101_171048_case_001_result.txt
+ D Log/immediate_event_progress_20270101_171048_case_001_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_case_001_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_case_002.txt
+ D Log/immediate_event_progress_20270101_171048_case_002_result.txt
+ D Log/immediate_event_progress_20270101_171048_case_002_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_case_002_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_case_003.txt
+ D Log/immediate_event_progress_20270101_171048_case_003_result.txt
+ D Log/immediate_event_progress_20270101_171048_case_003_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_case_003_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_case_004.txt
+ D Log/immediate_event_progress_20270101_171048_case_004_result.txt
+ D Log/immediate_event_progress_20270101_171048_case_004_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_case_004_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_case_005.txt
+ D Log/immediate_event_progress_20270101_171048_case_005_result.txt
+ D Log/immediate_event_progress_20270101_171048_case_005_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_case_005_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_case_006.txt
+ D Log/immediate_event_progress_20270101_171048_case_006_result.txt
+ D Log/immediate_event_progress_20270101_171048_case_006_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_case_006_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_case_007.txt
+ D Log/immediate_event_progress_20270101_171048_case_007_result.txt
+ D Log/immediate_event_progress_20270101_171048_case_007_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_case_007_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_module_001_result.txt
+ D Log/immediate_event_progress_20270101_171048_module_001_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_module_001_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_module_002_result.txt
+ D Log/immediate_event_progress_20270101_171048_module_002_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_module_002_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_module_003_result.txt
+ D Log/immediate_event_progress_20270101_171048_module_003_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_module_003_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_module_004_result.txt
+ D Log/immediate_event_progress_20270101_171048_module_004_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_module_004_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_module_005_result.txt
+ D Log/immediate_event_progress_20270101_171048_module_005_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_module_005_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_module_006_result.txt
+ D Log/immediate_event_progress_20270101_171048_module_006_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_module_006_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_module_007_result.txt
+ D Log/immediate_event_progress_20270101_171048_module_007_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_module_007_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_module_008_result.txt
+ D Log/immediate_event_progress_20270101_171048_module_008_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_module_008_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_module_009_result.txt
+ D Log/immediate_event_progress_20270101_171048_module_009_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_module_009_stdout.txt
+ D Log/immediate_event_progress_20270101_171048_module_010_result.txt
+ D Log/immediate_event_progress_20270101_171048_module_010_stderr.txt
+ D Log/immediate_event_progress_20270101_171048_module_010_stdout.txt
+ D Log/immediate_event_samples_20270101_163023.txt
+ D Log/immediate_event_samples_20270101_164320.txt
+ D Log/immediate_event_samples_20270101_165518.txt
+ D Log/immediate_event_samples_20270101_170044.txt
+ D Log/immediate_event_samples_20270101_170536.txt
+ D Log/immediate_event_samples_20270101_171048.txt
+ D Log/native_build_windows.txt
+ D Log/verify_immediate_event_teleport_20270101_163023.txt
+ D Log/verify_immediate_event_teleport_20270101_164320.txt
+ D Log/verify_immediate_event_teleport_20270101_165518.txt
+ D Log/verify_immediate_event_teleport_20270101_170044.txt
+ D Log/verify_immediate_event_teleport_20270101_170536.txt
+ D Log/verify_immediate_event_teleport_20270101_171048.txt
+ D Log/verify_native_dll_runtime_20270101_171653.txt
+ D Log/verify_native_release_freshness_20270101_171649.txt
+?? Log/20270101_172438/
+C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+C:\Users\nexthsyHOME\.cargo\bin\rustfmt.exe
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-pc-windows-msvc
+release: 1.100.1
+LLVM version: 23.1.5
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+RUSTFMT_CHECK_EXIT_CODE=0
+[ROUND 1/1] START SEED_OFFSET=0
+
+================= ROUND 1/1 SEED_OFFSET=0 =================
+[001/10] [START] ROUND=1 MODULE=goal_celebration_tests
+[MODULE goal_celebration_tests] [CARGO_EXIT_CODE=0]
+
+running 6 tests
+test r#match::engine::tests::goal_celebration_tests::a_defender_who_turns_it_into_his_own_net_scores_an_own_goal ... ok
+test r#match::engine::tests::goal_celebration_tests::immediate_goal_restart_preserves_the_match_rng_stream ... ok
+test r#match::engine::tests::goal_celebration_tests::a_goal_at_the_whistle_restarts_cleanly_without_a_pending_cutscene ... ok
+test r#match::engine::tests::goal_celebration_tests::a_goal_restarts_immediately_on_the_same_event ... ok
+test r#match::engine::tests::goal_celebration_tests::a_goal_leaves_the_ball_in_the_net_not_on_the_line ... ok
+test r#match::engine::tests::goal_celebration_tests::after_the_change_of_ends_an_own_goal_is_still_one_and_a_goal_still_a_goal ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 7452 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.65s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[MODULE goal_celebration_tests] [RUNNER_RESULT=PASS]
+[001/10] MODULE_goal_celebration_tests_EXIT_CODE=0
+[002/10] [START] ROUND=1 MODULE=goal_kick_tests
+[MODULE goal_kick_tests] [CARGO_EXIT_CODE=0]
+
+running 24 tests
+test r#match::engine::tests::goal_kick_tests::a_goal_kick_is_formed_once_nobody_is_a_stride_inside_the_area ... ok
+test r#match::engine::tests::goal_kick_tests::a_goal_kick_shape_is_formed_after_retreat_stations ... ok
+test r#match::engine::tests::goal_kick_tests::a_ball_in_the_gloves_climbs_to_chest_height ... ok
+test r#match::engine::tests::goal_kick_tests::a_ball_over_the_bar_is_placed_at_the_goal_area_restart_spot ... ok
+test r#match::engine::tests::goal_kick_tests::a_goal_kick_is_his_until_he_plays_it ... ok
+test r#match::engine::tests::goal_kick_tests::a_goal_kick_does_not_wait_for_the_setup_ceiling_when_an_opponent_stays_in_the_area ... ok
+test r#match::engine::tests::goal_kick_tests::a_long_goal_kick_does_not_run_up_or_wait_on_its_mark ... ok
+test r#match::engine::tests::goal_kick_tests::a_dead_ball_is_never_the_keepers_to_claim ... ok
+test r#match::engine::tests::goal_kick_tests::a_set_goal_kick_is_taken_without_a_placing_beat ... ok
+test r#match::engine::tests::goal_kick_tests::a_wasted_goal_kick_does_not_hold_the_immediate_restart ... ok
+test r#match::engine::tests::goal_kick_tests::an_opponent_in_the_area_does_not_delay_the_goal_kick ... ok
+test r#match::engine::tests::goal_kick_tests::a_shot_that_goes_wide_is_staged_at_the_goal_kick_spot ... ok
+test r#match::engine::tests::goal_kick_tests::the_ball_waits_longer_the_further_the_keeper_has_to_come ... ok
+test r#match::engine::tests::goal_kick_tests::anybody_elses_touch_ends_the_goal_kick ... ok
+test r#match::engine::tests::goal_kick_tests::an_unplayed_goal_kick_may_not_be_handled ... ok
+test r#match::engine::tests::goal_kick_tests::an_opponent_in_the_area_does_not_hold_a_goal_kick_run_up ... ok
+test r#match::engine::tests::goal_kick_tests::nobody_may_touch_a_dead_ball_including_its_taker ... ok
+test r#match::engine::tests::goal_kick_tests::the_goal_kick_ball_is_already_on_the_grass_when_staged ... ok
+test r#match::engine::tests::goal_kick_tests::the_goalkeeper_is_teleported_to_the_goal_kick_spot_in_the_award_tick ... ok
+test r#match::engine::tests::goal_kick_tests::the_election_stands_down_while_the_ball_is_out_of_play ... ok
+test r#match::engine::tests::goal_kick_tests::a_side_still_getting_into_shape_is_not_quiet ... ok
+test r#match::engine::tests::goal_kick_tests::the_keeper_and_team_are_queued_for_immediate_restart_placement ... ok
+test r#match::engine::tests::goal_kick_tests::the_keeper_is_handed_his_goal_kick_immediately_and_kicks_off_the_grass ... ok
+test r#match::engine::tests::goal_kick_tests::whatever_state_he_is_in_the_hand_over_is_kicked ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 7434 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[MODULE goal_kick_tests] [RUNNER_RESULT=PASS]
+[002/10] MODULE_goal_kick_tests_EXIT_CODE=0
+[003/10] [START] ROUND=1 MODULE=injury_tests
+[MODULE injury_tests] [CARGO_EXIT_CODE=0]
+
+running 16 tests
+test r#match::engine::tests::injury_tests::a_fragile_body_is_hurt_worse_by_the_same_contact ... ok
+test r#match::engine::tests::injury_tests::a_man_down_cannot_touch_a_ball_at_his_feet ... ok
+test r#match::engine::tests::injury_tests::a_drop_ball_in_the_box_goes_to_the_keeper ... ok
+test r#match::engine::tests::injury_tests::a_knock_is_shaken_off_and_a_serious_injury_is_not ... ok
+test r#match::engine::tests::injury_tests::a_ball_he_was_carrying_is_released ... ok
+test r#match::engine::tests::injury_tests::a_hurt_player_plays_worse_for_the_rest_of_the_match ... ok
+test r#match::engine::tests::injury_tests::a_reckless_foul_is_likelier_to_injure_than_a_clean_tackle ... ok
+test r#match::engine::tests::injury_tests::a_knock_does_not_stop_play ... ok
+test r#match::engine::tests::injury_tests::a_restart_he_was_due_to_take_passes_to_a_team_mate ... ok
+test r#match::engine::tests::injury_tests::a_serious_injury_in_open_play_stops_it_for_a_drop_ball ... ok
+test r#match::engine::tests::injury_tests::a_spent_man_is_replaced_for_exhaustion_not_injury ... ok
+test r#match::engine::tests::injury_tests::a_seriously_injured_man_is_replaced_for_an_injury ... ok
+test r#match::engine::tests::injury_tests::a_sent_off_man_is_never_replaced ... ok
+test r#match::engine::tests::injury_tests::an_injured_player_stays_down_through_a_set_piece ... ok
+test r#match::engine::tests::injury_tests::the_injury_a_player_carries_out_is_the_one_he_got ... ok
+test r#match::engine::tests::injury_tests::with_no_change_left_a_serious_injury_leaves_the_side_a_man_short ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 7442 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[MODULE injury_tests] [RUNNER_RESULT=PASS]
+[003/10] MODULE_injury_tests_EXIT_CODE=0
+[004/10] [START] ROUND=1 MODULE=offside_restart_tests
+[MODULE offside_restart_tests] [CARGO_EXIT_CODE=0]
+
+running 7 tests
+test r#match::engine::tests::offside_restart_tests::the_onside_man_gaining_it_is_play_on ... ok
+test r#match::engine::tests::offside_restart_tests::a_defender_playing_it_deliberately_ends_the_offside ... ok
+test r#match::engine::tests::offside_restart_tests::the_free_kick_is_where_the_offence_was_and_the_ball_does_not_travel_to_it ... ok
+test r#match::engine::tests::offside_restart_tests::a_long_ball_in_the_air_is_still_judged_from_the_kick ... ok
+test r#match::engine::tests::offside_restart_tests::a_rebound_off_the_keeper_to_the_offside_man_is_offside ... ok
+test r#match::engine::tests::offside_restart_tests::whoever_was_offside_is_flagged_not_only_the_intended_man ... ok
+test r#match::engine::tests::offside_restart_tests::the_taker_is_teleported_to_the_offside_free_kick_on_the_award_tick ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 7451 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.59s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[MODULE offside_restart_tests] [RUNNER_RESULT=PASS]
+[004/10] MODULE_offside_restart_tests_EXIT_CODE=0
+[005/10] [START] ROUND=1 MODULE=restart_law_tests
+[MODULE restart_law_tests] [CARGO_EXIT_CODE=0]
+
+running 15 tests
+test r#match::engine::tests::restart_law_tests::an_arm_at_shoulder_height_is_likelier_and_a_good_reader_keeps_it_in ... ok
+test r#match::engine::tests::restart_law_tests::an_indirect_free_kick_struck_straight_in_is_no_goal ... ok
+test r#match::engine::tests::restart_law_tests::a_hothead_who_argues_is_booked_for_dissent_more_often ... ok
+test r#match::engine::tests::restart_law_tests::a_wasted_throw_in_is_still_restarted_without_a_dead_time_hold ... ok
+test r#match::engine::tests::restart_law_tests::an_indirect_free_kick_touched_by_a_second_player_can_score ... ok
+test r#match::engine::tests::restart_law_tests::an_advantage_pulled_back_restarts_where_the_foul_was ... ok
+test r#match::engine::tests::restart_law_tests::a_second_foul_inside_the_window_still_books_the_first ... ok
+test r#match::engine::tests::restart_law_tests::a_keeper_past_the_count_concedes_a_corner_to_the_other_side ... ok
+test r#match::engine::tests::restart_law_tests::restarts_slow_as_the_whistle_nears_for_a_side_protecting_a_lead ... ok
+test r#match::engine::tests::restart_law_tests::handball_in_his_own_area_is_a_penalty ... ok
+test r#match::engine::tests::restart_law_tests::only_a_side_protecting_slows_its_restarts ... ok
+test r#match::engine::tests::restart_law_tests::restart_side_falls_back_to_previous_owner_when_touch_record_is_incomplete ... ok
+test r#match::engine::tests::restart_law_tests::restart_side_uses_recorded_team_when_last_touch_player_id_is_stale ... ok
+test r#match::engine::tests::restart_law_tests::persistent_time_wasting_is_booked_and_a_little_is_not ... ok
+test r#match::engine::tests::restart_law_tests::a_professional_foul_is_seen_and_always_carded ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 7443 filtered out; finished in 0.02s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[MODULE restart_law_tests] [RUNNER_RESULT=PASS]
+[005/10] MODULE_restart_law_tests_EXIT_CODE=0
+[006/10] [START] ROUND=1 MODULE=restart_shape_tests
+[MODULE restart_shape_tests] [CARGO_EXIT_CODE=0]
+
+running 6 tests
+test r#match::engine::tests::restart_shape_tests::a_goal_kick_stations_opponents_outside_the_penalty_area ... ok
+test r#match::engine::tests::restart_shape_tests::a_penalty_empties_the_area_and_the_arc ... ok
+test r#match::engine::tests::restart_shape_tests::a_throw_in_gets_two_short_options ... ok
+test r#match::engine::tests::restart_shape_tests::a_free_kick_in_range_gets_a_wall_and_everyone_else_steps_back ... ok
+test r#match::engine::tests::restart_shape_tests::free_kick_stations_are_snapped_before_immediate_handover ... ok
+test r#match::engine::tests::restart_shape_tests::penalty_stations_stay_snapped_through_light_tick_movement ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 7452 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[MODULE restart_shape_tests] [RUNNER_RESULT=PASS]
+[006/10] MODULE_restart_shape_tests_EXIT_CODE=0
+[007/10] [START] ROUND=1 MODULE=substitution_break_tests
+[MODULE substitution_break_tests] [CARGO_EXIT_CODE=0]
+
+running 5 tests
+test r#match::engine::tests::substitution_break_tests::a_substitute_who_is_not_coming_on_is_not_drawn_at_all ... ok
+test r#match::engine::tests::substitution_break_tests::a_change_waits_for_the_ball_to_be_dead ... ok
+test r#match::engine::tests::substitution_break_tests::an_interval_substitution_is_immediate_and_costs_no_window ... ok
+test r#match::engine::tests::substitution_break_tests::a_substitution_replaces_both_positions_immediately_without_a_break ... ok
+test r#match::engine::tests::substitution_break_tests::a_penalty_substitute_inherits_the_live_station_immediately ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 7453 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[MODULE substitution_break_tests] [RUNNER_RESULT=PASS]
+[007/10] MODULE_substitution_break_tests_EXIT_CODE=0
+[008/10] [START] ROUND=1 MODULE=throw_in_tests
+[MODULE throw_in_tests] [CARGO_EXIT_CODE=0]
+
+running 13 tests
+test r#match::engine::ball::ball::restarts::restart::throw_in_tests::every_extra_point_of_long_throws_buys_ground ... ok
+test r#match::engine::ball::ball::restarts::restart::throw_in_tests::box_throw_needs_the_third_and_the_distance ... ok
+test r#match::engine::ball::ball::restarts::restart::throw_in_tests::range_scales_with_the_attribute_and_reaches_the_box ... ok
+test r#match::engine::tests::throw_in_tests::a_deflection_off_the_defender_is_the_attackers_throw ... ok
+test r#match::engine::tests::throw_in_tests::a_ball_put_out_is_placed_at_the_touchline_restart_spot ... ok
+test r#match::engine::tests::throw_in_tests::a_taker_is_teleported_to_the_throw_in_on_the_award_tick ... ok
+test r#match::engine::tests::throw_in_tests::the_fetch_list_does_not_hand_the_thrower_his_own_throw ... ok
+test r#match::engine::tests::throw_in_tests::the_second_touch_bar_expires_rather_than_deadlocking ... ok
+test r#match::engine::tests::throw_in_tests::the_throw_in_taker_and_team_are_staged_immediately ... ok
+test r#match::engine::tests::throw_in_tests::the_throw_is_still_taken_from_the_point_it_crossed ... ok
+test r#match::engine::tests::throw_in_tests::the_throw_goes_to_the_side_that_did_not_put_it_out ... ok
+test r#match::engine::tests::throw_in_tests::the_thrower_holds_the_ball_rather_than_standing_on_it ... ok
+test r#match::engine::tests::throw_in_tests::the_thrower_may_not_be_first_to_touch_his_own_throw ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 7445 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[MODULE throw_in_tests] [RUNNER_RESULT=PASS]
+[008/10] MODULE_throw_in_tests_EXIT_CODE=0
+[009/10] [START] ROUND=1 MODULE=corner_setup_tests
+[MODULE corner_setup_tests] [CARGO_EXIT_CODE=0]
+
+running 6 tests
+test r#match::engine::tests::corner_setup_tests::the_corner_has_no_fetch_or_carry_leg ... ok
+test r#match::engine::tests::corner_setup_tests::awarding_a_corner_places_the_ball_and_shape_immediately ... ok
+test r#match::engine::tests::corner_setup_tests::the_taker_is_on_the_ball_and_the_ball_is_on_the_flag ... ok
+test r#match::engine::tests::corner_setup_tests::conceding_a_corner_brings_the_defence_back_into_its_own_box ... ok
+test r#match::engine::tests::corner_setup_tests::the_shape_is_still_there_when_the_delivery_arrives ... ok
+test r#match::engine::tests::corner_setup_tests::the_shape_lets_go_of_everyone_once_the_corner_is_over ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 7452 filtered out; finished in 0.92s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[MODULE corner_setup_tests] [RUNNER_RESULT=PASS]
+[009/10] MODULE_corner_setup_tests_EXIT_CODE=0
+[ROUND 1/1] [001] 페널티킥 위치·킥 순간 배치 SAMPLE=1 [START]
+[페널티킥 위치·킥 순간 배치] [PROGRESS] 1/1
+[페널티킥 위치·킥 순간 배치] [CARGO_EXIT_CODE=0]
+
+running 1 test
+test r#match::engine::tests::dead_ball_kick_tests::nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7457 filtered out; finished in 0.08s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.63s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[페널티킥 위치·킥 순간 배치] [PROGRESS_VERIFIED] SAMPLES=1
+[페널티킥 위치·킥 순간 배치] [RUNNER_RESULT=PASS]
+[ROUND 1/1] [001] 페널티킥 위치·킥 순간 배치 SAMPLE=1 [PASS]
+[ROUND 1/1] [002] 페널티킥 성공률·통계 SAMPLE=80 [START]
+[페널티킥 성공률·통계] [PROGRESS] 1/80
+[페널티킥 성공률·통계] [PROGRESS] 2/80
+[페널티킥 성공률·통계] [PROGRESS] 3/80
+[페널티킥 성공률·통계] [PROGRESS] 4/80
+[페널티킥 성공률·통계] [PROGRESS] 5/80
+[페널티킥 성공률·통계] [PROGRESS] 6/80
+[페널티킥 성공률·통계] [PROGRESS] 7/80
+[페널티킥 성공률·통계] [PROGRESS] 8/80
+[페널티킥 성공률·통계] [PROGRESS] 9/80
+[페널티킥 성공률·통계] [PROGRESS] 10/80
+[페널티킥 성공률·통계] [PROGRESS] 11/80
+[페널티킥 성공률·통계] [PROGRESS] 12/80
+[페널티킥 성공률·통계] [PROGRESS] 13/80
+[페널티킥 성공률·통계] [PROGRESS] 14/80
+[페널티킥 성공률·통계] [PROGRESS] 15/80
+[페널티킥 성공률·통계] [PROGRESS] 16/80
+[페널티킥 성공률·통계] [PROGRESS] 17/80
+[페널티킥 성공률·통계] [PROGRESS] 18/80
+[페널티킥 성공률·통계] [PROGRESS] 19/80
+[페널티킥 성공률·통계] [PROGRESS] 20/80
+[페널티킥 성공률·통계] [PROGRESS] 21/80
+[페널티킥 성공률·통계] [PROGRESS] 22/80
+[페널티킥 성공률·통계] [PROGRESS] 23/80
+[페널티킥 성공률·통계] [PROGRESS] 24/80
+[페널티킥 성공률·통계] [PROGRESS] 25/80
+[페널티킥 성공률·통계] [PROGRESS] 26/80
+[페널티킥 성공률·통계] [PROGRESS] 27/80
+[페널티킥 성공률·통계] [PROGRESS] 28/80
+[페널티킥 성공률·통계] [PROGRESS] 29/80
+[페널티킥 성공률·통계] [PROGRESS] 30/80
+[페널티킥 성공률·통계] [PROGRESS] 31/80
+[페널티킥 성공률·통계] [PROGRESS] 32/80
+[페널티킥 성공률·통계] [PROGRESS] 33/80
+[페널티킥 성공률·통계] [PROGRESS] 34/80
+[페널티킥 성공률·통계] [PROGRESS] 35/80
+[페널티킥 성공률·통계] [PROGRESS] 36/80
+[페널티킥 성공률·통계] [PROGRESS] 37/80
+[페널티킥 성공률·통계] [PROGRESS] 38/80
+[페널티킥 성공률·통계] [PROGRESS] 39/80
+[페널티킥 성공률·통계] [PROGRESS] 40/80
+[페널티킥 성공률·통계] [PROGRESS] 41/80
+[페널티킥 성공률·통계] [PROGRESS] 42/80
+[페널티킥 성공률·통계] [PROGRESS] 43/80
+[페널티킥 성공률·통계] [PROGRESS] 44/80
+[페널티킥 성공률·통계] [PROGRESS] 45/80
+[페널티킥 성공률·통계] [PROGRESS] 46/80
+[페널티킥 성공률·통계] [PROGRESS] 47/80
+[페널티킥 성공률·통계] [PROGRESS] 48/80
+[페널티킥 성공률·통계] [PROGRESS] 49/80
+[페널티킥 성공률·통계] [PROGRESS] 50/80
+[페널티킥 성공률·통계] [PROGRESS] 51/80
+[페널티킥 성공률·통계] [PROGRESS] 52/80
+[페널티킥 성공률·통계] [PROGRESS] 53/80
+[페널티킥 성공률·통계] [PROGRESS] 54/80
+[페널티킥 성공률·통계] [PROGRESS] 55/80
+[페널티킥 성공률·통계] [PROGRESS] 56/80
+[페널티킥 성공률·통계] [PROGRESS] 57/80
+[페널티킥 성공률·통계] [PROGRESS] 58/80
+[페널티킥 성공률·통계] [PROGRESS] 59/80
+[페널티킥 성공률·통계] [PROGRESS] 60/80
+[페널티킥 성공률·통계] [PROGRESS] 61/80
+[페널티킥 성공률·통계] [PROGRESS] 62/80
+[페널티킥 성공률·통계] [PROGRESS] 63/80
+[페널티킥 성공률·통계] [PROGRESS] 64/80
+[페널티킥 성공률·통계] [PROGRESS] 65/80
+[페널티킥 성공률·통계] [PROGRESS] 66/80
+[페널티킥 성공률·통계] [PROGRESS] 67/80
+[페널티킥 성공률·통계] [PROGRESS] 68/80
+[페널티킥 성공률·통계] [PROGRESS] 69/80
+[페널티킥 성공률·통계] [PROGRESS] 70/80
+[페널티킥 성공률·통계] [PROGRESS] 71/80
+[페널티킥 성공률·통계] [PROGRESS] 72/80
+[페널티킥 성공률·통계] [PROGRESS] 73/80
+[페널티킥 성공률·통계] [PROGRESS] 74/80
+[페널티킥 성공률·통계] [PROGRESS] 75/80
+[페널티킥 성공률·통계] [PROGRESS] 76/80
+[페널티킥 성공률·통계] [PROGRESS] 77/80
+[페널티킥 성공률·통계] [PROGRESS] 78/80
+[페널티킥 성공률·통계] [PROGRESS] 79/80
+[페널티킥 성공률·통계] [PROGRESS] 80/80
+[페널티킥 성공률·통계] [CARGO_EXIT_CODE=0]
+
+running 1 test
+test r#match::engine::tests::dead_ball_kick_tests::penalties_go_in_about_four_times_in_five ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7457 filtered out; finished in 3.28s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[페널티킥 성공률·통계] [PROGRESS_VERIFIED] SAMPLES=80
+[페널티킥 성공률·통계] [RUNNER_RESULT=PASS]
+[ROUND 1/1] [002] 페널티킥 성공률·통계 SAMPLE=80 [PASS]
+[ROUND 1/1] [003] 프리킥 슈팅·패스 통계 SAMPLE=30 [START]
+[프리킥 슈팅·패스 통계] [PROGRESS] 1/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 2/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 3/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 4/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 5/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 6/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 7/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 8/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 9/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 10/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 11/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 12/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 13/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 14/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 15/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 16/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 17/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 18/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 19/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 20/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 21/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 22/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 23/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 24/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 25/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 26/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 27/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 28/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 29/30
+[프리킥 슈팅·패스 통계] [PROGRESS] 30/30
+[프리킥 슈팅·패스 통계] [CARGO_EXIT_CODE=0]
+
+running 1 test
+test r#match::engine::tests::dead_ball_kick_tests::a_free_kick_is_struck_or_played_and_never_carried ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7457 filtered out; finished in 6.63s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[프리킥 슈팅·패스 통계] [PROGRESS_VERIFIED] SAMPLES=30
+[프리킥 슈팅·패스 통계] [RUNNER_RESULT=PASS]
+[ROUND 1/1] [003] 프리킥 슈팅·패스 통계 SAMPLE=30 [PASS]
+[ROUND 1/1] [004] 프리킥 벽 배치 SAMPLE=1 [START]
+[프리킥 벽 배치] [PROGRESS] 1/1
+[프리킥 벽 배치] [CARGO_EXIT_CODE=0]
+
+running 1 test
+test r#match::engine::tests::dead_ball_kick_tests::the_wall_stands_off_a_free_kick_until_it_is_kicked ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7457 filtered out; finished in 0.09s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[프리킥 벽 배치] [PROGRESS_VERIFIED] SAMPLES=1
+[프리킥 벽 배치] [RUNNER_RESULT=PASS]
+[ROUND 1/1] [004] 프리킥 벽 배치 SAMPLE=1 [PASS]
+[ROUND 1/1] [005] 코너킥 첫 접촉 시간 진단 SAMPLE=24 [START]
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 1/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 2/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 3/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 4/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 5/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 6/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 7/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 8/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 9/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 10/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 11/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 12/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 13/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 14/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 15/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 16/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 17/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 18/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 19/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 20/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 21/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 22/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 23/24
+[코너킥 첫 접촉 시간 진단] [PROGRESS] 24/24
+[코너킥 첫 접촉 시간 진단] [CARGO_EXIT_CODE=0]
+
+running 1 test
+test r#match::engine::tests::dead_ball_kick_tests::corner_first_contact_timing_diagnostic ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7457 filtered out; finished in 19.10s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[코너킥 첫 접촉 시간 진단] [PROGRESS_VERIFIED] SAMPLES=24
+[코너킥 첫 접촉 시간 진단] [RUNNER_RESULT=PASS]
+[ROUND 1/1] [005] 코너킥 첫 접촉 시간 진단 SAMPLE=24 [PASS]
+[ROUND 1/1] [006] 코너킥 실행·박스 전달 SAMPLE=24 [START]
+[코너킥 실행·박스 전달] [PROGRESS] 1/24
+[코너킥 실행·박스 전달] [PROGRESS] 2/24
+[코너킥 실행·박스 전달] [PROGRESS] 3/24
+[코너킥 실행·박스 전달] [PROGRESS] 4/24
+[코너킥 실행·박스 전달] [PROGRESS] 5/24
+[코너킥 실행·박스 전달] [PROGRESS] 6/24
+[코너킥 실행·박스 전달] [PROGRESS] 7/24
+[코너킥 실행·박스 전달] [PROGRESS] 8/24
+[코너킥 실행·박스 전달] [PROGRESS] 9/24
+[코너킥 실행·박스 전달] [PROGRESS] 10/24
+[코너킥 실행·박스 전달] [PROGRESS] 11/24
+[코너킥 실행·박스 전달] [PROGRESS] 12/24
+[코너킥 실행·박스 전달] [PROGRESS] 13/24
+[코너킥 실행·박스 전달] [PROGRESS] 14/24
+[코너킥 실행·박스 전달] [PROGRESS] 15/24
+[코너킥 실행·박스 전달] [PROGRESS] 16/24
+[코너킥 실행·박스 전달] [PROGRESS] 17/24
+[코너킥 실행·박스 전달] [PROGRESS] 18/24
+[코너킥 실행·박스 전달] [PROGRESS] 19/24
+[코너킥 실행·박스 전달] [PROGRESS] 20/24
+[코너킥 실행·박스 전달] [PROGRESS] 21/24
+[코너킥 실행·박스 전달] [PROGRESS] 22/24
+[코너킥 실행·박스 전달] [PROGRESS] 23/24
+[코너킥 실행·박스 전달] [PROGRESS] 24/24
+[코너킥 실행·박스 전달] [CARGO_EXIT_CODE=0]
+
+running 1 test
+test r#match::engine::tests::dead_ball_kick_tests::a_corner_is_kicked_by_its_taker_and_delivered_into_the_box ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7457 filtered out; finished in 19.03s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[코너킥 실행·박스 전달] [PROGRESS_VERIFIED] SAMPLES=24
+[코너킥 실행·박스 전달] [RUNNER_RESULT=PASS]
+[ROUND 1/1] [006] 코너킥 실행·박스 전달 SAMPLE=24 [PASS]
+[ROUND 1/1] [007] 코너킥 슈팅·통계 SAMPLE=30 [START]
+[코너킥 슈팅·통계] [PROGRESS] 1/30
+[코너킥 슈팅·통계] [PROGRESS] 2/30
+[코너킥 슈팅·통계] [PROGRESS] 3/30
+[코너킥 슈팅·통계] [PROGRESS] 4/30
+[코너킥 슈팅·통계] [PROGRESS] 5/30
+[코너킥 슈팅·통계] [PROGRESS] 6/30
+[코너킥 슈팅·통계] [PROGRESS] 7/30
+[코너킥 슈팅·통계] [PROGRESS] 8/30
+[코너킥 슈팅·통계] [PROGRESS] 9/30
+[코너킥 슈팅·통계] [PROGRESS] 10/30
+[코너킥 슈팅·통계] [PROGRESS] 11/30
+[코너킥 슈팅·통계] [PROGRESS] 12/30
+[코너킥 슈팅·통계] [PROGRESS] 13/30
+[코너킥 슈팅·통계] [PROGRESS] 14/30
+[코너킥 슈팅·통계] [PROGRESS] 15/30
+[코너킥 슈팅·통계] [PROGRESS] 16/30
+[코너킥 슈팅·통계] [PROGRESS] 17/30
+[코너킥 슈팅·통계] [PROGRESS] 18/30
+[코너킥 슈팅·통계] [PROGRESS] 19/30
+[코너킥 슈팅·통계] [PROGRESS] 20/30
+[코너킥 슈팅·통계] [PROGRESS] 21/30
+[코너킥 슈팅·통계] [PROGRESS] 22/30
+[코너킥 슈팅·통계] [PROGRESS] 23/30
+[코너킥 슈팅·통계] [PROGRESS] 24/30
+[코너킥 슈팅·통계] [PROGRESS] 25/30
+[코너킥 슈팅·통계] [PROGRESS] 26/30
+[코너킥 슈팅·통계] [PROGRESS] 27/30
+[코너킥 슈팅·통계] [PROGRESS] 28/30
+[코너킥 슈팅·통계] [PROGRESS] 29/30
+[코너킥 슈팅·통계] [PROGRESS] 30/30
+[코너킥 슈팅·통계] [CARGO_EXIT_CODE=0]
+
+running 1 test
+test r#match::engine::tests::dead_ball_kick_tests::corners_bring_shots_without_the_keeper_owning_the_box ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7457 filtered out; finished in 23.70s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[코너킥 슈팅·통계] [PROGRESS_VERIFIED] SAMPLES=30
+[코너킥 슈팅·통계] [RUNNER_RESULT=PASS]
+[ROUND 1/1] [007] 코너킥 슈팅·통계 SAMPLE=30 [PASS]
+[010/10] [START] ROUND=1 MODULE=halftime_relocation_tests
+[MODULE halftime_relocation_tests] [CARGO_EXIT_CODE=0]
+
+running 9 tests
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::halftime_relocation_snaps_all_players_without_advancing_match_or_ball ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::live_match_event_cursor_returns_only_new_engine_events ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::recovery_possession_falls_back_to_an_active_teammate_when_last_owner_is_off_pitch ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::recovery_possession_uses_saved_owner_without_saved_ball_coordinates ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::halftime_side_swap_updates_targets_without_teleporting_players ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::period_end_drains_a_shot_without_advancing_match_clock ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::second_half_is_blocked_until_all_players_arrive_and_only_starts_once ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::bounded_advance_preserves_period_state_across_calls ... ok
+test r#match::engine::engine::run::lifecycle::halftime_relocation_tests::first_half_state_transition_enters_halftime_relocation ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 7449 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[MODULE halftime_relocation_tests] [RUNNER_RESULT=PASS]
+[010/10] MODULE_halftime_relocation_tests_EXIT_CODE=0
+ROUND_1_RESULT=PASS
+CUMULATIVE test=penalties_go_in_about_four_times_in_five runs=1 samples=80 metrics=goals=60;keeper_action_launched=80;keeper_action_planned=80;keeper_moved=74;keeper_target_error_total=189.03;keeper_y_shift_total=641.28;missed=4;on_frame=67;right_way_saved=2;saved=16;unresolved=0
+CUMULATIVE test=a_free_kick_is_struck_or_played_and_never_carried runs=1 samples=30 metrics=blocked=3;goals=2;missed=16;played=8;saved=1;unresolved=0
+CUMULATIVE test=corner_first_contact_timing_diagnostic runs=1 samples=24 metrics=attacker=14;defender=9;keeper=1;no_contact=0
+CUMULATIVE test=a_corner_is_kicked_by_its_taker_and_delivered_into_the_box runs=1 samples=24 metrics=attacker_first=14;defender_first=9;goals=1;keeper_first=1;kicked=24;lofted=20;shots=5
+CUMULATIVE test=corners_bring_shots_without_the_keeper_owning_the_box runs=1 samples=30 metrics=attacker_first=17;blocked=3;defender_first=11;goals=1;keeper_first=2;kicked=30;lofted=22;saved=2;shots=7
+test|seed_offset|samples|metrics
+penalties_go_in_about_four_times_in_five|0|80|goals=60;saved=16;missed=4;unresolved=0;on_frame=67;keeper_action_planned=80;keeper_action_launched=80;keeper_moved=74;keeper_y_shift_total=641.28;keeper_target_error_total=189.03;right_way_saved=2
+a_free_kick_is_struck_or_played_and_never_carried|0|30|played=8;blocked=3;saved=1;missed=16;goals=2;unresolved=0
+corner_first_contact_timing_diagnostic|0|24|attacker=14;defender=9;keeper=1;no_contact=0
+a_corner_is_kicked_by_its_taker_and_delivered_into_the_box|0|24|kicked=24;lofted=20;attacker_first=14;defender_first=9;keeper_first=1;shots=5;goals=1
+corners_bring_shots_without_the_keeper_owning_the_box|0|30|kicked=30;lofted=22;attacker_first=17;defender_first=11;keeper_first=2;shots=7;blocked=3;saved=2;goals=1
+TOTAL_MODULE_RUNS=10
+EXPECTED_MODULE_RUNS=10
+STATISTICAL_SEED_ROUNDS=1
+STATISTICAL_SEED_STEP=100000
+ROUND_RESULT_AND_SEED_OFFSET_CHECK=PASS
+[1/5] Record source revision and working tree
+[2/5] Build and copy the latest Windows RELEASE DLL
+[3/5] Compare release artifact and project DLL SHA-256
+[4/5] Verify Godot 4.7.2 loads the expected native build
+[5/5] Finalize verification record
+
+[PASS] Native Release DLL rebuilt, hash matched, and loaded by Godot 4.7.2.
+[INFO] LOG_DIRECTORY=D:\FC\FC_Sim\Log\20270101_172438
+[INFO] LOG=D:\FC\FC_Sim\Log\20270101_172438\verify_native_release_freshness.txt
+NATIVE_RELEASE_AND_GODOT_472_EXIT_CODE=0
+RESULT=IMMEDIATE_EVENT_TELEPORT_BATCH_PASS
+EXIT_CODE=0
