@@ -113,7 +113,7 @@ func _run() -> void:
 	]
 	_check(payload.size() == expected_keys.size(), "SEVEN_SETTINGS_IN_NATIVE_PAYLOAD")
 	var expected_defaults := {
-		"shot_bar_base": 0.700,
+		"shot_bar_base": 0.650,
 		"shot_settle_ms": 900000.0,
 		"box_approach": 0.480,
 		"box_strike": 0.650,
@@ -133,7 +133,7 @@ func _run() -> void:
 	legacy_config.set_value("balance", "box_approach", 0.455)
 	_check(legacy_config.save("user://match_balance.cfg") == OK, "LEGACY_BALANCE_PROFILE_WRITTEN")
 	settings.call("_load_settings")
-	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.700) < 0.0001,
+	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.650) < 0.0001,
 		"SHOT_BAR_PROFILE_MIGRATES_OLD_CODE_DEFAULT")
 	_check(absf(float(settings.call("get_value", "box_approach")) - 0.455) < 0.0001,
 		"EPL_PROFILE_MIGRATION_PRESERVES_OTHER_BALANCE_VALUES")
