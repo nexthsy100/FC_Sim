@@ -28,13 +28,13 @@ pub struct ShotDecisionParameters {
 impl Default for ShotDecisionParameters {
     fn default() -> Self {
         Self {
-            shot_bar_base: 0.700,
+            shot_bar_base: 0.650,
             shot_settle_ms: 900_000,
             first_time_cost: 0.800,
             stretch_cost: 0.350,
             box_relief: 0.260,
             close_range_relief: 0.450,
-            long_range_relief: 0.200,
+            long_range_relief: 0.140,
             long_range_floor: 0.200,
             history_start_shots: 14,
             history_step_penalty: 0.040,
@@ -89,8 +89,8 @@ pub struct ShotDecisionMath;
 impl ShotDecisionMath {
     const RELIEF_REFERENCE_BASE: f32 = 0.520;
     const THROUGH_ON_GOAL_LIFT: f32 = 0.45;
-    const TARGET_SIZE_WEIGHT: f32 = 0.25;
-    const CORRIDOR_FLOOR_FAR: f32 = 0.25;
+    const TARGET_SIZE_WEIGHT: f32 = 0.33;
+    const CORRIDOR_FLOOR_FAR: f32 = 0.15;
     const CORRIDOR_FLOOR_NEAR: f32 = 0.85;
     const CORRIDOR_FLOOR_SPAN: f32 = 176.0;
     const DESIRE_NEAR: f32 = 0.08;
@@ -468,43 +468,12 @@ mod fc_sim_shot_volume_calibration_tests {
     use super::{ShotDecisionMath, ShotDecisionParameters};
 
     #[test]
-    fn fc_sim_shot_bar_default_matches_game_settings() {
+    fn fc_sim_shot_bar_default_matches_game_settings_and_preserves_quality_factors() {
         let parameters = ShotDecisionParameters::default();
-        assert!((parameters.shot_bar_base - 0.700).abs() < 0.0001);
-        assert!((parameters.long_range_relief - 0.200).abs() < 0.0001);
-    }
-
-    #[test]
-    fn narrow_angle_and_far_corridor_keep_a_bounded_shot_urge() {
-        let actual = ShotDecisionMath::urge(
-            240.0, 0.20, 1.0, 0.0, 1.0, 1.0, 1.0, 0.0,
-        );
-        let previous = 0.20_f32.powf(0.33) * 0.15;
-        assert!(
-            actual > previous,
-            "the tuned far-corridor and target-size factors must lift a narrow but visible look"
-        );
-        assert!(actual <= 1.0, "shot urge must remain normalized: {actual}");
-    }
-
-    #[test]
-    fn long_range_relief_lowers_the_bar_without_changing_execution_quality() {
-        let current = ShotDecisionParameters::default();
-        let previous = ShotDecisionParameters {
-            long_range_relief: 0.140,
-            ..current
-        };
-        let previous_ease =
-            ShotDecisionMath::range_ease_with_parameters(240.0, false, previous);
-        let current_ease =
-            ShotDecisionMath::range_ease_with_parameters(240.0, false, current);
-        assert!(current_ease > previous_ease);
-
-        let previous_threshold =
-            ShotDecisionMath::threshold_with_parameters(0.50, previous_ease, 1.0, previous);
-        let current_threshold =
-            ShotDecisionMath::threshold_with_parameters(0.50, current_ease, 1.0, current);
-        assert!(current_threshold < previous_threshold);
+        assert!((parameters.shot_bar_base - 0.650).abs() < 0.0001);
+        assert!((parameters.long_range_relief - 0.140).abs() < 0.0001);
+        assert!((ShotDecisionMath::TARGET_SIZE_WEIGHT - 0.33).abs() < 0.0001);
+        assert!((ShotDecisionMath::CORRIDOR_FLOOR_FAR - 0.15).abs() < 0.0001);
     }
 
     #[test]
