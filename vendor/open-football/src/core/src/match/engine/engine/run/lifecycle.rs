@@ -1998,6 +1998,11 @@ mod halftime_relocation_tests {
     #[test]
     fn second_half_is_blocked_until_all_players_arrive_and_only_starts_once() {
         let mut session = halftime_session();
+        // Model the real state reached by advance() before it pauses for relocation.
+        session
+            .state_manager
+            .set_current_state_for_test(MatchState::HalfTime);
+        session.context.state.set(MatchState::HalfTime);
         assert_eq!(session.snapshot().match_phase, "HALF_TIME");
         assert!(
             !session.start_second_half(),
@@ -2017,7 +2022,9 @@ mod halftime_relocation_tests {
             "the first valid request starts the second half"
         );
         assert!(!session.half_time_waiting);
-        assert_eq!(session.snapshot().match_phase, "SECOND_HALF");
+        // The start request releases the pause; the next advance() performs
+        // the authoritative HalfTime -> SecondHalf state-manager transition.
+        assert_eq!(session.snapshot().match_phase, "HALF_TIME");
         let after_start_clock = session.context.total_match_time;
         let after_start_ball = session.field.ball.position;
         assert!(
@@ -2026,6 +2033,9 @@ mod halftime_relocation_tests {
         );
         assert_eq!(session.context.total_match_time, after_start_clock);
         assert_eq!(session.field.ball.position, after_start_ball);
+
+        assert!(!session.advance(0), "the released session must enter the second-half state");
+        assert_eq!(session.snapshot().match_phase, "SECOND_HALF");
 
         session.finished = true;
         assert_eq!(session.snapshot().match_phase, "FULL_TIME");
