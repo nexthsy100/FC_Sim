@@ -18,7 +18,7 @@ const LEAGUE_REFERENCE_TARGETS := {
 	"goals_per_shot": 0.109956
 }
 const DEFAULTS := {
-	"shot_bar_base": 0.700,
+	"shot_bar_base": 0.650,
 	"shot_settle_ms": 900000.0,
 	"box_approach": 0.480,
 	"box_strike": 0.650,
