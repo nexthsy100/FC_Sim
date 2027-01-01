@@ -178,11 +178,23 @@ echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES
 set "CASE_PROGRESS=!PROGRESS_BASE!_case_!CASE_ID!.txt"
 set "CASE_STDOUT=!PROGRESS_BASE!_case_!CASE_ID!_stdout.txt"
 set "CASE_STDERR=!PROGRESS_BASE!_case_!CASE_ID!_stderr.txt"
-powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_test_with_progress.ps1" -ManifestPath "%CORE%" -Filter "!CASE_MODULE!::!CASE_NAME!" -LogPath "%LOG%" -ProgressPath "!CASE_PROGRESS!" -StdoutPath "!CASE_STDOUT!" -StderrPath "!CASE_STDERR!" -CaseLabel "!CASE_LABEL!" -ExpectedSamples !CASE_SAMPLES! -ExpectedTests 1 -TestThreads 1
+set "CASE_RESULT=!PROGRESS_BASE!_case_!CASE_ID!_result.txt"
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_test_with_progress.ps1" -ManifestPath "%CORE%" -Filter "!CASE_MODULE!::!CASE_NAME!" -LogPath "%LOG%" -ProgressPath "!CASE_PROGRESS!" -StdoutPath "!CASE_STDOUT!" -StderrPath "!CASE_STDERR!" -CaseLabel "!CASE_LABEL!" -ResultPath "!CASE_RESULT!" -ExpectedSamples !CASE_SAMPLES! -ExpectedTests 1 -TestThreads 1
 set "CASE_EXIT=!ERRORLEVEL!"
 if not "!CASE_EXIT!"=="0" (
     echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES! [FAIL] EXIT_CODE=!CASE_EXIT!
     >>"%LOG%" echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES! [FAIL] EXIT_CODE=!CASE_EXIT!
+    exit /b 1
+)
+if not exist "!CASE_RESULT!" (
+    echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! [FAIL] RUNNER_RESULT_MISSING
+    >>"%LOG%" echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! [FAIL] RUNNER_RESULT_MISSING
+    exit /b 1
+)
+findstr /x /c:"PASS" "!CASE_RESULT!" >nul
+if errorlevel 1 (
+    echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! [FAIL] RUNNER_RESULT_NOT_PASS
+    >>"%LOG%" echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! [FAIL] RUNNER_RESULT_NOT_PASS
     exit /b 1
 )
 echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES! [PASS]
@@ -198,12 +210,24 @@ echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [START] ROUND=!ROUND! MODULE=!MODULE!
 >>"%LOG%" echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [START] ROUND=!ROUND! MODULE=!MODULE!
 set "MODULE_STDOUT=!PROGRESS_BASE!_module_!RUN_ID!_stdout.txt"
 set "MODULE_STDERR=!PROGRESS_BASE!_module_!RUN_ID!_stderr.txt"
-powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_test_with_progress.ps1" -ManifestPath "%CORE%" -Filter "!MODULE!::" -LogPath "%LOG%" -StdoutPath "!MODULE_STDOUT!" -StderrPath "!MODULE_STDERR!" -CaseLabel "MODULE !MODULE!" -ExpectedSamples 0 -ExpectedTests 0 -TestThreads 8
+set "MODULE_RESULT=!PROGRESS_BASE!_module_!RUN_ID!_result.txt"
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_test_with_progress.ps1" -ManifestPath "%CORE%" -Filter "!MODULE!::" -LogPath "%LOG%" -StdoutPath "!MODULE_STDOUT!" -StderrPath "!MODULE_STDERR!" -CaseLabel "MODULE !MODULE!" -ResultPath "!MODULE_RESULT!" -ExpectedSamples 0 -ExpectedTests 0 -TestThreads 8
 set "TEST_EXIT=!ERRORLEVEL!"
 >>"%LOG%" echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] MODULE_!MODULE!_EXIT_CODE=!TEST_EXIT!
 if not "!TEST_EXIT!"=="0" (
     echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [FAIL] ROUND=!ROUND! MODULE=!MODULE! EXIT_CODE=!TEST_EXIT!
     set "FAILED=1"
+    exit /b 1
+)
+if not exist "!MODULE_RESULT!" (
+    echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [FAIL] ROUND=!ROUND! MODULE=!MODULE! RUNNER_RESULT_MISSING
+    >>"%LOG%" echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [FAIL] ROUND=!ROUND! MODULE=!MODULE! RUNNER_RESULT_MISSING
+    exit /b 1
+)
+findstr /x /c:"PASS" "!MODULE_RESULT!" >nul
+if errorlevel 1 (
+    echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [FAIL] ROUND=!ROUND! MODULE=!MODULE! RUNNER_RESULT_NOT_PASS
+    >>"%LOG%" echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [FAIL] ROUND=!ROUND! MODULE=!MODULE! RUNNER_RESULT_NOT_PASS
     exit /b 1
 )
 echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [PASS] ROUND=!ROUND! MODULE=!MODULE!
