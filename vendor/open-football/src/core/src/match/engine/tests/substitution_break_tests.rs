@@ -163,7 +163,10 @@ fn a_substitution_replaces_both_positions_immediately_without_a_break() {
 
     assert!(field.players.iter().all(|p| p.id != out_id));
     assert!(context.substitution_break.is_none());
-    assert!(context.dead_ball_until_ms <= opened_at, "substitution must not extend dead time");
+    assert!(
+        context.dead_ball_until_ms <= opened_at,
+        "substitution must not extend dead time"
+    );
     let record = context
         .substitutions
         .iter()
@@ -180,7 +183,11 @@ fn a_substitution_replaces_both_positions_immediately_without_a_break() {
 
     for player in field.players.iter().filter(|p| p.id != incoming.id) {
         if let Some(position) = before.get(&player.id) {
-            assert_eq!(player.position, *position, "unrelated player {} moved", player.id);
+            assert_eq!(
+                player.position, *position,
+                "unrelated player {} moved",
+                player.id
+            );
         }
     }
     let departed = field.departed.iter().find(|p| p.id == out_id).unwrap();
@@ -228,13 +235,21 @@ fn a_penalty_substitute_inherits_the_live_station_immediately() {
         .iter()
         .find(|r| r.player_out_id == out_id)
         .expect("the penalty substitution is recorded");
-    let incoming = field.players.iter().find(|p| p.id == record.player_in_id).unwrap();
+    let incoming = field
+        .players
+        .iter()
+        .find(|p| p.id == record.player_in_id)
+        .unwrap();
     assert_eq!(incoming.position, live_station);
     assert_eq!(incoming.velocity, Vector3::zeros());
     assert_eq!(incoming.set_piece_station, Some(live_station));
     for player in field.players.iter().filter(|p| p.id != incoming.id) {
         if let Some(position) = before.get(&player.id) {
-            assert_eq!(player.position, *position, "penalty shape player {} moved", player.id);
+            assert_eq!(
+                player.position, *position,
+                "penalty shape player {} moved",
+                player.id
+            );
         }
     }
     assert_eq!(

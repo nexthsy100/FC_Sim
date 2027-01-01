@@ -10,8 +10,8 @@ use crate::PlayerPositionType;
 use crate::r#match::engine::ball::ball::{
     AwaitedRestart, PassOriginRestart, PlayerReach, RestartQuiet,
 };
-use crate::r#match::engine::flow::arena::formation_variant::FormationLine;
 use crate::r#match::engine::engine::FootballEngine;
+use crate::r#match::engine::flow::arena::formation_variant::FormationLine;
 use crate::r#match::engine::flow::result::SubstitutionReason;
 use crate::r#match::engine::player::events::players::FoulSeverity;
 use crate::r#match::engine::player::injury::{InjuryCause, InjuryGrade, InjuryRisk, MatchInjury};
@@ -131,7 +131,10 @@ fn a_serious_injury_in_open_play_stops_it_for_a_drop_ball() {
     let restart = field.ball.awaiting_restart.expect("play has stopped");
     assert_eq!(restart.origin, PassOriginRestart::DropBall);
     assert_eq!(field.get_player(restart.taker_id).unwrap().team_id, 1);
-    assert!(restart.hold.is_none(), "treatment must not hold the restart");
+    assert!(
+        restart.hold.is_none(),
+        "treatment must not hold the restart"
+    );
     let taker_id = restart.taker_id;
     let target = restart.spot;
 

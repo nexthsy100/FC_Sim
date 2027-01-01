@@ -168,7 +168,9 @@ fn a_taker_is_teleported_to_the_throw_in_on_the_award_tick() {
 
     FootballEngine::<840, 545>::apply_pending_set_piece_teleport(&mut field);
 
-    let taker = field.get_player(awaited.taker_id).expect("thrower is on pitch");
+    let taker = field
+        .get_player(awaited.taker_id)
+        .expect("thrower is on pitch");
     assert_eq!(taker.position, throw_from);
     assert_eq!(taker.velocity, Vector3::zeros());
     assert_eq!(field.ball.position, throw_from);

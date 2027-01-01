@@ -917,7 +917,6 @@ impl Substitutions {
             .get_player(player_out_id)
             .map(|p| Self::substitution_slot(p.position, p.start_position, restart_origin));
 
-
         // Save subbed-out player's stats before they're replaced. Minutes
         // are computed from the player's entry tick so a 60th-minute sub-
         // off correctly records ~60 minutes (or less, if the player came
@@ -975,9 +974,7 @@ impl Substitutions {
         // Place the replacement directly in the slot vacated by the outgoing
         // player. On a penalty restart this is the already-formed live station,
         // not the ordinary formation origin.
-        if let (Some(slot), Some(player_in)) =
-            (departure, field.get_player_mut(player_in_id))
-        {
+        if let (Some(slot), Some(player_in)) = (departure, field.get_player_mut(player_in_id)) {
             player_in.position = slot;
             player_in.velocity = nalgebra::Vector3::zeros();
             player_in.in_state_time = 0;

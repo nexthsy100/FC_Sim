@@ -278,8 +278,7 @@ fn a_goal_restarts_immediately_on_the_same_event() {
     assert!(field.ball.in_net.is_none());
     assert!(!field.ball.goal_scored);
     assert!(
-        (field.ball.position.x - 420.0).abs() < 1.0
-            && (field.ball.position.y - 272.5).abs() < 1.0,
+        (field.ball.position.x - 420.0).abs() < 1.0 && (field.ball.position.y - 272.5).abs() < 1.0,
         "the ball must be on the centre spot immediately: {:?}",
         field.ball.position
     );

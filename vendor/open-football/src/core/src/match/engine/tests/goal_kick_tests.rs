@@ -630,7 +630,10 @@ fn drive_goal_kick(
         .ball
         .tick_awaited_restart(context, &players, &mut events);
     let handed = context.current_tick();
-    assert!(field.ball.awaiting_restart.is_none(), "goal kick must be handed over immediately");
+    assert!(
+        field.ball.awaiting_restart.is_none(),
+        "goal kick must be handed over immediately"
+    );
     Driven {
         keeper: gk,
         reached,
@@ -1030,7 +1033,10 @@ fn a_long_goal_kick_does_not_run_up_or_wait_on_its_mark() {
     assert!(driven.ran.is_none());
     assert!(driven.handed.saturating_sub(driven.reached) <= 1);
     assert_eq!(field.ball.goal_kick_run_up, None);
-    assert!(field.ball.goal_kick_long, "long/short decision must survive removal of the run-up");
+    assert!(
+        field.ball.goal_kick_long,
+        "long/short decision must survive removal of the run-up"
+    );
     assert_eq!(field.ball.current_owner, Some(gk));
 }
 

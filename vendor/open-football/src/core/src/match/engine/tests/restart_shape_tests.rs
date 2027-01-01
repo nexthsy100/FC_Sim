@@ -177,7 +177,9 @@ fn penalty_stations_stay_snapped_through_light_tick_movement() {
     let taker_id = awarded.taker_id;
     let target = awarded.spot;
     FootballEngine::<840, 545>::apply_pending_set_piece_teleport(&mut field);
-    let taker = field.get_player(taker_id).expect("penalty taker is on pitch");
+    let taker = field
+        .get_player(taker_id)
+        .expect("penalty taker is on pitch");
     assert!((taker.position - target).norm() < 0.01);
     assert_eq!(taker.velocity, Vector3::zeros());
     assert_eq!(field.ball.position, target);
