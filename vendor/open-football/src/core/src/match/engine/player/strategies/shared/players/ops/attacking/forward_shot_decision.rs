@@ -449,12 +449,17 @@ pub mod helper_diag {
             let mut rows = records.clone();
             rows.sort_by_key(|r| (r.first_ms, r.player_id, r.key));
             rows.into_iter().map(|r| format!(
-                "{{\"schema_version\":1,\"opportunity_key\":{},\"player_id\":{},\"caller\":\"{}\",\"distance\":{:.6},\"first_ms\":{},\"last_ms\":{},\"samples\":{},\"better_placed\":{},\"better_placed_samples\":{},\"outlet_id\":{},\"outcome_code\":{},\"final_appetite\":{:.7},\"final_threshold\":{:.7},\"max_appetite\":{:.7},\"min_threshold\":{:.7},\"max_gap\":{:.7},\"urge\":{:.7},\"discernment\":{:.7},\"boldness\":{:.7},\"situational\":{:.7},\"desire\":{:.7},\"shot_history\":{:.7},\"reach\":{:.7},\"poise\":{:.7},\"pressure\":{:.7},\"selection\":{:.7},\"range_ease\":{:.7},\"spread\":{:.7},\"xg\":{:.7},\"bar_shape\":{:.7},\"bar_level\":{:.7},\"bar_population\":{:.7},\"bar_unfloored\":{:.7},\"threshold_floor\":{:.7}}}",
+                "{{\"schema_version\":2,\"opportunity_key\":{},\"player_id\":{},\"caller\":\"{}\",\"distance\":{:.6},\"first_ms\":{},\"last_ms\":{},\"samples\":{},\"better_placed\":{},\"better_placed_samples\":{},\"outlet_id\":{},\"outcome_code\":{},\"final_appetite\":{:.7},\"final_threshold\":{:.7},\"max_appetite\":{:.7},\"min_threshold\":{:.7},\"max_gap\":{:.7},\"appetite_at_components\":{:.7},\"threshold_at_components\":{:.7},\"urge\":{:.7},\"urge_target_size\":{:.7},\"urge_angle_quality\":{:.7},\"urge_corridor\":{:.7},\"urge_reach\":{:.7},\"urge_poise\":{:.7},\"urge_clear_run\":{:.7},\"urge_pressure\":{:.7},\"discernment\":{:.7},\"boldness\":{:.7},\"situational\":{:.7},\"desire\":{:.7},\"shot_history\":{:.7},\"reach\":{:.7},\"angle_quality\":{:.7},\"angle_clarity\":{:.7},\"lane\":{:.7},\"corridor\":{:.7},\"poise\":{:.7},\"pressure\":{:.7},\"selection\":{:.7},\"range_ease\":{:.7},\"spread\":{:.7},\"xg\":{:.7},\"bar_shape\":{:.7},\"bar_level\":{:.7},\"bar_population\":{:.7},\"bar_unfloored\":{:.7},\"threshold_floor\":{:.7}}}",
                 r.key, r.player_id, r.tag, r.distance, r.first_ms, r.last_ms,
                 r.samples, r.better_placed, r.better_placed_samples, r.outlet_id,
-                r.outcome, r.final_appetite, r.final_threshold, r.max_appetite, r.min_threshold, r.max_gap, r.urge,
-                r.discernment, r.boldness, r.situational, r.desire, r.shot_history,
-                r.reach, r.poise, r.pressure, r.selection, r.range_ease, r.spread,
+                r.outcome, r.final_appetite, r.final_threshold, r.max_appetite, r.min_threshold, r.max_gap,
+                r.appetite_at_components, r.threshold_at_components, r.urge, r.urge_target_size,
+                r.urge_angle_quality, r.urge_corridor, r.urge_reach, r.urge_poise,
+                r.urge_clear_run, r.urge_pressure, r.discernment, r.boldness, r.situational,
+                r.desire, r.shot_history, r.reach, r.angle_quality, r.angle_clarity, r.lane,
+                r.corridor, r.poise, r.pressure, r.selection, r.range_ease, r.spread,
+                r.xg, r.bar_shape, r.bar_level, r.bar_population, r.bar_unfloored,
+                r.threshold_floor
                 r.xg, r.bar_shape, r.bar_level, r.bar_population, r.bar_unfloored,
                 r.threshold_floor
             )).collect()
