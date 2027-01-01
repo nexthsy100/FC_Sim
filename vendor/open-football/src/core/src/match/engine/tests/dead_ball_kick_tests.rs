@@ -57,6 +57,7 @@ struct Kick {
     /// to: -1, 0 (central), +1.
     ball_side: i32,
     dive_side: Option<i32>,
+    keeper_start_y: f32,
     keeper_y_at_keeper_plane: f32,
     keeper_action_planned: bool,
     keeper_action_launched: bool,
@@ -292,6 +293,7 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
         PassOriginRestart::Penalty
     );
     let goal_y = HEIGHT * 0.5;
+    let keeper_start_y = field.get_player(keeper).map_or(goal_y, |k| k.position.y);
     let home_goals = context.score.home_team.get();
     let mut struck_z: Option<f32> = None;
     let mut crossed: Option<f32> = None;
@@ -380,6 +382,7 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
             && struck_z.is_some_and(|z| z < CROSSBAR),
         ball_side: side_of(offset),
         dive_side: dive.map(|d| side_of(d - goal_y)),
+        keeper_start_y,
         keeper_y_at_keeper_plane,
         keeper_action_planned,
         keeper_action_launched,
@@ -404,7 +407,7 @@ struct Census {
     central_scored: u32,
     /// Kicks the keeper stayed in the middle for, wherever the ball went.
     stayed: u32,
-    /// Samples where the keeper's dive action had launched by his plane.
+    /// Samples where the keeper's dive action was planned and launched.
     keeper_action_planned: u32,
     keeper_action_launched: u32,
     /// Samples where his lateral position changed by more than half a unit.
@@ -447,7 +450,7 @@ impl Census {
             c.stayed += (kick.dive_side == Some(0)) as u32;
             c.keeper_action_planned += kick.keeper_action_planned as u32;
             c.keeper_action_launched += kick.keeper_action_launched as u32;
-            let y_shift = (kick.keeper_y_at_keeper_plane - HEIGHT * 0.5).abs();
+            let y_shift = (kick.keeper_y_at_keeper_plane - kick.keeper_start_y).abs();
             c.keeper_moved += (y_shift > 0.5) as u32;
             c.keeper_y_shift_total += y_shift;
             c.keeper_target_error_total +=
