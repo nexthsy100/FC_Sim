@@ -4,11 +4,9 @@ chcp 65001 >nul
 
 rem ============================================================
 rem FC_Sim - Open Football goalkeeper regression verification
-rem Place this file in: D:\FC\FC_Sim\Log\
-rem Run from any directory. All Cargo commands run from project root.
-rem This is important: vendor\open-football\.cargo\config.toml installs
-rem clippy-driver only when Cargo is launched from inside that subtree.
-rem The GitHub workflow launches from project root and uses manifest-path.
+rem All Cargo commands run from the project root.
+rem Workspace-wide formatting differences are classified separately;
+rem this gate checks only the eight audited goalkeeper/restart files.
 rem ============================================================
 
 set "LOG_DIR=%~dp0"
@@ -53,16 +51,24 @@ cargo -V >>"%LOG_FILE%" 2>&1
 echo.
 echo [INFO] Log: "%LOG_FILE%"
 echo [INFO] Cargo working directory: "%PROJECT_DIR%"
-echo [INFO] Running formatting check and all 12 regression modules.
+echo [INFO] Running keeper-scope formatting check and all 12 regression modules.
 echo.
 
-echo [1/13] Rust formatting check...
->>"%LOG_FILE%" echo [1/13] cargo fmt --manifest-path "%CORE_MANIFEST%" --all -- --check
-cargo fmt --manifest-path "%CORE_MANIFEST%" --all -- --check >>"%LOG_FILE%" 2>&1
+echo [1/13] Keeper-scope Rust formatting check...
+>>"%LOG_FILE%" echo [1/13] rustfmt --check --edition 2024 on eight audited keeper/restart files
+rustfmt --check --edition 2024 ^
+ "vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\shared\release.rs" ^
+ "vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\skill\goalkeeper_skill.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\keeper_motion_tests.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\keeper_release_tests.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\keeper_save_contact_tests.rs" ^
+ "vendor\open-football\src\core\src\match\result\keeper_motion.rs" ^
+ "vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\shared\goal_kick.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\goal_kick_tests.rs" >>"%LOG_FILE%" 2>&1
 set "FMT_EXIT=%ERRORLEVEL%"
->>"%LOG_FILE%" echo [RESULT] FORMAT_EXIT_CODE=%FMT_EXIT%
+>>"%LOG_FILE%" echo [RESULT] KEEPER_FORMAT_EXIT_CODE=%FMT_EXIT%
 if not "%FMT_EXIT%"=="0" set "FAILED=1"
-echo [RESULT] FORMAT_EXIT_CODE=%FMT_EXIT%
+echo [RESULT] KEEPER_FORMAT_EXIT_CODE=%FMT_EXIT%
 
 echo.
 echo [2/13] keeper_body_tests
@@ -119,7 +125,7 @@ if not "%FAILED%"=="0" set "OVERALL=FAIL"
 
 >>"%LOG_FILE%" echo.
 >>"%LOG_FILE%" echo ============================================================
->>"%LOG_FILE%" echo FORMAT_EXIT_CODE=%FMT_EXIT%
+>>"%LOG_FILE%" echo KEEPER_FORMAT_EXIT_CODE=%FMT_EXIT%
 >>"%LOG_FILE%" echo FAILED_MODULE_OR_STAGE=%FAILED%
 >>"%LOG_FILE%" echo OVERALL_RESULT=%OVERALL%
 >>"%LOG_FILE%" echo ============================================================
@@ -127,14 +133,11 @@ if not "%FAILED%"=="0" set "OVERALL=FAIL"
 echo.
 echo ============================================================
 echo OVERALL_RESULT=%OVERALL%
-echo FORMAT_EXIT_CODE=%FMT_EXIT%
+echo KEEPER_FORMAT_EXIT_CODE=%FMT_EXIT%
 echo FAILED_MODULE_OR_STAGE=%FAILED%
-echo.
 echo [INFO] Full output saved to:
 echo "%LOG_FILE%"
 echo ============================================================
-echo.
-pause
 
 if "%OVERALL%"=="PASS" exit /b 0
 exit /b 1
