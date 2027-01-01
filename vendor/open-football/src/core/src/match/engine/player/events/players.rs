@@ -55,7 +55,7 @@ use crate::r#match::engine::officiating::management::{
     CounterAttackThreat, Dissent, ProfessionalFoul,
 };
 use crate::r#match::engine::officiating::referee::{
-    ContactLocation, FoulCallContext, RefereeProfile,
+    ContactLocation, FoulCallContext,
 };
 use crate::r#match::engine::officiating::restart_shape::RestartShape;
 use crate::r#match::engine::player::injury::{InjuryCause, InjuryGrade, InjuryRisk, MatchInjury};
