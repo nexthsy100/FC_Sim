@@ -113,7 +113,7 @@ func _run() -> void:
 	]
 	_check(payload.size() == expected_keys.size(), "SEVEN_SETTINGS_IN_NATIVE_PAYLOAD")
 	var expected_defaults := {
-		"shot_bar_base": 0.855,
+		"shot_bar_base": 0.700,
 		"shot_settle_ms": 900000.0,
 		"box_approach": 0.480,
 		"box_strike": 0.650,
@@ -128,19 +128,27 @@ func _run() -> void:
 				"DEFAULT_NATIVE_PAYLOAD_VALUE:" + key)
 
 	var legacy_config := ConfigFile.new()
-	legacy_config.set_value("balance", "profile_version", 1)
-	legacy_config.set_value("balance", "shot_bar_base", 0.800)
+	legacy_config.set_value("balance", "profile_version", 2)
+	legacy_config.set_value("balance", "shot_bar_base", 0.855)
 	legacy_config.set_value("balance", "box_approach", 0.455)
 	_check(legacy_config.save("user://match_balance.cfg") == OK, "LEGACY_BALANCE_PROFILE_WRITTEN")
 	settings.call("_load_settings")
-	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.855) < 0.0001,
-		"EPL_PROFILE_MIGRATES_OLD_SHOT_BAR")
+	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.700) < 0.0001,
+		"SHOT_BAR_PROFILE_MIGRATES_OLD_CODE_DEFAULT")
 	_check(absf(float(settings.call("get_value", "box_approach")) - 0.455) < 0.0001,
 		"EPL_PROFILE_MIGRATION_PRESERVES_OTHER_BALANCE_VALUES")
 	var migrated_config := ConfigFile.new()
 	_check(migrated_config.load("user://match_balance.cfg") == OK, "MIGRATED_BALANCE_CONFIG_LOADS")
-	_check(int(migrated_config.get_value("balance", "profile_version", 0)) == 2,
-		"EPL_PROFILE_MIGRATION_VERSION_PERSISTED")
+	_check(int(migrated_config.get_value("balance", "profile_version", 0)) == 3,
+		"SHOT_BAR_PROFILE_MIGRATION_VERSION_PERSISTED")
+	var custom_legacy_config := ConfigFile.new()
+	custom_legacy_config.set_value("balance", "profile_version", 2)
+	custom_legacy_config.set_value("balance", "shot_bar_base", 0.800)
+	custom_legacy_config.set_value("balance", "box_approach", 0.455)
+	_check(custom_legacy_config.save("user://match_balance.cfg") == OK, "CUSTOM_LEGACY_PROFILE_WRITTEN")
+	settings.call("_load_settings")
+	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.800) < 0.0001,
+		"SHOT_BAR_PROFILE_MIGRATION_PRESERVES_CUSTOM_VALUE")
 	var migration_reset: bool = settings.call("reset_defaults")
 	_check(migration_reset, "POST_MIGRATION_PROFILE_RESET")
 
@@ -154,11 +162,11 @@ func _run() -> void:
 	if saved_error == OK:
 		_check(absf(float(saved_config.get_value("balance", "shot_bar_base", 0.0)) - 0.900) < 0.0001,
 			"SETTING_VALUE_PERSISTED")
-		_check(int(saved_config.get_value("balance", "profile_version", 0)) == 2,
-			"EPL_CALIBRATION_PROFILE_VERSION_PERSISTED")
+		_check(int(saved_config.get_value("balance", "profile_version", 0)) == 3,
+			"SHOT_BAR_PROFILE_VERSION_PERSISTED")
 	var reset_ok: bool = settings.call("reset_defaults")
 	_check(reset_ok, "SETTING_DEFAULTS_RESET_SUCCEEDS")
-	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.855) < 0.0001,
+	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.700) < 0.0001,
 		"SETTING_DEFAULT_VALUE_RESTORED")
 	var box_max_saved: bool = settings.call("set_value", "box_approach", 0.480)
 	_check(box_max_saved, "BOX_APPROACH_MAXIMUM_SAVES")
