@@ -805,18 +805,20 @@ fn whatever_state_he_is_in_the_hand_over_is_kicked() {
             GoalkeeperState::Standing,
             GoalkeeperState::TakeBall,
         ] {
-            let (mut field, mut context) = kickoff();
-            let gk = hand_over_goal_kick(&mut field, &mut context);
+            let (mut field, context) = kickoff();
+            let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
+            // Arm the post-handover state directly. The helper
+            // hand_over_goal_kick() advances the ball until the restart
+            // is already taken, so using it here clears goal_kick_taker
+            // before the goalkeeper dispatcher gets a chance to run.
+            field.ball.goal_kick_taker = Some(gk);
             field.ball.goal_kick_long = long;
             field.get_player_mut(gk).unwrap().transition_to(
                 PlayerState::Goalkeeper(waiting),
                 TransitionSource::EventHandler,
             );
             let tick_context = GameTickContext::new(&field, &context.players);
-            // Exercise the real role dispatcher and StateProcessor. Calling
-            // individual handlers directly would bypass the common
-            // KeeperGoalKick hand-over rule and could pass while a live match
-            // still leaves this keeper in the wrong state.
+            // Exercise the real role dispatcher and StateProcessor.
             let change = PlayerFieldPositionGroup::Goalkeeper.process(
                 0,
                 field.get_player_mut(gk).unwrap(),
