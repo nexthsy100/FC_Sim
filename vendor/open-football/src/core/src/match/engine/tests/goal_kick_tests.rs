@@ -40,9 +40,8 @@ use crate::r#match::player::events::PlayerEvent;
 use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::transition::TransitionSource;
 use crate::r#match::{
-    GameTickContext, MatchContext, MatchField, MatchPlayerCollection, MatchRng,
-    PlayerSide, ResultMatchPositionData, StateProcessingContext,
-    events::EventCollection,
+    GameTickContext, MatchContext, MatchField, MatchPlayerCollection, MatchRng, PlayerSide,
+    ResultMatchPositionData, StateProcessingContext, events::EventCollection,
 };
 use nalgebra::Vector3;
 
@@ -129,7 +128,10 @@ fn a_shot_that_goes_wide_is_staged_at_the_goal_kick_spot() {
 
     let awaited = field.ball.awaiting_restart.expect("goal kick is armed");
     assert_eq!(awaited.taker_id, gk);
-    assert!(awaited.settled, "the dead ball is ready at its restart spot");
+    assert!(
+        awaited.settled,
+        "the dead ball is ready at its restart spot"
+    );
     assert!(awaited.take_from.is_none(), "there is no fetch leg");
     assert!(!awaited.carrying, "the keeper does not carry the ball back");
     assert_eq!(field.ball.position, awaited.spot);
@@ -159,8 +161,14 @@ fn the_keeper_and_team_are_queued_for_immediate_restart_placement() {
 
     let awaited = field.ball.awaiting_restart.expect("armed");
     assert_eq!(awaited.taker_id, gk);
-    assert!(field.ball.current_owner.is_none(), "dead ball stays unowned");
-    assert!(!field.ball.held_in_hands, "goal kick is placed on the grass");
+    assert!(
+        field.ball.current_owner.is_none(),
+        "dead ball stays unowned"
+    );
+    assert!(
+        !field.ball.held_in_hands,
+        "goal kick is placed on the grass"
+    );
     assert!(field.ball.pending_set_piece_teleport.is_some());
     assert!(
         field.ball.pending_restart_stations.len() >= 10,
@@ -202,17 +210,24 @@ fn a_ball_over_the_bar_is_placed_at_the_goal_area_restart_spot() {
     field.ball.position = Vector3::new(-1.0, 272.0, 3.4);
     field.ball.velocity = Vector3::new(-2.0, 0.0, 0.03);
     field.ball.current_owner = None;
-    field.ball.record_touch(shooter, team, context.current_tick(), true);
+    field
+        .ball
+        .record_touch(shooter, team, context.current_tick(), true);
 
     let mut events = EventCollection::with_capacity(4);
     let players = field.players.clone();
-    field.ball.check_over_goal(&mut context, &players, &mut events);
+    field
+        .ball
+        .check_over_goal(&mut context, &players, &mut events);
 
     let awaited = field.ball.awaiting_restart.expect("goal kick is armed");
     assert_eq!(awaited.taker_id, gk);
     assert!(field.ball.current_owner.is_none());
     assert_eq!(field.ball.position, awaited.spot);
-    assert_eq!(field.ball.position.z, 0.0, "the restart ball is placed on the grass");
+    assert_eq!(
+        field.ball.position.z, 0.0,
+        "the restart ball is placed on the grass"
+    );
     assert_eq!(field.ball.velocity, Vector3::zeros());
     assert!((40.0..=44.0).contains(&awaited.spot.x));
     assert!((awaited.spot.y - 272.0).abs() < 8.0);
@@ -247,10 +262,14 @@ fn the_goal_kick_ball_is_already_on_the_grass_when_staged() {
     field.ball.position = Vector3::new(-1.0, 272.0, 3.4);
     field.ball.velocity = Vector3::new(-2.0, 0.0, 0.03);
     field.ball.current_owner = None;
-    field.ball.record_touch(shooter, team, context.current_tick(), true);
+    field
+        .ball
+        .record_touch(shooter, team, context.current_tick(), true);
     let mut events = EventCollection::with_capacity(4);
     let players = field.players.clone();
-    field.ball.check_over_goal(&mut context, &players, &mut events);
+    field
+        .ball
+        .check_over_goal(&mut context, &players, &mut events);
 
     let restart = field.ball.awaiting_restart.expect("goal kick is armed");
     assert_eq!(field.ball.position, restart.spot);
