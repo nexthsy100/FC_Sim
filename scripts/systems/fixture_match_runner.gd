@@ -36,6 +36,23 @@ func _ready() -> void:
 	print("[FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY")
 
 
+func _attach_schedule_match_balance(payload_json: String, fixture_id: String) -> String:
+	var payload: Variant = JSON.parse_string(payload_json)
+	if not payload is Dictionary or payload.is_empty():
+		push_error("[FixtureMatchRunner] SCHEDULE_BALANCE_PAYLOAD_INVALID fixture_id=" + fixture_id)
+		return ""
+	var balance := MatchBalanceSettings.get_native_payload()
+	if balance.size() != 7:
+		push_error("[FixtureMatchRunner] SCHEDULE_BALANCE_SETTINGS_INVALID fixture_id=" + fixture_id
+			+ " keys=" + str(balance.keys()))
+		return ""
+	payload["__match_balance"] = balance
+	payload["__match_balance_scope"] = "SCHEDULE_FIXTURE"
+	print("[FixtureMatchRunner] MATCH_BALANCE_SNAPSHOT fixture=", fixture_id,
+		" values=", JSON.stringify(balance), " source=GAME_SETTINGS scope=SCHEDULE_FIXTURE")
+	return JSON.stringify(payload)
+
+
 func _competition_family_for_fixture(fixture: Dictionary) -> String:
 	var competition := str(fixture.get("competition_id", "")).strip_edges().to_upper()
 	if competition.begins_with("AFC") or competition.begins_with("ACL") \
@@ -464,6 +481,10 @@ func _simulate_until_date_impl(target_date: String, progress_callback: Callable 
 					" career_club_id=", career_club_id, " home=", fixture_home, " away=", fixture_away,
 					" log_profile=", "LIVE_DETAILED" if is_career_fixture else "SESSION_PROGRESS")
 				var fixture_state_payload := PlayerCareerState.get_native_state_payload([fixture_home, fixture_away])
+				fixture_state_payload = _attach_schedule_match_balance(fixture_state_payload, fixture_id)
+				if fixture_state_payload.is_empty():
+					_flush_simulation_saves()
+					return _matchday_failure("schedule_match_balance_payload_failed: " + fixture_id, fixture_id)
 				# Use the resumable native session API for every fixture. The former
 				# OTHER_CLUBS fast path ran an entire 90-minute match inside one
 				# synchronous GDExtension call and froze the Godot main thread.
