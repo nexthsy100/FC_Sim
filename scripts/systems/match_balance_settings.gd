@@ -3,7 +3,7 @@ extends Node
 ## Values are snapshotted into the live fixture payload at kickoff.
 
 const CONFIG_PATH := "user://match_balance.cfg"
-const PROFILE_VERSION := 2
+const PROFILE_VERSION := 3
 const VALUE_EPSILON := 0.00001
 # Completed 2025-26 English Premier League season, 380 matches.
 # Whole-match totals include both teams; conversion is goals / all shots.
@@ -18,7 +18,7 @@ const LEAGUE_REFERENCE_TARGETS := {
 	"goals_per_shot": 0.109956
 }
 const DEFAULTS := {
-	"shot_bar_base": 0.855,
+	"shot_bar_base": 0.700,
 	"shot_settle_ms": 900000.0,
 	"box_approach": 0.480,
 	"box_strike": 0.650,
@@ -136,8 +136,13 @@ func _load_settings() -> void:
 	elif error != ERR_FILE_NOT_FOUND:
 		push_warning("[MatchBalanceSettings] LOAD_FAILED error=%s fallback=CODE_DEFAULTS" % error_string(error))
 	if saved_profile_version < PROFILE_VERSION:
-		_values["shot_bar_base"] = DEFAULTS["shot_bar_base"]
+		# Move only the previous code default. Preserve a user's explicitly
+		# selected shot bar when it differs from the old 0.855 default.
+		var saved_shot_bar := float(config.get_value("balance", "shot_bar_base", 0.855))
+		var migrated_default := is_equal_approx(saved_shot_bar, 0.855)
+		if migrated_default:
+			_values["shot_bar_base"] = DEFAULTS["shot_bar_base"]
 		if _save_settings():
-			print("[MatchBalanceSettings] EPL_CALIBRATION_MIGRATED version=%s shot_bar_base=%.3f" % [PROFILE_VERSION, _values["shot_bar_base"]])
+			print("[MatchBalanceSettings] SHOT_BAR_PROFILE_MIGRATED version=%s shot_bar_base=%.3f migrated_default=%s" % [PROFILE_VERSION, _values["shot_bar_base"], migrated_default])
 	print("[MatchBalanceSettings] READY values=", JSON.stringify(_values),
 		" source=", "USER_CONFIG" if error == OK else "CODE_DEFAULT")
