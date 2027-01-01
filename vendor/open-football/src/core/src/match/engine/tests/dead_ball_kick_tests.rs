@@ -83,6 +83,10 @@ fn tick(field: &mut MatchField, context: &mut MatchContext) {
     FootballEngine::<840, 545>::game_tick(field, context, &mut data, &mut tick_context);
     context.increment_time();
     context.note_simulation_step();
+    // KeeperAction is scheduled on the live-physics clock, not the
+    // accelerated match clock or the general simulation clock. A test
+    // tick must advance the same clock as the production live-play loop.
+    context.note_physics_step();
 }
 
 fn side_of(offset: f32) -> i32 {
@@ -552,6 +556,18 @@ fn penalties_go_in_about_four_times_in_five() {
         ),
     );
     assert_eq!(c.unresolved, 0, "{c:#?}");
+    assert_eq!(
+        c.keeper_action_planned, c.kicks,
+        "every penalty must produce a committed keeper action: {c:#?}"
+    );
+    assert!(
+        c.keeper_action_launched > 0,
+        "the keeper planned dives but never launched one: {c:#?}"
+    );
+    assert!(
+        c.keeper_moved > 0,
+        "the keeper launched no measurable lateral movement: {c:#?}"
+    );
     // The woodwork may still keep one out; the keeper may not.
     assert_eq!(
         c.saved_wrong_way, 0,
