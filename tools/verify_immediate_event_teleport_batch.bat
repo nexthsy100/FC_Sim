@@ -195,7 +195,7 @@ echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [START] ROUND=!ROUND! MODULE=!MODULE!
 >>"%LOG%" echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [START] ROUND=!ROUND! MODULE=!MODULE!
 set "MODULE_STDOUT=!PROGRESS_BASE!_module_!RUN_ID!_stdout.txt"
 set "MODULE_STDERR=!PROGRESS_BASE!_module_!RUN_ID!_stderr.txt"
-powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_test_with_progress.ps1" -ManifestPath "%CORE%" -Filter "!MODULE!::" -LogPath "%LOG%" -ProgressPath "" -StdoutPath "!MODULE_STDOUT!" -StderrPath "!MODULE_STDERR!" -CaseLabel "MODULE !MODULE!" -ExpectedSamples 0 -ExpectedTests 0 -TestThreads 8
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_test_with_progress.ps1" -ManifestPath "%CORE%" -Filter "!MODULE!::" -LogPath "%LOG%" -StdoutPath "!MODULE_STDOUT!" -StderrPath "!MODULE_STDERR!" -CaseLabel "MODULE !MODULE!" -ExpectedSamples 0 -ExpectedTests 0 -TestThreads 8
 set "TEST_EXIT=!ERRORLEVEL!"
 >>"%LOG%" echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] MODULE_!MODULE!_EXIT_CODE=!TEST_EXIT!
 if not "!TEST_EXIT!"=="0" (
