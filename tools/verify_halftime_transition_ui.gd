@@ -15,9 +15,13 @@ func _run() -> void:
 	root.add_child(screen)
 	await process_frame
 
-	# Feed the same snapshot shape produced by the native engine when the
-	# FirstHalf -> HalfTime transition has completed.
-	screen.call("_begin_half_time_ui")
+	# Exercise the real live-snapshot handler with the native halftime
+	# snapshot shape. This UI-only test has no live native session, so the
+	# handler must present the popup without calling native relocation.
+	screen.call("_handle_live_snapshot", {
+		"half_time_waiting": true,
+		"match_phase": "HALF_TIME"
+	})
 	await process_frame
 
 	var dialog := screen.get_node_or_null("HalfTimeDialog") as AcceptDialog
@@ -40,8 +44,12 @@ func _run() -> void:
 		quit(1)
 		return
 
-	# A repeated waiting snapshot must not create duplicate dialogs.
-	screen.call("_handle_live_snapshot", {"half_time_waiting": true})
+	# A repeated waiting snapshot must not create duplicate dialogs or
+	# restart native relocation from the presentation-only test session.
+	screen.call("_handle_live_snapshot", {
+		"half_time_waiting": true,
+		"match_phase": "HALF_TIME"
+	})
 	await process_frame
 	var dialog_count := 0
 	for child in screen.get_children():
@@ -88,6 +96,6 @@ func _run() -> void:
 			quit(1)
 			return
 
-	print("HALFTIME_UI_PRESENTATION_OK dialog_visible=true start_button_disabled=true duplicate_guard=true lifecycle_phases=4 halftime_fulltime_stall_suppression=true native_session_required_for_relocation=true")
+	print("HALFTIME_UI_TRANSITION_OK live_snapshot_handler=true dialog_visible=true start_button_disabled=true duplicate_guard=true lifecycle_phases=4 halftime_fulltime_stall_suppression=true native_relocation_skipped_without_session=true")
 	screen.queue_free()
 	quit(0)
