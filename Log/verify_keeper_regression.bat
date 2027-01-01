@@ -55,7 +55,7 @@ echo [INFO] Running keeper-scope formatting check and all 12 regression modules.
 echo.
 
 echo [1/13] Keeper-scope Rust formatting check...
->>"%LOG_FILE%" echo [1/13] rustfmt --check --edition 2024 on eight audited keeper/restart files
+>>"%LOG_FILE%" echo [1/13] rustfmt --check --edition 2024 on expanded keeper/save/state/restart audit files
 rustfmt --check --edition 2024 ^
  "vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\shared\release.rs" ^
  "vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\skill\goalkeeper_skill.rs" ^
@@ -63,6 +63,12 @@ rustfmt --check --edition 2024 ^
  "vendor\open-football\src\core\src\match\engine\tests\keeper_release_tests.rs" ^
  "vendor\open-football\src\core\src\match\engine\tests\keeper_save_contact_tests.rs" ^
  "vendor\open-football\src\core\src\match\result\keeper_motion.rs" ^
+ "vendor\open-football\src\core\src\match\engine\ball\ball\contest\body.rs" ^
+ "vendor\open-football\src\core\src\match\engine\ball\ball\contest\save.rs" ^
+ "vendor\open-football\src\core\src\match\engine\ball\ball\mod.rs" ^
+ "vendor\open-football\src\core\src\match\engine\engine\resolve\save_credit.rs" ^
+ "vendor\open-football\src\core\src\match\engine\player\state.rs" ^
+ "vendor\open-football\src\core\src\match\engine\player\player.rs" ^
  "vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\shared\goal_kick.rs" ^
  "vendor\open-football\src\core\src\match\engine\tests\goal_kick_tests.rs" >>"%LOG_FILE%" 2>&1
 set "FMT_EXIT=%ERRORLEVEL%"
