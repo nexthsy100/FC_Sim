@@ -73,7 +73,7 @@ try {
     Add-LogText $StdoutPath
     Add-LogText $StderrPath
 
-    $output = [System.IO.File]::ReadAllText($StdoutPath) + "\`n" + [System.IO.File]::ReadAllText($StderrPath)
+    $output = [System.IO.File]::ReadAllText($StdoutPath) + [Environment]::NewLine + [System.IO.File]::ReadAllText($StderrPath)
 
     if ($process.ExitCode -ne 0) {
         exit $process.ExitCode
