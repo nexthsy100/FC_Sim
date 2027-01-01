@@ -5,12 +5,8 @@ use std::mem::take;
 
 use crate::club::staff::{CoachDecisionEngine, CoachLiveMatchContext};
 use crate::r#match::engine::coach::TacticalNeed;
-use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
 use crate::r#match::engine::flow::result::SubstitutionReason;
-use crate::r#match::engine::flow::touchline::SubstitutionBreak;
-use crate::r#match::engine::officiating::management::TimeWastingRestart;
 use crate::r#match::engine::player::injury::MatchInjury;
-use crate::r#match::engine::result::DeadTime;
 use crate::r#match::engine::sub_scoring::{LiveSubstitutionStats, SubScoring};
 use crate::r#match::engine::urgency::{BenchPressure, ChangeOpportunity, SubstitutionUrgency};
 use crate::r#match::field::MatchField;
@@ -897,16 +893,10 @@ impl Substitutions {
         }
     }
 
-    /// Execute a single substitution: save stats, swap players, update
-    /// context, and open the window the change is PLAYED OUT in.
-    ///
-    /// The roster half is unchanged and still happens here, on the tick the
-    /// decision is made — see the module note on
-    /// [`changeover`](super::super::flow::touchline::changeover) for
-    /// why the two halves cannot be reordered. What is new is the last block:
-    /// the two men are left standing at either end of a walk, play is stopped
-    /// for the beats the camera spends on them, and nothing else on the pitch
-    /// moves while it does.
+    /// Execute a single substitution as one immediate event transition:
+    /// save stats, swap the roster, place the incoming player in the inherited
+    /// tactical slot, and update the match context. No walk-on window or
+    /// dead-time pause is opened.
     fn execute_substitution(
         field: &mut MatchField,
         context: &mut MatchContext,
@@ -915,12 +905,9 @@ impl Substitutions {
         player_in_id: u32,
         reason: SubstitutionReason,
     ) -> bool {
-        // The slot the man replacing him is inheriting, read before the swap
-        // consumes him and needed only to draw the change.
-        // During a penalty restart, the outgoing player is already standing
-        // in the referee-approved penalty shape. The incoming player must
-        // inherit that live station, not the player's ordinary formation
-        // start_position (which can be far away and cause a long walk).
+        // Capture the outgoing player's destination before the roster swap.
+        // During a penalty restart he is already on the referee-approved
+        // station, which the incoming player must inherit exactly.
         let restart_origin = field
             .ball
             .awaiting_restart
@@ -929,13 +916,7 @@ impl Substitutions {
         let departure = field
             .get_player(player_out_id)
             .map(|p| Self::substitution_slot(p.position, p.start_position, restart_origin));
-        let dawdle = field.get_player(player_out_id).map_or(0, |p| {
-            context.time_wasting_delay_ms(
-                team_id,
-                p.skills.mental.aggression,
-                TimeWastingRestart::Substitution,
-            )
-        });
+
 
         // Save subbed-out player's stats before they're replaced. Minutes
         // are computed from the player's entry tick so a 60th-minute sub-
@@ -951,13 +932,10 @@ impl Substitutions {
         // the same point — he waits on it and the man he is replacing runs to
         // it — so it is worked out once, here, where the window is in reach.
         let is_home = team_id == field.home_team_id;
-        let waits_at = (!MatchContext::sub_walk_off()).then(|| {
-            let waiting = context
-                .substitution_break
-                .as_ref()
-                .map_or(0, |window| window.waiting_for(is_home));
-            Bench::entry_gate(&field.size, is_home, waiting)
-        });
+        // A substitution is an event transition, not a timed walk-on
+        // sequence. The incoming player is placed directly in the vacated
+        // tactical slot by MatchField::substitute_player.
+        let waits_at = None;
         if !field.substitute_player(player_out_id, player_in_id, waits_at) {
             return false;
         }
@@ -992,6 +970,20 @@ impl Substitutions {
             // went up; a forced medical / emergency replacement walks
             // on cold and pays a larger settling penalty.
             player_in.entered_cold = reason.is_forced();
+        }
+
+        // Place the replacement directly in the slot vacated by the outgoing
+        // player. On a penalty restart this is the already-formed live station,
+        // not the ordinary formation origin.
+        if let (Some(slot), Some(player_in)) =
+            (departure, field.get_player_mut(player_in_id))
+        {
+            player_in.position = slot;
+            player_in.velocity = nalgebra::Vector3::zeros();
+            player_in.in_state_time = 0;
+            if restart_origin == Some(PassOriginRestart::Penalty) {
+                player_in.set_piece_station = Some(slot);
+            }
         }
         if let Some(player_in) = field.get_player(player_in_id) {
             context.seed_psychology(player_in);
@@ -1039,19 +1031,6 @@ impl Substitutions {
         if reason.is_forced() {
             context.coach_for_team_mut(team_id).on_forced_change();
         }
-        // A side ahead late takes its time coming off, and the restart
-        // waits for it.
-        if dawdle > 0
-            && let Some(restart) = field.ball.awaiting_restart.as_mut()
-        {
-            restart.hold_until(
-                DeadTime::Delay,
-                context.current_tick() + dawdle / MATCH_TIME_INCREMENT_MS,
-            );
-            context
-                .time_wasting
-                .note_delay(team_id == field.home_team_id, dawdle);
-        }
         context.players.remove_player(player_out_id);
         // Active XI changed — invalidate cached per-team skill
         // composites so the next tactical refresh re-walks the
@@ -1079,34 +1058,6 @@ impl Substitutions {
                 .find(|s| s.team_id == team_id)
         {
             squad.substitute_entered(player_in_id, slot);
-        }
-
-        // And now the part anybody watching actually sees. The roster has
-        // changed; the two men have not moved yet. Open a window if this is
-        // the first change of the stoppage — a double change on the same
-        // whistle shares one — and put the pair in it.
-        if let (Some(slot), Some(gate)) = (departure, waits_at) {
-            let now = context.total_match_time;
-            if context.substitution_break.is_none() {
-                context.substitution_break = Some(SubstitutionBreak::open(now));
-            }
-            if let Some(window) = context.substitution_break.as_mut() {
-                window.stage(
-                    is_home,
-                    player_out_id,
-                    player_in_id,
-                    gate,
-                    slot,
-                    restart_origin == Some(PassOriginRestart::Penalty),
-                );
-                // Play stops until the window closes, which is when the last
-                // man is on — the pause is armed for the ceiling and pulled
-                // back by `close`. Same field the post-goal pause uses, and
-                // the two can never overlap: the substitution pass sits below
-                // that pause's `continue` in the match loop, and no goal can
-                // be scored inside a window with no ball physics in it.
-                context.dead_ball_until_ms = context.dead_ball_until_ms.max(window.resume_at_ms());
-            }
         }
 
         true

@@ -20,7 +20,7 @@ use crate::r#match::engine::ball::ball::frame_trace::FrameTrace;
 use crate::r#match::engine::ball::ball::goal_kick_diag::GoalKickCensus;
 use crate::r#match::engine::ball::ball::runoff::ExitAxis;
 use crate::r#match::engine::ball::ball::{
-    AwaitedRestart, Ball, GoalKickRunUp, PhaseOrigin, RestartHold, RestartQuiet, RunOff, RunUpPhase,
+    AwaitedRestart, Ball, GoalKickRunUp, PhaseOrigin, RestartQuiet, RunOff, RunUpPhase,
 };
 use crate::r#match::engine::corner_shape::CornerShape;
 use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
@@ -361,11 +361,12 @@ impl Ball {
         events.add_ball_event(BallEvent::TakeMe(thrower_id));
     }
 
-    /// One tick of a dead ball waiting for its taker.
+    /// Resolve an already-staged dead-ball restart.
     ///
-    /// Pins the ball where it lies, hands it over the moment he arrives,
-    /// and falls back to the old teleport if he never does. Runs BEFORE
-    /// ownership so nothing can claim a ball that is out of play.
+    /// The engine's mutable-player staging pass has placed the ball, taker,
+    /// and restart shape on the award tick. This method performs the handover
+    /// on the next ball update without a run-out, fetch, carry, routine, or
+    /// formation wait.
     ///
     /// Which goal a corner taken from `spot` is attacking, as an x
     /// coordinate. The kick is taken from the byline of the goal being
@@ -451,9 +452,8 @@ impl Ball {
     }
 
     /// **Play stopped with the ball live**, for an injured player: the ball
-    /// goes dead where it is and is dropped to `taker_id` once the hold is
-    /// over.
-    pub fn stop_for_drop_ball(&mut self, taker_id: u32, walk: f32, tick: u64, hold: RestartHold) {
+    /// goes dead where it is and is dropped to `taker_id` immediately.
+    pub fn stop_for_drop_ball(&mut self, taker_id: u32, tick: u64) {
         let spot = Vector3::new(
             self.position.x.clamp(0.0, self.field_width),
             self.position.y.clamp(0.0, self.field_height),
@@ -470,9 +470,9 @@ impl Ball {
             carrying: false,
             origin: PassOriginRestart::DropBall,
             awarded_tick: tick,
-            patience_ticks: AwaitedRestart::patience_for(walk),
+            patience_ticks: AwaitedRestart::PATIENCE_TICKS,
             settled_tick: None,
-            hold: Some(hold),
+            hold: None,
             quiet: RestartQuiet::default(),
         });
     }
@@ -608,11 +608,28 @@ impl Ball {
             }
         }
 
-        if !self.tick_restart_run_out(&mut await_state, context, taker, events) {
-            return;
-        }
-        self.pin_dead_ball(&mut await_state, taker);
-        let progress = self.restart_progress(&mut await_state, context, players, taker);
+        // The award has already been staged by the engine's mutable-player
+        // pass. Resolve any distinct legal take-from point now; never run a
+        // dead-ball chase, carry, routine, or formation wait.
+        let target = await_state.take_from.take().unwrap_or(await_state.spot);
+        await_state.spot = target;
+        await_state.settled = true;
+        await_state.carrying = false;
+        await_state.settled_tick = Some(context.current_tick());
+        self.position = Vector3::new(target.x, target.y, 0.0);
+        self.velocity = Vector3::zeros();
+        self.spin = Vector3::zeros();
+        self.awaiting_restart = Some(await_state);
+        let progress = RestartProgress {
+            now: context.current_tick(),
+            range: 0.0,
+            waited: 0,
+            arrived: true,
+            settled_at: Some(context.current_tick()),
+            routine_done: true,
+            formed: true,
+            expired: false,
+        };
 
         // Bounded, diagnostic-only census for delayed dead-ball restarts.
         // One sample per second; no gameplay state is changed.
@@ -678,17 +695,22 @@ impl Ball {
             }
         }
 
-        if self.tick_goal_kick_run_up(&mut await_state, taker, &progress, players, context, events)
-        {
-            return;
-        }
-        if self.restart_routine_wait(&mut await_state, taker, &progress, context, events) {
-            return;
-        }
-        if self.restart_hold(&mut await_state, taker, context, events) {
-            return;
-        }
-        self.hand_over_restart(await_state, taker, &progress, context, events);
+        let goal_kick_long = await_state.origin == PassOriginRestart::GoalKick
+            && KeeperGoalKick::goes_long_at_spot(
+                taker,
+                await_state.spot,
+                players,
+                context.tactical_for_team(taker.team_id).build_up_patience,
+                (context.total_match_time / 60_000) as u32,
+            );
+        self.hand_over_restart(
+            await_state,
+            taker,
+            &progress,
+            goal_kick_long,
+            context,
+            events,
+        );
     }
 
     /// Substituted or sent off between the award and now. Drop the restart
@@ -1323,6 +1345,7 @@ impl Ball {
         mut await_state: AwaitedRestart,
         taker: &MatchPlayer,
         progress: &RestartProgress,
+        goal_kick_long: bool,
         context: &mut MatchContext,
         events: &mut EventCollection,
     ) {
@@ -1358,9 +1381,9 @@ impl Ball {
         context.tally.note_restart(await_state.origin);
 
         self.awaiting_restart = None;
-        // A goal kick reached off a run-up is kicked long — recorded for
-        // the keeper's state machine, which reads it on this same tick.
-        self.goal_kick_long = self.goal_kick_run_up.is_some();
+        // Decide long/short from the actual keeper, teammates and pressure
+        // at the placed restart spot; a presentation run-up is not required.
+        self.goal_kick_long = goal_kick_long;
         self.goal_kick_run_up = None;
         // Play restarts HERE. The stall detector measures how long the
         // ball has sat in one place, and it was paused rather than reset

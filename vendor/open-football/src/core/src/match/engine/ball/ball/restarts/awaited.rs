@@ -295,108 +295,45 @@ impl PhaseOrigin {
 /// [`Self::spot`] follows the ball through all three; [`Self::take_from`]
 /// is the point the kick or the throw is legally taken from, captured at
 /// the crossing and fixed from then on.
+/// **A dead-ball restart awaiting its immediate ownership handover.**
+///
+/// The event handler records the taker, awarded location and restart origin.
+/// The mutable-player staging pass then places the ball, taker and legal
+/// restart shape in the same event tick. On the next ball update the restart
+/// is handed over; no run-out, fetch, carry, patience timeout, routine or
+/// formation wait is part of the active FC_Sim path.
+///
+/// `take_from` preserves a distinct legal location when the ball's final
+/// restart point differs from where it crossed the boundary (notably the
+/// corner arc). The staging pass resolves that point immediately.
 #[derive(Debug, Clone, Copy)]
 pub struct AwaitedRestart {
     /// Who is taking it.
     pub taker_id: u32,
-    /// Where the ball is and where he has to get to.
-    ///
-    /// Provisional while [`Self::settled`] is false: the ball is still
-    /// rolling out and this is rewritten to follow it every tick. Latched
-    /// the moment it stops, which is also when [`Self::patience_ticks`] is
-    /// recomputed against the distance the taker actually has to cover.
+    /// Final legal restart location after same-tick event placement.
     pub spot: Vector3<f32>,
-    /// Where the restart must be TAKEN from, when that is not where the
-    /// ball came to rest — so the taker has to bring it there.
-    ///
-    /// **This used to be the corner's alone**, because the corner was the
-    /// only restart whose ball did not die where it was taken from: it is
-    /// taken from the ARC while the ball goes out anywhere along the
-    /// byline, a measured mean of 220 u — **27.5 m** — away.
-    ///
-    /// Now every restart has one, because no restart's ball dies where it
-    /// is taken from any more. A ball put out of play crosses the line and
-    /// keeps going ([`RunOff`]); the legal spot is the point it crossed at,
-    /// and the taker has to go out into the run-off, pick it up, and bring
-    /// it back to that point. Law 15 has the throw taken "from the point
-    /// where it crossed the touchline" and Law 16 puts the goal kick in the
-    /// goal area — neither of them is "wherever it finished rolling".
-    ///
-    /// Consumed on arrival: the taker picks the ball up, `spot` becomes
-    /// this point and [`Self::carrying`] goes up, so the second leg reuses
-    /// the same wait, the same nudge and the same backstop as the first.
+    /// Optional legal take-from point when it differs from the award spot,
+    /// for example the corner arc. The event staging pass consumes it
+    /// immediately and moves both ball and taker to this location.
     pub take_from: Option<Vector3<f32>>,
-    /// False while the ball is still running out of play.
-    ///
-    /// The award happens on the tick the ball crosses the line and not one
-    /// tick later, because everything that keeps a dead ball dead —
-    /// `RestartHold`, [`DeadBall`], the dispatcher's allow-list — keys off
-    /// `awaiting_restart` being set. Defer it and the ball spends its
-    /// run-out as a live loose ball outside the pitch with `TakeMe` signals
-    /// sending the nearest man of either side at it.
-    ///
-    /// So the restart is armed first and the ball rolls afterwards, and
-    /// this is the flag that says which of the two is happening. While it
-    /// is false [`Ball::tick_awaited_restart`] integrates the physics
-    /// instead of pinning the ball, and the taker's arrival test is held
-    /// off — he must not pick up a ball that is still moving.
+    /// Compatibility flag. Active FC_Sim restart staging sets this true
+    /// immediately; there is no ball run-out phase.
     pub settled: bool,
-    /// True once he has reached the ball and is carrying it to `spot`.
-    ///
-    /// While it is set the ball rides on him rather than lying on the
-    /// spot — he is walking to the flag with it, which is what a corner
-    /// taker does — and [`SetPieceHold`](crate::r#match::player::strategies::
-    /// common::states::SetPieceHold) steers him there, because everything
-    /// that normally moves a player toward a ball reads this one as
-    /// already reached.
+    /// Compatibility flag. Active FC_Sim restart staging sets this false;
+    /// the ball is placed at the legal spot rather than carried there.
     pub carrying: bool,
     /// Which restart this is, re-applied when he arrives — the origin
     /// decides offside exemption and how the delivery is scored.
     pub origin: PassOriginRestart,
     /// The tick it was awarded on, for the patience bound.
     pub awarded_tick: u64,
-    /// How long THIS restart waits, in engine ticks.
-    ///
-    /// A throw-in's taker is chosen for being near the ball —
-    /// `ThrowIn::pick_thrower` weights distance at half the score — so the
-    /// walk is short by construction and one constant covers it. A goal
-    /// kick's taker is not chosen at all: it is the goalkeeper, and he is
-    /// wherever the shot that went out of play left him, which can be the
-    /// far post at the end of a dive. `run_for_ball` will not interrupt a
-    /// dive either (it is a committed action), so up to 1.8 s of the wait
-    /// can be spent before he takes his first step towards it.
-    ///
-    /// Measured with the flat 5 s bound: 11.2% of goal kicks timed out with
-    /// the keeper still **15.1 m** short, and a timeout is the teleport
-    /// this whole mechanism exists to avoid. See [`Self::patience_for`].
+    /// Legacy fallback ceiling retained for diagnostics and compatibility.
+    /// The immediate restart resolver does not wait for this value.
     pub patience_ticks: u64,
-    /// The tick the taker got to the spot with nothing left to do but
-    /// wait for his team-mates. `None` until he arrives.
-    ///
-    /// # Why a corner needs a leg the other restarts do not
-    ///
-    /// A throw-in is ready when the taker is: it needs a thrower and a
-    /// ball. A CORNER needs five runners in the box, and they are 60-80 m
-    /// away when it is awarded. A free kick and a penalty wait for the
-    /// opponents to stand off, and a goal kick for them to leave the area
-    /// and for his own side to stop getting into shape.
-    ///
-    /// Taking the kick the moment the taker was ready is what kept the
-    /// walked corner switched off: measured over 60 matches at level 14,
-    /// the attacking box at the delivery read **3.5 against a placed
-    /// corner's 5.4** and a real 5-7, and the defending box's worst case
-    /// fell from 7 to 2. The taker was ready in a couple of seconds after
-    /// a short fetch, which is nowhere near long enough for the shape to
-    /// arrive — so the kick was struck into an empty box.
-    ///
-    /// A real taker stands over the ball and waits, and that is all this
-    /// is: the arrival test is satisfied, the ball is on the arc, and the
-    /// restart holds until [`Self::CORNER_BOX_TARGET`] attackers are in
-    /// the penalty area or [`Self::CORNER_SETUP_CEILING`] expires.
+    /// Tick on which the legal restart location was staged; diagnostics only.
     pub settled_tick: Option<u64>,
-    /// Something other than the taker is keeping this restart from being
-    /// taken — the referee booking somebody, or a side slowing its own
-    /// restart down — until a given tick. See [`RestartHold`].
+    /// Legacy hold metadata. The immediate FC_Sim resolver does not delay
+    /// handover for this value.
     pub hold: Option<RestartHold>,
     /// Whether the taker's side has stopped getting into shape. See
     /// [`RestartQuiet`].

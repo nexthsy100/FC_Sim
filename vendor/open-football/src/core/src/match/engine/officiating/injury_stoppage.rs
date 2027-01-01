@@ -1,15 +1,11 @@
 //! **The referee stops play for an injured player.**
 //!
 //! A knock is played on — the player gets up by himself. Anything worse
-//! stops the match: if the ball is already dead the restart waits for the
-//! physio, and if it is live the referee stops play and restarts with a
-//! drop ball once the player has been treated. Either way the wait is
-//! treatment time, which the referee adds back.
+//! stops play and, if the ball was live, awards an immediate drop ball at the
+//! stopped location. Treatment is handled by the injury and substitution
+//! systems; it does not add a timed pause to the match restart.
 
-use crate::r#match::engine::ball::ball::RestartHold;
-use crate::r#match::engine::flow::context::MATCH_CLOCK_STEP_MS;
-use crate::r#match::engine::player::injury::{InjuryGrade, InjuryRisk};
-use crate::r#match::engine::result::DeadTime;
+use crate::r#match::engine::player::injury::InjuryGrade;
 use crate::r#match::{MatchContext, MatchField, PlayerSide};
 use nalgebra::Vector3;
 
@@ -21,12 +17,9 @@ impl InjuryStoppage {
             return;
         }
         let now = context.current_tick();
-        let hold = RestartHold {
-            until_tick: now + InjuryRisk::treatment_ms(severity) / MATCH_CLOCK_STEP_MS,
-            reason: DeadTime::Treatment,
-        };
-        if let Some(restart) = field.ball.awaiting_restart.as_mut() {
-            restart.hold_until(hold.reason, hold.until_tick);
+        if field.ball.awaiting_restart.is_some() {
+            // An existing restart is already placed. An injury may update the
+            // injury ledger, but it must not add a treatment-time hold.
             return;
         }
         // A goal is its own stoppage; the celebration window covers it.
@@ -36,10 +29,7 @@ impl InjuryStoppage {
         let Some(taker) = Self::drop_ball_taker(field, context) else {
             return;
         };
-        let walk = field
-            .get_player(taker)
-            .map_or(0.0, |p| (p.position - field.ball.position).magnitude());
-        field.ball.stop_for_drop_ball(taker, walk, now, hold);
+        field.ball.stop_for_drop_ball(taker, now);
     }
 
     /// Law 8: dropped to the defending goalkeeper when play stopped inside

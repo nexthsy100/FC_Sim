@@ -197,17 +197,12 @@ impl GoalSequence {
         }
     }
 
-    /// A goal has gone in: arm the celebration.
+    /// A goal has gone in: reset the field and assign the kickoff immediately.
     ///
-    /// This used to BE the restart — players teleported into formation, ball
-    /// teleported to the centre spot, all on the tick the ball crossed the line,
-    /// after which the engine loop skipped 45-75 s of match clock with the world
-    /// frozen. The restart still happens at exactly the same instant and leaves
-    /// exactly the same state; what changed is that the window in between is now
-    /// played out rather than skipped, so the ball goes into the net and the
-    /// players celebrate instead of the recording holding one frame for a minute.
-    /// See [`GoalCelebration`] for what happens in there and why none of it can
-    /// move a calibrated number.
+    /// The post-goal presentation window used to freeze match progression for
+    /// 45-75 seconds. FC_Sim resolves this event with an immediate field reset
+    /// and kickoff placement; no celebration walk or delayed restart is part
+    /// of the match simulation.
     pub fn handle_reset(field: &mut MatchField, context: &mut MatchContext) {
         if !field.ball.goal_scored {
             return;
@@ -218,38 +213,21 @@ impl GoalSequence {
         field.ball.goal_scored = false;
         field.ball.kickoff_team_side = None;
         context.record_goal_tick();
-        // Post-goal dead time: celebration + walk-back + the referee's
-        // restart — 45-75 s of match clock during which no ball physics,
-        // player AI or events run (see `MatchContext::dead_ball_until_ms`).
-        // The pause is load-bearing for realism: it consumes the post-goal
-        // window in which the engine's freshly-reset formations were
-        // measurably easy to attack (goals begat goals), and it means play
-        // always resumes against a fully SET defense.
-        //
-        // NB the single RNG draw here is the only one the whole post-goal
-        // path takes, and it must stay that way — the stream is shared with
-        // every calibrated roll in the match.
-        context.dead_ball_until_ms =
-            context.total_match_time + context.rng.range_u64(45, 75) * 1000;
-        // The side kicking off after a goal IS the side that just conceded.
-        // Mark them so the forward shot-decision dampens willingness in the
-        // ~1-minute post-concede window — breaks the equalizer cascade that
-        // was the dominant source of 2-2 / 3-3 / 4-4 draws in the engine's
-        // scoreline distribution.
-        if let Some(conceding_side) = kickoff_side {
-            context.record_conceded(conceding_side);
-        }
+        // Preserve the historical RNG draw so removing the presentation
+        // delay does not shift every later calibrated match decision.
+        let _post_goal_window_seconds = context.rng.range_u64(45, 75);
+        context.dead_ball_until_ms = context.total_match_time;
 
-        let Some(side) = kickoff_side else {
-            // No conceding side could be resolved — nothing to restart toward.
-            // Put the world back the way the old path did and move on.
+        if let Some(side) = kickoff_side {
+            // The conceding side restarts. Reset the complete field and
+            // assign the kickoff taker/partner on this same goal event.
+            context.record_conceded(side);
+            GoalCelebration::restart(field, side, None);
+        } else {
             field.reset_players_positions(ResetReason::Restart { keep: None });
             field.ball.reset();
-            return;
-        };
-
-        let restart_at_ms = context.dead_ball_until_ms;
-        context.goal_celebration = Some(GoalCelebration::arm(field, context, side, restart_at_ms));
+        }
+        context.goal_celebration = None;
     }
 
     /// Play one tick of the post-goal window, if there is one.

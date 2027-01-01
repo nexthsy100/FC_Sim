@@ -24,6 +24,8 @@ use crate::r#match::{
 use crate::{PlayerFieldPositionGroup, PlayerSkills};
 use nalgebra::Vector3;
 use std::env::var;
+use std::fs::OpenOptions;
+use std::io::Write;
 use std::ops::Range;
 use std::thread;
 
@@ -160,6 +162,31 @@ fn levelled(team_id: u32, base_id: u32, level: f32) -> MatchSquad {
     squad
 }
 
+/// Per-round seed offset supplied by the local 20-run regression batch.
+/// Each round samples a fresh seed range without changing sample counts or
+/// statistical acceptance thresholds.
+fn seed_offset() -> u64 {
+    var("FC_SIM_EVENT_TEST_SEED_OFFSET")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0)
+}
+
+/// Preserve one raw statistical summary per test execution. The local
+/// regression batch aggregates these rows across fresh seed ranges.
+fn record_batch_result(test: &str, samples: u64, metrics: &str) {
+    let Ok(path) = var("FC_SIM_EVENT_TEST_RESULTS_FILE") else {
+        return;
+    };
+    let row = format!(
+        "{test}|{}|{samples}|{metrics}\n",
+        seed_offset()
+    );
+    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
+        let _ = file.write_all(row.as_bytes());
+    }
+}
+
 fn pitch(level: f32, seed: u64) -> (MatchField, MatchContext) {
     let home = levelled(1, 100, level);
     let away = levelled(2, 300, level);
@@ -167,7 +194,7 @@ fn pitch(level: f32, seed: u64) -> (MatchField, MatchContext) {
     let mut field = MatchField::new(840, 545, home, away);
     let mut context = MatchContext::new(&field, players, Score::new(1, 2), false, false);
     context.total_match_time = 60 * 60_000;
-    context.rng = MatchRng::from_seed(seed);
+    context.rng = MatchRng::from_seed(seed.wrapping_add(seed_offset()));
     // The kickoff reading a match takes, so skills are read against the
     // standard of these two sides.
     let possession = TeamPossession::read(&field);
@@ -351,9 +378,9 @@ impl Census {
 
 #[test]
 fn nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick() {
-    // From the kickoff shape nobody is in the area at the award, and the
-    // nearest defenders walk into it towards the ball while the taker
-    // comes from his own half.
+    // From the kickoff shape nobody is in the area at the award. The
+    // restart staging pass snaps the taker and all legal stations before
+    // the penalty is handed over.
     let (mut field, mut context) = pitch(14.0, 0x9E4A_0006);
     assert_eq!(
         award(&mut field, &mut context, PENALTY_FOUL),
@@ -390,6 +417,14 @@ fn nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick() {
 #[test]
 fn penalties_go_in_about_four_times_in_five() {
     let c = Census::of(14.0, 0..80);
+    record_batch_result(
+        "penalties_go_in_about_four_times_in_five",
+        c.kicks as u64,
+        &format!(
+            "goals={};saved={};missed={};unresolved={};on_frame={}",
+            c.goals, c.saved, c.missed, c.unresolved, c.on_frame
+        ),
+    );
     assert_eq!(c.unresolved, 0, "{c:#?}");
     // The woodwork may still keep one out; the keeper may not.
     assert_eq!(
@@ -558,6 +593,14 @@ fn free_kick_census() {
 #[test]
 fn a_free_kick_is_struck_or_played_and_never_carried() {
     let c = FreeKickCensus::of(14.0, 0..30);
+    record_batch_result(
+        "a_free_kick_is_struck_or_played_and_never_carried",
+        c.kicks as u64,
+        &format!(
+            "played={};blocked={};saved={};missed={};goals={};unresolved={}",
+            c.played, c.blocked, c.saved, c.missed, c.goals, c.unresolved
+        ),
+    );
     assert_eq!(c.unresolved, 0, "{c:#?}");
     assert_eq!(c.played + c.shots(), c.kicks, "{c:#?}");
     let shot = c.shots() as f32 / c.kicks as f32;
@@ -872,6 +915,13 @@ fn corner_first_contact_timing_diagnostic() {
         .iter()
         .filter(|p| p.first_contact_player_id.is_none())
         .count();
+    record_batch_result(
+        "corner_first_contact_timing_diagnostic",
+        samples.len() as u64,
+        &format!(
+            "attacker={attacker};defender={defender};keeper={keeper};no_contact={no_contact}"
+        ),
+    );
     let delays: Vec<u32> = samples
         .iter()
         .filter_map(|p| p.first_contact_after_kick)
@@ -947,6 +997,14 @@ fn corner_first_contact_timing_diagnostic() {
 #[test]
 fn a_corner_is_kicked_by_its_taker_and_delivered_into_the_box() {
     let c = CornerCensus::of(14.0, 0..24);
+    record_batch_result(
+        "a_corner_is_kicked_by_its_taker_and_delivered_into_the_box",
+        c.corners as u64,
+        &format!(
+            "kicked={};lofted={};attacker_first={};defender_first={};keeper_first={};shots={};goals={}",
+            c.kicked, c.lofted, c.attacker_first, c.defender_first, c.keeper_first, c.shots, c.goals
+        ),
+    );
     assert_eq!(c.kicked, c.corners, "{c:#?}");
     let on_the_deck = c.by_routine[3].0 + c.by_routine[4].0;
     assert_eq!(c.lofted + on_the_deck, c.corners, "{c:#?}");
@@ -959,6 +1017,14 @@ fn corners_bring_shots_without_the_keeper_owning_the_box() {
     // Use the larger sample so this regression tests the delivery pattern,
     // not small-sample variance.
     let c = CornerCensus::of(14.0, 0..1_000);
+    record_batch_result(
+        "corners_bring_shots_without_the_keeper_owning_the_box",
+        c.corners as u64,
+        &format!(
+            "kicked={};lofted={};attacker_first={};defender_first={};keeper_first={};shots={};blocked={};saved={};goals={}",
+            c.kicked, c.lofted, c.attacker_first, c.defender_first, c.keeper_first, c.shots, c.blocked, c.saved, c.goals
+        ),
+    );
     let shot = c.share(c.shots);
     let keeper = c.share(c.keeper_first);
     assert!((6.0..=45.0).contains(&shot), "shot {shot:.1}%: {c:#?}");

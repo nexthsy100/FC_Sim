@@ -3,8 +3,10 @@
 //! station lifecycle: arming it, probing the box under `match-logs`, and
 //! sweeping it once the corner is over.
 //!
-//! The ball cannot move other players, so it records the intent and this
-//! file drains it on the next tick, when `&mut field.players` is in hand.
+//! The ball cannot move other players, so it records the intent. The tick
+//! driver drains it immediately after ball resolution or event dispatch,
+//! when `&mut field.players` is in hand; the taker and the complete restart
+//! shape are therefore placed in the same event tick.
 
 use crate::r#match::PassOriginRestart;
 use crate::r#match::defenders::states::DefenderState;
@@ -154,6 +156,50 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         }
 
         Self::keep_opponents_off(field);
+
+        // Every awarded restart is an atomic placement, not a player chase.
+        // Corner kicks may have a distinct legal take_from (the arc); all
+        // other restarts use their awarded spot. Apply this after the shape
+        // planner so the taker is the final authority at the ball.
+        if let Some(mut restart) = field.ball.awaiting_restart {
+            let target = restart.take_from.take().unwrap_or(restart.spot);
+            restart.spot = target;
+            restart.settled = true;
+            restart.carrying = false;
+            restart.settled_tick = Some(restart.awarded_tick);
+            field.ball.awaiting_restart = Some(restart);
+            field.ball.position = Vector3::new(target.x, target.y, 0.0);
+            field.ball.velocity = Vector3::zeros();
+            field.ball.spin = Vector3::zeros();
+            field.ball.current_owner = None;
+
+            if let Some(idx) = field.player_index(restart.taker_id)
+                && !field.players[idx].off_pitch
+            {
+                let player = &mut field.players[idx];
+                let from = player.position;
+                let moved = (from - target).norm_squared() > 0.01
+                    || player.velocity.norm_squared() > 0.0001;
+                if moved {
+                    #[cfg(feature = "match-logs")]
+                    {
+                        tc::PlayerTeleportCensus::note_firing(tc::PSITE_SET_PIECE);
+                        tc::PlayerTeleportCensus::note(tc::PSITE_SET_PIECE, from, target);
+                        println!(
+                            "[FC_Sim][RESTART_POSITION] event=IMMEDIATE origin={:?} player_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2}",
+                            restart.origin, player.id, from.x, from.y, target.x, target.y,
+                        );
+                    }
+                }
+                player.position = target;
+                player.velocity = Vector3::zeros();
+                player.in_state_time = 0;
+                if player.set_piece_station.is_some() {
+                    player.set_piece_station = Some(target);
+                }
+            }
+        }
+
         Self::clear_expired_corner_stations(field);
     }
 

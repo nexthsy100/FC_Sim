@@ -172,10 +172,15 @@ fn penalty_stations_stay_snapped_through_light_tick_movement() {
         &mut field,
         &mut context,
     );
-    assert_eq!(
-        field.ball.awaiting_restart.map(|restart| restart.origin),
-        Some(PassOriginRestart::Penalty)
-    );
+    let awarded = field.ball.awaiting_restart.expect("penalty is armed");
+    assert_eq!(awarded.origin, PassOriginRestart::Penalty);
+    let taker_id = awarded.taker_id;
+    let target = awarded.spot;
+    FootballEngine::<840, 545>::apply_pending_set_piece_teleport(&mut field);
+    let taker = field.get_player(taker_id).expect("penalty taker is on pitch");
+    assert!((taker.position - target).norm() < 0.01);
+    assert_eq!(taker.velocity, Vector3::zeros());
+    assert_eq!(field.ball.position, target);
 
     let mut match_data = ResultMatchPositionData::empty();
     let mut tick_context = GameTickContext::new(&field, &context.players);
@@ -185,6 +190,9 @@ fn penalty_stations_stay_snapped_through_light_tick_movement() {
         &mut match_data,
         &mut tick_context,
     );
+
+    assert!(field.ball.awaiting_restart.is_none());
+    assert_eq!(field.ball.current_owner, Some(taker_id));
 
     let stations: Vec<(u32, Vector3<f32>)> = field
         .players
@@ -318,7 +326,7 @@ fn a_throw_in_gets_two_short_options() {
 }
 
 #[test]
-fn stations_are_kept_while_the_free_kick_waits() {
+fn free_kick_stations_are_snapped_before_immediate_handover() {
     let (mut field, mut context) = pitch();
     let fouler = field
         .players
@@ -356,23 +364,17 @@ fn stations_are_kept_while_the_free_kick_waits() {
         .count();
     assert!(held >= 3, "{held} players have a station");
     assert!(
-        field.ball.awaiting_restart.is_some(),
-        "the taker is still walking to it"
+        field.ball.awaiting_restart.is_none(),
+        "the free kick must be handed over immediately after the award"
     );
-    // Another tick of waiting does not clear them.
-    context.increment_time();
-    FootballEngine::<840, 545>::game_tick(
-        &mut field,
-        &mut context,
-        &mut match_data,
-        &mut tick_context,
+    let taker = field
+        .ball
+        .current_owner
+        .and_then(|id| field.get_player(id))
+        .expect("the free-kick taker owns the ball");
+    assert!(
+        (taker.position - field.ball.position).norm() < 0.01,
+        "the taker and ball must be colocated on handover"
     );
-    assert_eq!(
-        field
-            .players
-            .iter()
-            .filter(|p| p.set_piece_station.is_some())
-            .count(),
-        held
-    );
+    assert_eq!(taker.velocity, Vector3::zeros());
 }
