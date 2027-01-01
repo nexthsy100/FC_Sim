@@ -108,6 +108,7 @@ exit /b 0
 
 :RUN_ROUND
 set "ROUND=%~1"
+set "CASE_COUNT=0"
 rem Round 1 is the initial smoke round (seed offset 0). The subsequent
 rem five-round run starts at 100000 so it does not repeat that first sample.
 if "!ROUND_TOTAL!"=="5" (
@@ -138,18 +139,6 @@ call :TEST_MODULE throw_in_tests
 if errorlevel 1 exit /b 1
 call :TEST_MODULE corner_setup_tests
 if errorlevel 1 exit /b 1
-echo [SAMPLE 1/5] Penalty kicks SAMPLE=80
-echo [SAMPLE 2/5] Free kicks SAMPLE=30
-echo [SAMPLE 3/5] Corner delivery SAMPLE=24
-echo [SAMPLE 4/5] Corner shots SAMPLE=30
-echo [SAMPLE 5/5] Corner first-contact diagnostic SAMPLE=24
-echo [SAMPLE TOTAL] 188 (7 individual test cases include 2 structural checks)
->>"%LOG%" echo SAMPLE penalty_kicks=80
->>"%LOG%" echo SAMPLE free_kicks=30
->>"%LOG%" echo SAMPLE corner_delivery=24
->>"%LOG%" echo SAMPLE corner_shots=30
->>"%LOG%" echo SAMPLE corner_first_contact=24
->>"%LOG%" echo SAMPLE_TOTAL=188
 call :TEST_CASE dead_ball_kick_tests nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick "페널티킥 위치·킥 순간 배치" 1
 if errorlevel 1 exit /b 1
 call :TEST_CASE dead_ball_kick_tests penalties_go_in_about_four_times_in_five "페널티킥 성공률·통계" 80
