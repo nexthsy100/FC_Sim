@@ -166,7 +166,7 @@ func _run() -> void:
 			"SHOT_BAR_PROFILE_VERSION_PERSISTED")
 	var reset_ok: bool = settings.call("reset_defaults")
 	_check(reset_ok, "SETTING_DEFAULTS_RESET_SUCCEEDS")
-	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.700) < 0.0001,
+	_check(absf(float(settings.call("get_value", "shot_bar_base")) - 0.650) < 0.0001,
 		"SETTING_DEFAULT_VALUE_RESTORED")
 	var box_max_saved: bool = settings.call("set_value", "box_approach", 0.480)
 	_check(box_max_saved, "BOX_APPROACH_MAXIMUM_SAVES")
