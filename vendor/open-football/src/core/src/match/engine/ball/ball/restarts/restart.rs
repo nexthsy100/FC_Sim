@@ -42,12 +42,19 @@ struct ThrowInAward {
 
 /// Compact timing and position data retained for restart diagnostics.
 struct RestartProgress {
+    #[cfg(feature = "match-logs")]
     now: u64,
+    #[cfg(feature = "match-logs")]
     range: f32,
+    #[cfg(feature = "match-logs")]
     waited: u64,
+    #[cfg(feature = "match-logs")]
     arrived: bool,
+    #[cfg(feature = "match-logs")]
     routine_done: bool,
+    #[cfg(feature = "match-logs")]
     formed: bool,
+    #[cfg(feature = "match-logs")]
     expired: bool,
 }
 
@@ -347,6 +354,7 @@ impl Ball {
     /// Which goal a corner taken from `spot` is attacking, as an x
     /// coordinate. The kick is taken from the byline of the goal being
     /// attacked, so the nearer end is the answer.
+    #[cfg(feature = "match-logs")]
     fn attacked_goal_x(&self, spot: Vector3<f32>) -> f32 {
         if spot.x < self.field_width * 0.5 {
             0.0
@@ -522,12 +530,19 @@ impl Ball {
         self.spin = Vector3::zeros();
         self.awaiting_restart = Some(await_state);
         let progress = RestartProgress {
+            #[cfg(feature = "match-logs")]
             now: context.current_tick(),
+            #[cfg(feature = "match-logs")]
             range: 0.0,
+            #[cfg(feature = "match-logs")]
             waited: 0,
+            #[cfg(feature = "match-logs")]
             arrived: true,
+            #[cfg(feature = "match-logs")]
             routine_done: true,
+            #[cfg(feature = "match-logs")]
             formed: true,
+            #[cfg(feature = "match-logs")]
             expired: false,
         };
 
