@@ -6,7 +6,7 @@ rem Existing baseline logs/results are never overwritten. A unique run folder is
 
 set "ROOT=D:\FC\FC_Sim"
 set "GODOT=D:\godot\Godot_v472.exe"
-set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261230_SAVE_PATH_DIAGNOSTICS_13"
+set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20270101_SHOT_OUTCOME_CAPTURE_FIX_01"
 set "FIXTURE_OFFSET=0"
 set "FIXTURE_COUNT=10"
 if not "%~1"=="" set "FIXTURE_OFFSET=%~1"
@@ -66,6 +66,7 @@ echo ============================================================
 > "%RUN_LOG%" echo FC_Sim actual match data connection validation
 >>"%RUN_LOG%" echo RUN_DIR=%RUN_DIR%
 >>"%RUN_LOG%" echo EXPECTED_BUILD=%EXPECTED_BUILD%
+>>"%RUN_LOG%" echo SHOT_OUTCOME_CAPTURE=ENABLED_FOR_VALIDATION_ONLY
 >>"%RUN_LOG%" echo FIXTURE_OFFSET=%FIXTURE_OFFSET%
 >>"%RUN_LOG%" echo FIXTURE_COUNT=%FIXTURE_COUNT%
 
@@ -123,8 +124,10 @@ if errorlevel 1 (
 set "STAGE=RUN_10_REAL_MATCHES"
 echo [25%%] RUN_10_REAL_MATCHES
 echo [25%%] RUN_10_REAL_MATCHES>>"%RUN_LOG%"
+set "FC_SIM_CAPTURE_SHOT_OUTCOME_LOGS=1"
 "%GODOT%" --headless --path "%ROOT%" --script res://tools/run_outcome_simulation_10.gd -- --output "%RESULT_GODOT_PATH%" --fixture-offset "%FIXTURE_OFFSET%" --fixture-count "%FIXTURE_COUNT%" > "%MATCH_LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
+set "FC_SIM_CAPTURE_SHOT_OUTCOME_LOGS="
 echo GODOT_EXIT_CODE=!EXIT_CODE!
 echo GODOT_EXIT_CODE=!EXIT_CODE!>>"%RUN_LOG%"
 if not "!EXIT_CODE!"=="0" (

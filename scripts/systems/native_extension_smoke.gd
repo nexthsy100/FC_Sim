@@ -1,6 +1,6 @@
 extends SceneTree
 
-const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20270101_HALFTIME_DOUBLE_SWAP_FIX_01"
+const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20270101_SHOT_OUTCOME_CAPTURE_FIX_01"
 
 func _initialize() -> void:
 	call_deferred("_run_probe")

@@ -170,23 +170,23 @@ func _build_match_balance_tab() -> Control:
 	page.add_child(intro)
 
 	_add_section_title(page, "슈팅 선택")
-	_add_balance_slider(page, "shot_bar_base", "슈팅 선택 기준값",
+	_add_balance_slider(page, "shot_bar_base", "슈팅 기준값",
 		"선수의 슈팅 의향(Appetite)과 비교하는 기준선입니다. 낮추면 슈팅 선택이 쉬워지고, 높이면 패스·드리블을 더 유지합니다. 슈팅 정확도·xG·골키퍼 선방률을 직접 바꾸지는 않습니다.")
-	_add_balance_slider(page, "shot_settle_ms", "경기 초반 슈팅 안정화 시간",
+	_add_balance_slider(page, "shot_settle_ms", "슈팅 안정화 시간",
 		"경기 시작 후 이 시간 동안 슈팅 의향에 0.55에서 1.00까지 선형 보정이 적용됩니다. 시간을 줄이면 초반부터 슈팅을 더 적극적으로 선택하고, 0분이면 이 보정을 끕니다.")
 
 	_add_section_title(page, "공격수 박스 움직임")
-	_add_balance_slider(page, "box_approach", "박스 진입 시작 지점",
+	_add_balance_slider(page, "box_approach", "박스 진입 기준",
 		"공격 전개가 어느 정도 진행됐을 때 박스 점유 선수가 자기 위치로 이동하기 시작할지 정합니다. 낮추면 더 이른 시점부터 박스 진입 준비를 합니다.")
-	_add_balance_slider(page, "box_strike", "박스 위치 도달 지점",
+	_add_balance_slider(page, "box_strike", "박스 슈팅 기준",
 		"공격 전개 중 박스 점유 선수가 마무리 위치에 도달하는 기준입니다. 낮추면 더 일찍 위치를 잡고, 높이면 더 늦게 진입합니다.")
 
 	_add_section_title(page, "오프더볼 움직임 · 마킹")
-	_add_balance_slider(page, "evasion_offset", "마킹 회피 최대 이동량",
+	_add_balance_slider(page, "evasion_offset", "마킹 회피 거리",
 		"공격수가 마커를 벗어나기 위해 기존 이동 목표에 더하는 최대 오프셋입니다. 낮추면 움직임이 얌전해지고, 높이면 마커와의 분리 움직임이 커집니다.")
-	_add_balance_slider(page, "evasion_edge", "마커 경합 능력 차이 반영",
+	_add_balance_slider(page, "evasion_edge", "마킹 회피 가장자리",
 		"공격수의 오프더볼·가속·민첩성과 수비수의 위치선정·예측·집중력 차이를 움직임 경합에 반영하는 강도입니다. 높을수록 능력치 차이가 움직임 결과에 더 크게 반영됩니다.")
-	_add_balance_slider(page, "marking_read_span", "수비수 마킹 예측 범위",
+	_add_balance_slider(page, "marking_read_span", "마킹 예측 범위",
 		"수비수가 공격수의 다음 움직임을 얼마나 앞서 또는 늦게 읽는지 결정하는 범위입니다. 높이면 예측 능력 차이에 따른 마킹 반응 차이가 커집니다.")
 
 	var reset := Button.new()
