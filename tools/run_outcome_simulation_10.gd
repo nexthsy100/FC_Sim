@@ -176,9 +176,21 @@ func _run() -> void:
 			_write_failure("shot_decision_diagnostics_missing_or_invalid fixture=" + str(row.get("fixture_id", "")), 15)
 			return
 		var opportunity_rows: Variant = shot_diagnostics.get("opportunities", [])
-		if not opportunity_rows is Array:
+		var opportunity_summary: Variant = shot_diagnostics.get("summary", {})
+		if not opportunity_rows is Array or not opportunity_summary is Dictionary:
 			_write_failure("shot_opportunity_records_invalid fixture=" + str(row.get("fixture_id", "")), 15)
 			return
+		if int(opportunity_summary.get("dropped_opportunities", -1)) != 0:
+			_write_failure("shot_opportunity_capture_dropped fixture=" + str(row.get("fixture_id", "")) + " dropped=" + str(opportunity_summary.get("dropped_opportunities", -1)), 15)
+			return
+		for opportunity in opportunity_rows:
+			if not opportunity is Dictionary or int(opportunity.get("schema_version", 0)) != 2:
+				_write_failure("shot_opportunity_record_schema_invalid fixture=" + str(row.get("fixture_id", "")), 15)
+				return
+			for required_key in ["appetite_at_components", "threshold_at_components", "spread", "distance", "xg", "pressure", "angle_quality", "angle_clarity", "lane", "corridor"]:
+				if not opportunity.has(required_key):
+					_write_failure("shot_opportunity_record_missing_key fixture=" + str(row.get("fixture_id", "")) + " key=" + required_key, 15)
+					return
 		var fixture_id := str(row.get("fixture_id", ""))
 		var fixture: Dictionary = {}
 		for candidate in fixtures:
