@@ -11,7 +11,7 @@ use crate::r#match::engine::sub_scoring::{LiveSubstitutionStats, SubScoring};
 use crate::r#match::engine::urgency::{BenchPressure, ChangeOpportunity, SubstitutionUrgency};
 use crate::r#match::field::MatchField;
 use crate::r#match::squad::selection::TacticalDuty;
-use crate::r#match::{Bench, MatchContext, MatchPlayer, PassOriginRestart};
+use crate::r#match::{MatchContext, MatchPlayer, PassOriginRestart};
 use crate::{PlayerFieldPositionGroup, PlayerPositionType};
 
 #[cfg(test)]
