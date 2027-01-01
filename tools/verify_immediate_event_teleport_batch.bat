@@ -13,6 +13,7 @@ if not exist "Log" mkdir "Log"
 set "LOG=%CD%\Log\verify_immediate_event_teleport_%STAMP%.txt"
 set "SAMPLE_LOG=%CD%\Log\immediate_event_samples_%STAMP%.txt"
 set "CORE=vendor\open-football\src\core\Cargo.toml"
+set "PROGRESS_BASE=%CD%\Log\immediate_event_progress_%STAMP%"
 set "FAILED=0"
 > "%SAMPLE_LOG%" echo test^|seed_offset^|samples^|metrics
 set "FC_SIM_EVENT_TEST_RESULTS_FILE=%SAMPLE_LOG%"
@@ -57,6 +58,8 @@ rustfmt --check --edition 2024 ^
  "vendor\open-football\src\core\src\match\engine\ball\ball\restarts\restart.rs" ^
  "vendor\open-football\src\core\src\match\engine\engine\resolve\set_piece.rs" ^
  "vendor\open-football\src\core\src\match\engine\flow\arena\goal.rs" ^
+ "vendor\open-football\src\core\src\match\engine\ball\ball\boundary\goal.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\dead_ball_kick_tests.rs" ^
  "vendor\open-football\src\core\src\match\engine\officiating\injury_stoppage.rs" ^
  "vendor\open-football\src\core\src\match\engine\player\events\players.rs" ^
  "vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs" ^
@@ -72,7 +75,7 @@ set "FMT_EXIT=!ERRORLEVEL!"
 >>"%LOG%" echo RUSTFMT_CHECK_EXIT_CODE=!FMT_EXIT!
 if not "!FMT_EXIT!"=="0" goto :fail
 
-echo [2/5] Run !ROUND_TOTAL! round(s) of all 11 affected regression modules
+echo [2/5] Run !ROUND_TOTAL! round(s) of 10 regression modules and 7 dead-ball test cases
 for /L %%R in (1,1,!ROUND_TOTAL!) do (
     call :RUN_ROUND %%R
     if errorlevel 1 goto :fail
@@ -102,7 +105,7 @@ if not "!NATIVE_EXIT!"=="0" goto :fail
 
 >>"%LOG%" echo RESULT=IMMEDIATE_EVENT_TELEPORT_BATCH_PASS
 >>"%LOG%" echo EXIT_CODE=0
-echo [PASS] !ROUND_TOTAL! round(s) x 11 regression modules, formatting, Release DLL and Godot 4.7.2 runtime.
+echo [PASS] !ROUND_TOTAL! round(s) x 10 regression modules + 7 dead-ball cases, formatting, Release DLL and Godot 4.7.2 runtime.
 echo LOG=%LOG%
 exit /b 0
 
@@ -169,7 +172,10 @@ set "CASE_ID=00!CASE_COUNT!"
 set "CASE_ID=!CASE_ID:~-3!"
 echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES! [START]
 >>"%LOG%" echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES! [START]
-cargo test --manifest-path "%CORE%" --features match-logs --lib "!CASE_MODULE!::!CASE_NAME!" -- --test-threads=1 >>"%LOG%" 2>&1
+set "CASE_PROGRESS=!PROGRESS_BASE!_case_!CASE_ID!.txt"
+set "CASE_STDOUT=!PROGRESS_BASE!_case_!CASE_ID!_stdout.txt"
+set "CASE_STDERR=!PROGRESS_BASE!_case_!CASE_ID!_stderr.txt"
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_test_with_progress.ps1" -ManifestPath "%CORE%" -Filter "!CASE_MODULE!::!CASE_NAME!" -LogPath "%LOG%" -ProgressPath "!CASE_PROGRESS!" -StdoutPath "!CASE_STDOUT!" -StderrPath "!CASE_STDERR!" -CaseLabel "!CASE_LABEL!" -ExpectedSamples !CASE_SAMPLES! -ExpectedTests 1 -TestThreads 1
 set "CASE_EXIT=!ERRORLEVEL!"
 if not "!CASE_EXIT!"=="0" (
     echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES! [FAIL] EXIT_CODE=!CASE_EXIT!
@@ -187,7 +193,9 @@ set "RUN_ID=000!RUN_COUNT!"
 set "RUN_ID=!RUN_ID:~-3!"
 echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [START] ROUND=!ROUND! MODULE=!MODULE!
 >>"%LOG%" echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [START] ROUND=!ROUND! MODULE=!MODULE!
-cargo test --manifest-path "%CORE%" --features match-logs --lib "!MODULE!::" -- --test-threads=8 >>"%LOG%" 2>&1
+set "MODULE_STDOUT=!PROGRESS_BASE!_module_!RUN_ID!_stdout.txt"
+set "MODULE_STDERR=!PROGRESS_BASE!_module_!RUN_ID!_stderr.txt"
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_test_with_progress.ps1" -ManifestPath "%CORE%" -Filter "!MODULE!::" -LogPath "%LOG%" -ProgressPath "" -StdoutPath "!MODULE_STDOUT!" -StderrPath "!MODULE_STDERR!" -CaseLabel "MODULE !MODULE!" -ExpectedSamples 0 -ExpectedTests 0 -TestThreads 8
 set "TEST_EXIT=!ERRORLEVEL!"
 >>"%LOG%" echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] MODULE_!MODULE!_EXIT_CODE=!TEST_EXIT!
 if not "!TEST_EXIT!"=="0" (
