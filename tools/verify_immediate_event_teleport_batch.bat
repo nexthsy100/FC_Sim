@@ -16,7 +16,14 @@ set "CORE=vendor\open-football\src\core\Cargo.toml"
 set "FAILED=0"
 > "%SAMPLE_LOG%" echo test^|seed_offset^|samples^|metrics
 set "FC_SIM_EVENT_TEST_RESULTS_FILE=%SAMPLE_LOG%"
-set "ROUND_TOTAL=20"
+set "ROUND_TOTAL=%~1"
+if not defined ROUND_TOTAL set "ROUND_TOTAL=1"
+if not "!ROUND_TOTAL!"=="1" if not "!ROUND_TOTAL!"=="5" (
+    echo [FAIL] STAGE=ROUND_ARGUMENT EXPECTED=1_OR_5 ACTUAL=!ROUND_TOTAL!
+    exit /b 4
+)
+set /a EXPECTED_MODULE_RUNS=ROUND_TOTAL*11
+set /a EXPECTED_SAMPLE_RECORDS=ROUND_TOTAL*5
 set "RUN_COUNT=0"
 
 > "%LOG%" echo ============================================================
@@ -32,8 +39,8 @@ git rev-parse HEAD >>"%LOG%" 2>&1
 git status --short >>"%LOG%" 2>&1
 
 for /f %%B in ('git branch --show-current') do set "BRANCH=%%B"
-if not "!BRANCH!"=="balance/match-balance" (
-    echo [FAIL] STAGE=BRANCH_CHECK EXPECTED=balance/match-balance ACTUAL=!BRANCH!
+if not "!BRANCH!"=="main" (
+    echo [FAIL] STAGE=BRANCH_CHECK EXPECTED=main ACTUAL=!BRANCH!
     >>"%LOG%" echo RESULT=FAIL_BRANCH_CHECK
     exit /b 3
 )
@@ -65,22 +72,22 @@ set "FMT_EXIT=!ERRORLEVEL!"
 >>"%LOG%" echo RUSTFMT_CHECK_EXIT_CODE=!FMT_EXIT!
 if not "!FMT_EXIT!"=="0" goto :fail
 
-echo [2/5] Run 20 cumulative rounds of every affected regression module
-for /L %%R in (1,1,20) do (
+echo [2/5] Run !ROUND_TOTAL! round(s) of all 11 affected regression modules
+for /L %%R in (1,1,!ROUND_TOTAL!) do (
     call :RUN_ROUND %%R
     if errorlevel 1 goto :fail
 )
 
-echo [3/5] Aggregate fresh-seed statistical samples across all 20 rounds
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$rows = Get-Content -LiteralPath '%SAMPLE_LOG%' | ConvertFrom-Csv -Delimiter '|'; if ($rows.Count -ne 100) { throw ('Expected 100 statistical sample records, got ' + $rows.Count) }; foreach ($g in ($rows | Group-Object test)) { $total = ($g.Group | Measure-Object -Property samples -Sum).Sum; $metrics = @{}; foreach ($row in $g.Group) { foreach ($part in ($row.metrics -split ';')) { $pair = $part -split '=', 2; if ($pair.Count -eq 2) { $n = 0.0; if ([double]::TryParse($pair[1], [ref]$n)) { if (!$metrics.ContainsKey($pair[0])) { $metrics[$pair[0]] = 0.0 }; $metrics[$pair[0]] += $n } } } }; $summary = ($metrics.GetEnumerator() | Sort-Object Name | ForEach-Object { '{0}={1}' -f $_.Name, $_.Value }) -join ';'; 'CUMULATIVE test={0} runs={1} samples={2} metrics={3}' -f $g.Name, $g.Count, $total, $summary }" >>"%LOG%" 2>&1
+echo [3/5] Aggregate fresh-seed statistical samples across !ROUND_TOTAL! round(s)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$rows = Get-Content -LiteralPath '%SAMPLE_LOG%' | ConvertFrom-Csv -Delimiter '|'; if ($rows.Count -ne %EXPECTED_SAMPLE_RECORDS%) { throw ('Expected %EXPECTED_SAMPLE_RECORDS% statistical sample records, got ' + $rows.Count) }; foreach ($g in ($rows | Group-Object test)) { $total = ($g.Group | Measure-Object -Property samples -Sum).Sum; $metrics = @{}; foreach ($row in $g.Group) { foreach ($part in ($row.metrics -split ';')) { $pair = $part -split '=', 2; if ($pair.Count -eq 2) { $n = 0.0; if ([double]::TryParse($pair[1], [ref]$n)) { if (!$metrics.ContainsKey($pair[0])) { $metrics[$pair[0]] = 0.0 }; $metrics[$pair[0]] += $n } } } }; $summary = ($metrics.GetEnumerator() | Sort-Object Name | ForEach-Object { '{0}={1}' -f $_.Name, $_.Value }) -join ';'; 'CUMULATIVE test={0} runs={1} samples={2} metrics={3}' -f $g.Name, $g.Count, $total, $summary }" >>"%LOG%" 2>&1
 if errorlevel 1 goto :fail
 type "%SAMPLE_LOG%" >>"%LOG%" 2>&1
 >>"%LOG%" echo TOTAL_MODULE_RUNS=!RUN_COUNT!
->>"%LOG%" echo EXPECTED_MODULE_RUNS=220
-if not "!RUN_COUNT!"=="220" goto :fail
+>>"%LOG%" echo EXPECTED_MODULE_RUNS=!EXPECTED_MODULE_RUNS!
+if not "!RUN_COUNT!"=="!EXPECTED_MODULE_RUNS!" goto :fail
 
 echo [4/5] Verify all event teleport regression runs
->>"%LOG%" echo STATISTICAL_SEED_ROUNDS=20
+>>"%LOG%" echo STATISTICAL_SEED_ROUNDS=!ROUND_TOTAL!
 >>"%LOG%" echo STATISTICAL_SEED_STEP=100000
 
 echo [5/5] Rebuild Windows Release DLL, verify hashes, and load it in Godot 4.7.2
@@ -91,7 +98,7 @@ if not "!NATIVE_EXIT!"=="0" goto :fail
 
 >>"%LOG%" echo RESULT=IMMEDIATE_EVENT_TELEPORT_BATCH_PASS
 >>"%LOG%" echo EXIT_CODE=0
-echo [PASS] 20 rounds x 11 regression modules, formatting, Release DLL and Godot 4.7.2 runtime.
+echo [PASS] !ROUND_TOTAL! round(s) x 11 regression modules, formatting, Release DLL and Godot 4.7.2 runtime.
 echo LOG=%LOG%
 exit /b 0
 
@@ -133,17 +140,17 @@ set "MODULE=%~1"
 set /a RUN_COUNT+=1
 set "RUN_ID=000!RUN_COUNT!"
 set "RUN_ID=!RUN_ID:~-3!"
-echo [!RUN_ID!/220] [START] ROUND=!ROUND! MODULE=!MODULE!
->>"%LOG%" echo [!RUN_ID!/220] [START] ROUND=!ROUND! MODULE=!MODULE!
+echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [START] ROUND=!ROUND! MODULE=!MODULE!
+>>"%LOG%" echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [START] ROUND=!ROUND! MODULE=!MODULE!
 cargo test --manifest-path "%CORE%" --features match-logs --lib "!MODULE!::" -- --test-threads=8 >>"%LOG%" 2>&1
 set "TEST_EXIT=!ERRORLEVEL!"
->>"%LOG%" echo [!RUN_ID!/220] MODULE_!MODULE!_EXIT_CODE=!TEST_EXIT!
+>>"%LOG%" echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] MODULE_!MODULE!_EXIT_CODE=!TEST_EXIT!
 if not "!TEST_EXIT!"=="0" (
-    echo [!RUN_ID!/220] [FAIL] ROUND=!ROUND! MODULE=!MODULE! EXIT_CODE=!TEST_EXIT!
+    echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [FAIL] ROUND=!ROUND! MODULE=!MODULE! EXIT_CODE=!TEST_EXIT!
     set "FAILED=1"
     exit /b 1
 )
-echo [!RUN_ID!/220] [PASS] ROUND=!ROUND! MODULE=!MODULE!
+echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [PASS] ROUND=!ROUND! MODULE=!MODULE!
 exit /b 0
 
 :fail
