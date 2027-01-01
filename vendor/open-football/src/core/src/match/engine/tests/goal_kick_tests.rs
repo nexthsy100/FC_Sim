@@ -575,16 +575,6 @@ fn a_dead_ball_is_never_the_keepers_to_claim() {
 // the tick the restart handed it to him the catch went through — 60% of
 // goal kicks became a hand possession, held another 3.4 s and thrown.
 
-/// One whole-field tick, the way a match runs it.
-fn tick(field: &mut MatchField, context: &mut MatchContext) {
-    let mut data = ResultMatchPositionData::empty();
-    let mut tick_context = GameTickContext::new(field, &context.players);
-    FootballEngine::<840, 545>::game_tick(field, context, &mut data, &mut tick_context);
-    context.increment_time();
-    context.note_simulation_step();
-    context.note_physics_step();
-}
-
 /// A keeper who plays his goal kicks short: no leg, all touch.
 fn short_kicker(field: &mut MatchField, gk: u32) {
     let keeper = field
