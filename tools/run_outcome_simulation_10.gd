@@ -1,6 +1,6 @@
 extends SceneTree
 
-const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20270101_SHOT_OUTCOME_CAPTURE_FIX_01"
+const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20270102_SHOT_OPPORTUNITY_JSON_01"
 const DEFAULT_FIXTURE_COUNT := 30
 var fixture_count: int = DEFAULT_FIXTURE_COUNT
 const SCHEDULE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
@@ -171,6 +171,14 @@ func _run() -> void:
 				" error=" + str(row.get("error", match_data.get("error", "unknown"))), 9)
 			return
 		successful += 1
+		var shot_diagnostics: Variant = match_data.get("shot_decision_diagnostics", {})
+		if not shot_diagnostics is Dictionary or int(shot_diagnostics.get("schema_version", 0)) != 1:
+			_write_failure("shot_decision_diagnostics_missing_or_invalid fixture=" + str(row.get("fixture_id", "")), 15)
+			return
+		var opportunity_rows: Variant = shot_diagnostics.get("opportunities", [])
+		if not opportunity_rows is Array:
+			_write_failure("shot_opportunity_records_invalid fixture=" + str(row.get("fixture_id", "")), 15)
+			return
 		var fixture_id := str(row.get("fixture_id", ""))
 		var fixture: Dictionary = {}
 		for candidate in fixtures:
@@ -246,6 +254,7 @@ func _run() -> void:
 			"home_passes_into_box": int(match_data.get("home_passes_into_box", 0)),
 			"away_passes_into_box": int(match_data.get("away_passes_into_box", 0)),
 			"shot_event_count": int(match_data.get("shot_event_count", 0)),
+			"shot_decision_diagnostics": shot_diagnostics,
 			"attack_census": match_data.get("attack_census", {}),
 			"shots_from_player_stats": match_shots,
 			"shots_on_target_from_player_stats": match_shots_on_target,
