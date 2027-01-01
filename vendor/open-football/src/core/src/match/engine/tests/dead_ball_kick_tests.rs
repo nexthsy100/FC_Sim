@@ -1014,8 +1014,7 @@ fn a_corner_is_kicked_by_its_taker_and_delivered_into_the_box() {
 fn corners_bring_shots_without_the_keeper_owning_the_box() {
     // Keep each regression round to 100 corners so the full module remains
     // practical to run. The batch uses fresh seed offsets across five rounds,
-    // accumulating 500 corners while preserving this per-round acceptance
-    // range and the recorded raw counts.
+    // accumulating 500 corners before applying the statistical thresholds.
     let c = CornerCensus::of(14.0, 0..100);
     record_batch_result(
         "corners_bring_shots_without_the_keeper_owning_the_box",
