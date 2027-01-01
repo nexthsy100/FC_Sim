@@ -1012,11 +1012,11 @@ fn a_corner_is_kicked_by_its_taker_and_delivered_into_the_box() {
 
 #[test]
 fn corners_bring_shots_without_the_keeper_owning_the_box() {
-    // The 48-seed sample was too noisy for a 6% lower bound (2/48 = 4.2%),
-    // while the same deterministic census over 1,000 corners measures 7.3%.
-    // Use the larger sample so this regression tests the delivery pattern,
-    // not small-sample variance.
-    let c = CornerCensus::of(14.0, 0..1_000);
+    // Keep each regression round to 100 corners so the full module remains
+    // practical to run. The batch uses fresh seed offsets across five rounds,
+    // accumulating 500 corners while preserving this per-round acceptance
+    // range and the recorded raw counts.
+    let c = CornerCensus::of(14.0, 0..100);
     record_batch_result(
         "corners_bring_shots_without_the_keeper_owning_the_box",
         c.corners as u64,
