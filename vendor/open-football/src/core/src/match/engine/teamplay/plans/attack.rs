@@ -46,12 +46,12 @@
 
 use crate::r#match::engine::ball::ball::OffsideLine;
 use crate::r#match::engine::teamplay::plans::wide::{Flank, WideBuilder, WidePlan};
+use crate::r#match::player::strategies::midfielders::states::shared::role::{
+    MidfieldRole, MidfieldSkillView,
+};
 use crate::r#match::player::strategies::players::ops::box_movement::BoxMovement;
 use crate::r#match::player::strategies::players::ops::midfielder_skill::{
     MidfielderSkillInputs, MidfielderSkillProfile,
-};
-use crate::r#match::player::strategies::midfielders::states::shared::role::{
-    MidfieldRole, MidfieldSkillView,
 };
 use crate::r#match::{MatchField, MatchPlayer, PlayerSide};
 #[cfg(feature = "match-logs")]
@@ -981,7 +981,11 @@ impl PlanBuilder<'_> {
     /// is made by whoever is placed to make it), attributes decide how
     /// good the occupancy is, and position group keeps defenders out of
     /// the box in open play.
-    fn box_role_weight(pos: crate::club::player::ability::position::PlayerPositionType, slot: BoxSlot, arrival: f32) -> f32 {
+    fn box_role_weight(
+        pos: crate::club::player::ability::position::PlayerPositionType,
+        slot: BoxSlot,
+        arrival: f32,
+    ) -> f32 {
         let role = if pos.is_forward() {
             1.0
         } else if pos.is_defensive_midfielder() {
@@ -1014,7 +1018,12 @@ impl PlanBuilder<'_> {
     fn midfield_arrival(&self, player: &MatchPlayer) -> f32 {
         let mut pressure_count_5u = 0;
         let mut pressure_count_10u = 0;
-        for opponent in self.field.players.iter().filter(|p| p.team_id != player.team_id && !p.off_pitch) {
+        for opponent in self
+            .field
+            .players
+            .iter()
+            .filter(|p| p.team_id != player.team_id && !p.off_pitch)
+        {
             let distance = (opponent.position - player.position).magnitude();
             if distance <= 10.0 {
                 pressure_count_10u += 1;
@@ -1043,10 +1052,17 @@ impl PlanBuilder<'_> {
             self.field.size.width as f32,
             self.field.size.height as f32,
             &skill_view,
-        ).arrival
+        )
+        .arrival
     }
 
-    fn slot_fit(&self, player: &MatchPlayer, slot: BoxSlot, target: Vector3<f32>, arrival: f32) -> f32 {
+    fn slot_fit(
+        &self,
+        player: &MatchPlayer,
+        slot: BoxSlot,
+        target: Vector3<f32>,
+        arrival: f32,
+    ) -> f32 {
         let gap = (player.position - target).magnitude();
         // A run of ~25 m is the outer limit of "he can make it in time".
         let reach = (1.0 - gap / 200.0).clamp(0.0, 1.0);
@@ -1171,10 +1187,22 @@ mod box_slot_tests {
         let cutback = BoxSlot::CutbackEdge;
         let far_post = BoxSlot::FarPost;
 
-        assert!(PlanBuilder::box_role_weight(dm, cutback, 0.5) < PlanBuilder::box_role_weight(cm, cutback, 0.5));
-        assert_eq!(PlanBuilder::box_role_weight(cm, cutback, 0.5), PlanBuilder::box_role_weight(am, cutback, 0.5));
-        assert!(PlanBuilder::box_role_weight(cm, cutback, 0.5) > PlanBuilder::box_role_weight(wide, cutback, 0.5));
-        assert!(PlanBuilder::box_role_weight(dm, far_post, 0.5) < PlanBuilder::box_role_weight(wide, far_post, 0.5));
+        assert!(
+            PlanBuilder::box_role_weight(dm, cutback, 0.5)
+                < PlanBuilder::box_role_weight(cm, cutback, 0.5)
+        );
+        assert_eq!(
+            PlanBuilder::box_role_weight(cm, cutback, 0.5),
+            PlanBuilder::box_role_weight(am, cutback, 0.5)
+        );
+        assert!(
+            PlanBuilder::box_role_weight(cm, cutback, 0.5)
+                > PlanBuilder::box_role_weight(wide, cutback, 0.5)
+        );
+        assert!(
+            PlanBuilder::box_role_weight(dm, far_post, 0.5)
+                < PlanBuilder::box_role_weight(wide, far_post, 0.5)
+        );
         assert!(
             (PlanBuilder::box_role_weight(dm, cutback, 0.5) - 0.35 * 0.675).abs() < 1e-6,
             "DM cutback weight should match the configured role coefficient"
@@ -1198,7 +1226,11 @@ mod box_slot_tests {
             1.0
         );
         assert_eq!(
-            PlanBuilder::box_role_weight(PlayerPositionType::DefenderCenter, BoxSlot::CutbackEdge, 1.0),
+            PlanBuilder::box_role_weight(
+                PlayerPositionType::DefenderCenter,
+                BoxSlot::CutbackEdge,
+                1.0
+            ),
             0.12
         );
     }

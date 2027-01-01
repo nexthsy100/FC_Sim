@@ -26,11 +26,13 @@ pub(crate) use ball::{Ball, MAX_OWNER_TRACK_DISTANCE, OffsideLine, OffsideSnapsh
 pub use ball::{GoalOrigin, PassOriginRestart};
 
 // engine/ — the simulation entry point and its standalone value types.
-pub use engine::{FootballEngine, LiveMatchSession, LiveMatchSnapshot, LivePlayerActionError, LivePlayerSnapshot};
 pub use engine::MATCH_HALF_TIME_MS;
 pub(crate) use engine::{
-    BallSide, MATCH_EXTRA_TIME_MS, MATCH_TIME_MS, MatchFieldSize,
-    MatchPlayerCollection, MatchTime, TeamsTactics,
+    BallSide, MATCH_EXTRA_TIME_MS, MATCH_TIME_MS, MatchFieldSize, MatchPlayerCollection, MatchTime,
+    TeamsTactics,
+};
+pub use engine::{
+    FootballEngine, LiveMatchSession, LiveMatchSnapshot, LivePlayerActionError, LivePlayerSnapshot,
 };
 pub(crate) use raycast::Space;
 
@@ -64,13 +66,13 @@ pub use teamplay::{
 
 // flow/
 pub use flow::celebration::GoalCelebration;
+pub(crate) use flow::context::MATCH_TIME_INCREMENT_MS;
+pub(crate) use flow::context::MatchContext;
 pub use flow::context::MatchEngineConfig;
 #[cfg(feature = "match-logs")]
 pub(crate) use flow::context::PenaltyArea;
 #[cfg(test)]
 pub(crate) use flow::context::SubstitutionWindows;
-pub(crate) use flow::context::MatchContext;
-pub(crate) use flow::context::MATCH_TIME_INCREMENT_MS;
 pub use flow::environment::{EnvModifiers, MatchEnvironment, Pitch, Weather};
 pub(crate) use flow::field::MatchField;
 pub(crate) use flow::goal::GoalPosition;

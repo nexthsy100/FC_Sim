@@ -1,10 +1,10 @@
 use crate::r#match::defenders::states::DefenderState;
-#[cfg(feature = "match-logs")]
-use crate::r#match::player::diagnostics::defender_census::DefenderCensus;
 use crate::r#match::defenders::states::shared::{
     ActivityIntensity, DefenderCondition, DefenderRead, ReadLevel,
 };
 use crate::r#match::events::Event;
+#[cfg(feature = "match-logs")]
+use crate::r#match::player::diagnostics::defender_census::DefenderCensus;
 use crate::r#match::player::events::{FoulCommitted, FoulSeverity, FoulSource, PlayerEvent};
 use crate::r#match::player::strategies::shared::players::ops::defender_skill::DefenderSkillProfile;
 use crate::r#match::shared_states::{

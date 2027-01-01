@@ -25,8 +25,8 @@
 
 use crate::r#match::ActivityIntensity;
 use crate::r#match::player::state::PlayerState;
-use crate::r#match::player::waypoints::WaypointExit;
 use crate::r#match::player::transition::TransitionSource;
+use crate::r#match::player::waypoints::WaypointExit;
 use nalgebra::Vector3;
 use std::cell::Cell;
 use std::cmp::Reverse;
@@ -52,8 +52,6 @@ pub const STOPPAGE_OFFSIDE: u8 = 6;
 /// Player samples are less frequent than ball samples, so duration—not sample
 /// count—defines the comparison interval.
 pub const MOTION_WINDOW_MS: u64 = 1_000;
-
-
 
 /// Metres per field unit (pitch is 840x545 units ≈ 105x68 m).
 pub const M_PER_UNIT: f32 = 0.125;
@@ -276,28 +274,36 @@ impl MotionTrace {
     /// participate this tick. This is eligibility only, not proof that the
     /// route became the final movement target.
     pub fn note_waypoint_exit(&self, exit: WaypointExit) {
-        self.win_waypoint_queries.set(self.win_waypoint_queries.get() + 1);
+        self.win_waypoint_queries
+            .set(self.win_waypoint_queries.get() + 1);
         match exit {
             WaypointExit::Disarmed => {
-                self.win_waypoint_disarmed.set(self.win_waypoint_disarmed.get() + 1);
+                self.win_waypoint_disarmed
+                    .set(self.win_waypoint_disarmed.get() + 1);
                 self.last_waypoint_exit.set("DISARMED");
             }
             WaypointExit::Carrier => {
-                self.win_waypoint_carrier.set(self.win_waypoint_carrier.get() + 1);
+                self.win_waypoint_carrier
+                    .set(self.win_waypoint_carrier.get() + 1);
                 self.last_waypoint_exit.set("CARRIER");
             }
             WaypointExit::Chaser => {
-                self.win_waypoint_chaser.set(self.win_waypoint_chaser.get() + 1);
+                self.win_waypoint_chaser
+                    .set(self.win_waypoint_chaser.get() + 1);
                 self.last_waypoint_exit.set("CHASER");
             }
             WaypointExit::Crowded => {
-                self.win_waypoint_crowded.set(self.win_waypoint_crowded.get() + 1);
-                self.win_waypoint_follow.set(self.win_waypoint_follow.get() + 1);
+                self.win_waypoint_crowded
+                    .set(self.win_waypoint_crowded.get() + 1);
+                self.win_waypoint_follow
+                    .set(self.win_waypoint_follow.get() + 1);
                 self.last_waypoint_exit.set("CROWDED_FOLLOW");
             }
             WaypointExit::Default => {
-                self.win_waypoint_default.set(self.win_waypoint_default.get() + 1);
-                self.win_waypoint_follow.set(self.win_waypoint_follow.get() + 1);
+                self.win_waypoint_default
+                    .set(self.win_waypoint_default.get() + 1);
+                self.win_waypoint_follow
+                    .set(self.win_waypoint_follow.get() + 1);
                 self.last_waypoint_exit.set("DEFAULT_FOLLOW");
             }
         }
@@ -442,7 +448,10 @@ impl MotionDiagnostics {
             STOPPAGE_OFFSIDE => "OFFSIDE",
             _ => "UNKNOWN",
         };
-        println!("[MatchStoppageEventDiag] event_seq={} event={} event_t_ms={} classification=EVENT_STAMP_ONLY", sequence, label, t_ms);
+        println!(
+            "[MatchStoppageEventDiag] event_seq={} event={} event_t_ms={} classification=EVENT_STAMP_ONLY",
+            sequence, label, t_ms
+        );
     }
 
     #[inline]
@@ -1275,18 +1284,17 @@ impl BallMotionWindow {
     }
 }
 
-static BALL_MOTION_WINDOW: Mutex<BallMotionWindow> =
-    Mutex::new(BallMotionWindow {
-        seeded: false,
-        start_t_ms: 0,
-        start_x: 0.0,
-        start_y: 0.0,
-        prev_x: 0.0,
-        prev_y: 0.0,
-        path_u: 0.0,
-        still_ticks: 0,
-        ticks: 0,
-    });
+static BALL_MOTION_WINDOW: Mutex<BallMotionWindow> = Mutex::new(BallMotionWindow {
+    seeded: false,
+    start_t_ms: 0,
+    start_x: 0.0,
+    start_y: 0.0,
+    prev_x: 0.0,
+    prev_y: 0.0,
+    path_u: 0.0,
+    still_ticks: 0,
+    ticks: 0,
+});
 
 impl MotionDiagnostics {
     /// Sample the ball's direction and position on every engine tick.
@@ -1542,7 +1550,9 @@ mod tests {
         let p1 = Vector3::new(1.0, 0.0, 0.0);
         assert!(window.sample(p0, Vector3::zeros(), 5_000).is_none());
         assert!(window.sample(p1, Vector3::zeros(), 5_500).is_none());
-        let closed = window.sample(p1, Vector3::zeros(), 6_000).expect("one second window");
+        let closed = window
+            .sample(p1, Vector3::zeros(), 6_000)
+            .expect("one second window");
         assert_eq!(closed.start_t_ms, 5_000);
         assert_eq!(closed.end_t_ms, 6_000);
         assert_eq!(closed.ticks, 2);

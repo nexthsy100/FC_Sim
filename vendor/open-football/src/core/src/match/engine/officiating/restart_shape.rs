@@ -130,11 +130,12 @@ impl RestartShape {
             };
             return Self::opponents(players, taker)
                 .filter_map(|p| {
-                    Self::outside_goal_area(p.position, goal_x, field_width, field_height)
-                        .map(|position| RestartStation {
+                    Self::outside_goal_area(p.position, goal_x, field_width, field_height).map(
+                        |position| RestartStation {
                             player_id: p.id,
                             position,
-                        })
+                        },
+                    )
                 })
                 .collect();
         }
@@ -258,13 +259,8 @@ impl RestartShape {
             .filter(|p| p.id != taker.id && !p.off_pitch)
             .map(|p| {
                 let position = if p.team_id != taker.team_id {
-                    Self::outside_goal_area(
-                        p.position,
-                        own_goal_x,
-                        field_width,
-                        field_height,
-                    )
-                    .unwrap_or(p.position)
+                    Self::outside_goal_area(p.position, own_goal_x, field_width, field_height)
+                        .unwrap_or(p.position)
                 } else {
                     p.position
                 };
@@ -512,8 +508,7 @@ impl RestartShape {
         }
         let direction = if goal_x <= 0.0 { 1.0 } else { -1.0 };
         Some(Vector3::new(
-            (goal_x + direction * (Self::AREA_DEPTH + Self::MARGIN))
-                .clamp(0.0, field_width),
+            (goal_x + direction * (Self::AREA_DEPTH + Self::MARGIN)).clamp(0.0, field_width),
             at.y,
             0.0,
         ))

@@ -65,17 +65,19 @@ impl StateProcessingHandler for ForwardHeadingState {
                     sc::minute_from_ms(ctx.context.total_match_time),
                 ),
             )
-                .max(Self::HOP);
+            .max(Self::HOP);
             return Some(StateChangeResult::with_forward_state_and_event(
                 ForwardState::Heading,
                 Event::PlayerEvent(PlayerEvent::Leap(me, apex)),
             ));
         }
-        if !his_to_strike || !PlayerReach::can_head_at(
+        if !his_to_strike
+            || !PlayerReach::can_head_at(
                 position,
                 ctx.player,
                 sc::minute_from_ms(ctx.context.total_match_time),
-            ) {
+            )
+        {
             return None;
         }
         Some(self.strike(ctx))

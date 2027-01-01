@@ -299,8 +299,8 @@ impl ShotSkillReads {
         // apply the 1.10 quality scale without changing player-skill ordering.
         const EPL_SHOT_QUALITY_SCALE: f32 = 1.10;
         const EPL_ON_TARGET_RATE_SCALE: f32 = 33.0 / 30.7;
-        let shot_quality_multiplier = ((0.50 + execution_skill * 0.85)
-            * EPL_SHOT_QUALITY_SCALE).clamp(0.50, 1.30);
+        let shot_quality_multiplier =
+            ((0.50 + execution_skill * 0.85) * EPL_SHOT_QUALITY_SCALE).clamp(0.50, 1.30);
         // Anchor lifted 0.55 → 0.62: population accuracy measured 30.7%
         // of shots on target against a real ~33%, which held conversion
         // at 10.0% vs real 11% and left strikers on 0.34 goals/app
@@ -308,7 +308,8 @@ impl ShotSkillReads {
         // i.e. the forward RATING shortfall was a goals shortfall, not a
         // rating-model problem.
         let on_target_skill_multiplier = ((0.80 + execution_skill * 0.85 - poor_penalty * 0.20
-            + elite_lift * 0.05) * EPL_ON_TARGET_RATE_SCALE)
+            + elite_lift * 0.05)
+            * EPL_ON_TARGET_RATE_SCALE)
             .clamp(0.42, 1.30);
         // Aim error trimmed alongside the on-target anchor: measured
         // accuracy was 26.8% of shots on target vs a real ~33%, which
@@ -422,10 +423,20 @@ impl ShotSkillProfile {
         if shot_diag_index < 256 {
             println!(
                 "[FC_Sim][HomeAdvantageShotProfile] player_id={} minute={} crowd={:.5} distance={:.3} condition={:.5} pressure5={:?} pressure10={:?} selection={:.5} execution={:.5} composure={:.5} placement={:.5} power={:.5} quality_mult={:.5} on_target_mult={:.5} error_scale={:.5}",
-                player.id, inputs.minute, player.crowd_arousal, inputs.distance,
-                inputs.condition_pct, inputs.pressure_count_5u, inputs.pressure_count_10u,
-                selection_skill, execution_skill, composure_skill, placement_skill,
-                power_skill, shot_quality_multiplier, on_target_skill_multiplier,
+                player.id,
+                inputs.minute,
+                player.crowd_arousal,
+                inputs.distance,
+                inputs.condition_pct,
+                inputs.pressure_count_5u,
+                inputs.pressure_count_10u,
+                selection_skill,
+                execution_skill,
+                composure_skill,
+                placement_skill,
+                power_skill,
+                shot_quality_multiplier,
+                on_target_skill_multiplier,
                 random_error_scale
             );
         }
@@ -566,7 +577,6 @@ impl ShotSkillProfile {
     }
 }
 
-
 #[cfg(test)]
 mod epl_numeric_calibration_tests {
     use super::ShotSkillReads;
@@ -574,10 +584,18 @@ mod epl_numeric_calibration_tests {
     #[test]
     fn epl_quality_and_on_target_scales_are_applied_without_changing_random_error() {
         let reads = ShotSkillReads {
-            finishing01: 0.5, technique01: 0.5, first_touch01: 0.5,
-            long_shots01: 0.5, composure01: 0.5, decisions01: 0.5,
-            concentration01: 0.5, balance01: 0.5, agility01: 0.5,
-            strength01: 0.5, stamina01: 0.5, nat_fit01: 0.5,
+            finishing01: 0.5,
+            technique01: 0.5,
+            first_touch01: 0.5,
+            long_shots01: 0.5,
+            composure01: 0.5,
+            decisions01: 0.5,
+            concentration01: 0.5,
+            balance01: 0.5,
+            agility01: 0.5,
+            strength01: 0.5,
+            stamina01: 0.5,
+            nat_fit01: 0.5,
         };
         let execution = 0.2_f32;
         let (quality, on_target, random_error) = reads.multipliers(execution, 0.0, 0.0);

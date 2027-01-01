@@ -92,7 +92,9 @@ fn an_indirect_free_kick_touched_by_a_second_player_can_score() {
         .map(|p| p.id)
         .unwrap();
     let team_id = field.get_player(team_mate).unwrap().team_id;
-    field.ball.record_touch(team_mate, team_id, context.current_tick(), true);
+    field
+        .ball
+        .record_touch(team_mate, team_id, context.current_tick(), true);
     field.ball.recent_passers.push_back(PassChainEntry {
         player_id: team_mate,
         team_id,
@@ -416,7 +418,10 @@ fn a_keeper_past_the_count_concedes_a_corner_to_the_other_side() {
         .concede_corner_for_holding(keeper, &context, &players, &mut events);
 
     assert_eq!(field.ball.pass_origin_restart, PassOriginRestart::Corner);
-    assert!(field.ball.corner_shape.is_some(), "the corner phase is armed");
+    assert!(
+        field.ball.corner_shape.is_some(),
+        "the corner phase is armed"
+    );
     let (taker_id, _) = field
         .ball
         .pending_set_piece_teleport
@@ -473,7 +478,6 @@ fn a_hothead_who_argues_is_booked_for_dissent_more_often() {
     assert!(chance(&calm) < chance(&hothead));
     assert!(chance(&hothead) < chance(&arguer));
 }
-
 
 #[test]
 fn restart_side_uses_recorded_team_when_last_touch_player_id_is_stale() {

@@ -462,11 +462,7 @@ impl SubstitutionBreak {
     /// Complete the visible entrance at its endpoint. The camera has shown
     /// the substitute run onto the pitch; the remaining tactical walk is not
     /// part of the substitution presentation and must not delay the restart.
-    fn snap_to_slot(
-        position: &mut Vector3<f32>,
-        velocity: &mut Vector3<f32>,
-        slot: Vector3<f32>,
-    ) {
+    fn snap_to_slot(position: &mut Vector3<f32>, velocity: &mut Vector3<f32>, slot: Vector3<f32>) {
         *position = slot;
         *velocity = Vector3::zeros();
     }
@@ -493,13 +489,22 @@ impl SubstitutionBreak {
             // the entrance presentation. A penalty uses its live station;
             // other substitutions use the outgoing player's inherited slot.
             if change.snap_on_land {
-                if let Some(player) = field.players.iter_mut().find(|p| p.id == change.player_in_id) {
+                if let Some(player) = field
+                    .players
+                    .iter_mut()
+                    .find(|p| p.id == change.player_in_id)
+                {
                     let from = player.position;
                     Self::snap_to_slot(&mut player.position, &mut player.velocity, change.slot);
                     #[cfg(feature = "match-logs")]
                     eprintln!(
                         "[FC_Sim][SUBSTITUTION] event=POSITION_SNAPPED match_time_ms={} player_in_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2}",
-                        match_time_ms, change.player_in_id, from.x, from.y, change.slot.x, change.slot.y,
+                        match_time_ms,
+                        change.player_in_id,
+                        from.x,
+                        from.y,
+                        change.slot.x,
+                        change.slot.y,
                     );
                     #[cfg(not(feature = "match-logs"))]
                     let _ = (match_time_ms, from);
@@ -610,7 +615,6 @@ impl SubstitutionBreak {
         }
     }
 }
-
 
 #[cfg(test)]
 mod substitution_placement_tests {

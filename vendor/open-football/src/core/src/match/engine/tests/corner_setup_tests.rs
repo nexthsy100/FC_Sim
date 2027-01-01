@@ -287,15 +287,34 @@ fn awarding_a_corner_places_the_ball_and_shape_immediately() {
         ball.y <= AwaitedRestart::SPOT_INSET + 0.1,
         "the ball must be on the near corner arc, got {ball:?}"
     );
-    let taker = m.field.ball.current_owner.expect("corner taker owns the placed ball");
-    assert_eq!(m.field.ball.pending_set_piece_teleport, None, "staging pass drained the taker placement");
-    assert!(m.field.ball.pending_corner_teleports.is_empty(), "staging pass drained the team shape");
-    assert!(m.field.ball.corner_shape.is_some(), "corner shape remains active for the delivery");
+    let taker = m
+        .field
+        .ball
+        .current_owner
+        .expect("corner taker owns the placed ball");
+    assert_eq!(
+        m.field.ball.pending_set_piece_teleport, None,
+        "staging pass drained the taker placement"
+    );
+    assert!(
+        m.field.ball.pending_corner_teleports.is_empty(),
+        "staging pass drained the team shape"
+    );
+    assert!(
+        m.field.ball.corner_shape.is_some(),
+        "corner shape remains active for the delivery"
+    );
 
-    let moved = before.iter().filter(|(id, was)| {
-        m.field.players.iter().find(|p| p.id == *id)
-            .is_some_and(|now| (now.position - *was).magnitude() > 5.0)
-    }).count();
+    let moved = before
+        .iter()
+        .filter(|(id, was)| {
+            m.field
+                .players
+                .iter()
+                .find(|p| p.id == *id)
+                .is_some_and(|now| (now.position - *was).magnitude() > 5.0)
+        })
+        .count();
     assert!(
         moved >= 8,
         "the restart shape should be placed as one event, only {moved} players moved"
@@ -379,7 +398,11 @@ fn the_corner_has_no_fetch_or_carry_leg() {
         m.field.ball.awaiting_restart.is_none(),
         "the corner is staged immediately rather than waiting for a fetch"
     );
-    let taker = m.field.ball.current_owner.expect("the corner taker owns the placed ball");
+    let taker = m
+        .field
+        .ball
+        .current_owner
+        .expect("the corner taker owns the placed ball");
     let player = m.field.get_player(taker).expect("taker is on pitch");
     assert!(
         (player.position - m.field.ball.position).magnitude() < 1.0,
@@ -387,7 +410,12 @@ fn the_corner_has_no_fetch_or_carry_leg() {
     );
     assert!(m.field.ball.corner_shape.is_some());
     assert!(
-        m.field.players.iter().filter(|p| p.set_piece_station.is_some()).count() >= 10,
+        m.field
+            .players
+            .iter()
+            .filter(|p| p.set_piece_station.is_some())
+            .count()
+            >= 10,
         "both teams should be positioned for the corner"
     );
 }

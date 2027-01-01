@@ -58,20 +58,41 @@ impl StateProcessingHandler for DefenderTacklingState {
                 let profile = DefenderSkillProfile::from_ctx(ctx);
                 let attacker_score = TackleDecision::carrier_threat(ctx, &carrier);
                 let outcome = RecoveryChallenge::resolve(
-                    ctx, defender_score, profile.discipline, attacker_score, distance, lead,
+                    ctx,
+                    defender_score,
+                    profile.discipline,
+                    attacker_score,
+                    distance,
+                    lead,
                 );
-                (outcome, [
-                    defender_score, attacker_score, ctx.player.skills.mental.aggression,
-                    profile.discipline, profile.def_condition_mult, distance, lead, 0.0,
-                ])
+                (
+                    outcome,
+                    [
+                        defender_score,
+                        attacker_score,
+                        ctx.player.skills.mental.aggression,
+                        profile.discipline,
+                        profile.def_condition_mult,
+                        distance,
+                        lead,
+                        0.0,
+                    ],
+                )
             }
         };
         #[cfg(not(feature = "match-logs"))]
         let _ = diag;
         #[cfg(feature = "match-logs")]
         DefenderCensus::note_challenge(
-            ctx, carrier.id, carrier.position, kind, ChallengeOutcome::of(&outcome), diag,
-            (ctx.player.position - ctx.tick_context.positions.ball.position).xy().norm(),
+            ctx,
+            carrier.id,
+            carrier.position,
+            kind,
+            ChallengeOutcome::of(&outcome),
+            diag,
+            (ctx.player.position - ctx.tick_context.positions.ball.position)
+                .xy()
+                .norm(),
             ctx.player.yellow_cards > 0,
         );
         let mut result = self.settle(ctx, outcome, kind, carrier.id);
@@ -139,17 +160,33 @@ impl DefenderTacklingState {
         let condition = profile.def_condition_mult;
         let distance = opponent.distance(ctx);
         let lead = RecoveryChallenge::lead(ctx, opponent.position);
-        let in_own_box = ctx.context.penalty_area(ctx.player.side == Some(PlayerSide::Left))
+        let in_own_box = ctx
+            .context
+            .penalty_area(ctx.player.side == Some(PlayerSide::Left))
             .contains(&ctx.tick_context.positions.ball.position);
         let booked = ctx.player.yellow_cards > 0;
         let rush = BlockChallenge::rush_of(
-            ctx.player, opponent.position,
+            ctx.player,
+            opponent.position,
             ctx.tick_context.positions.players.velocity(opponent.id),
         );
         let outcome = BlockChallenge {
-            tackle, carry, aggression, discipline, condition, in_own_box, booked, rush,
-        }.resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id));
-        (outcome, [tackle, carry, aggression, discipline, condition, distance, lead, rush])
+            tackle,
+            carry,
+            aggression,
+            discipline,
+            condition,
+            in_own_box,
+            booked,
+            rush,
+        }
+        .resolve(&ctx.context.rng, ctx.context.psychology.get(ctx.player.id));
+        (
+            outcome,
+            [
+                tackle, carry, aggression, discipline, condition, distance, lead, rush,
+            ],
+        )
     }
 }
 

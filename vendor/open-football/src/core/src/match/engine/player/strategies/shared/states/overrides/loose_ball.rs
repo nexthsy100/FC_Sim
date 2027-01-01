@@ -513,9 +513,19 @@ impl LooseBallChase {
                 if sample < 64 {
                     println!(
                         "[LooseBallChaseZeroAimDiag] branch=PASS_RECEIVER player_id={} state={:?} player_pos=({:.2},{:.2}) ball_pos=({:.2},{:.2}) ball_vel=({:.3},{:.3}) aim=({:.2},{:.2}) velocity=({:.4},{:.4}) sample={}",
-                        player.id, player.state, player.position.x, player.position.y,
-                        ball_pos.x, ball_pos.y, ball_vel.x, ball_vel.y,
-                        spot.x, spot.y, velocity.x, velocity.y, sample + 1
+                        player.id,
+                        player.state,
+                        player.position.x,
+                        player.position.y,
+                        ball_pos.x,
+                        ball_pos.y,
+                        ball_vel.x,
+                        ball_vel.y,
+                        spot.x,
+                        spot.y,
+                        velocity.x,
+                        velocity.y,
+                        sample + 1
                     );
                 }
             }
@@ -585,10 +595,23 @@ impl LooseBallChase {
             if sample < 64 {
                 println!(
                     "[LooseBallChaseZeroAimDiag] branch=LOOSE_BALL player_id={} state={:?} player_pos=({:.2},{:.2}) ball_pos=({:.2},{:.2}) ball_vel=({:.3},{:.3}) landing=({:.2},{:.2}) aim=({:.2},{:.2}) aerial={:.3} taken={:.3} velocity=({:.4},{:.4}) sample={}",
-                    player.id, player.state, player.position.x, player.position.y,
-                    ball_pos.x, ball_pos.y, ball_vel.x, ball_vel.y,
-                    landing.x, landing.y, target.x, target.y, aerial, taken,
-                    velocity.x, velocity.y, sample + 1
+                    player.id,
+                    player.state,
+                    player.position.x,
+                    player.position.y,
+                    ball_pos.x,
+                    ball_pos.y,
+                    ball_vel.x,
+                    ball_vel.y,
+                    landing.x,
+                    landing.y,
+                    target.x,
+                    target.y,
+                    aerial,
+                    taken,
+                    velocity.x,
+                    velocity.y,
+                    sample + 1
                 );
             }
         }

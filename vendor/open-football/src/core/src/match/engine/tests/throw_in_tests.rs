@@ -134,7 +134,10 @@ fn the_throw_in_taker_and_team_are_staged_immediately() {
     assert!(awaited.take_from.is_none(), "there is no fetch leg");
     assert_eq!(field.ball.position, awaited.spot);
     assert_eq!(field.ball.velocity, Vector3::zeros());
-    assert!(field.ball.current_owner.is_none(), "ownership is granted at handover");
+    assert!(
+        field.ball.current_owner.is_none(),
+        "ownership is granted at handover"
+    );
     assert_eq!(
         field.ball.pending_set_piece_teleport,
         Some((awaited.taker_id, awaited.spot)),
@@ -144,7 +147,11 @@ fn the_throw_in_taker_and_team_are_staged_immediately() {
         field.ball.pending_restart_stations.len() >= 2,
         "short options receive stations with the thrower"
     );
-    let taker = field.players.iter().find(|p| p.id == awaited.taker_id).unwrap();
+    let taker = field
+        .players
+        .iter()
+        .find(|p| p.id == awaited.taker_id)
+        .unwrap();
     assert_eq!(taker.side, Some(PlayerSide::Right));
 }
 

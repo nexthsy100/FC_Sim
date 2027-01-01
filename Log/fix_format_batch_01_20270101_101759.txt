@@ -1,0 +1,53 @@
+============================================================
+FC_Sim Open Football Format Batch 01 - Match Flow and Restarts
+DATE=2027-01-01 10:17:59.76
+REPO=D:\FC\FC_Sim
+BRANCH:
+main
+HEAD:
+f042a961523064c9c9a8b63aeb9caae4aaa4aa41
+C:\Users\nexthsyHOME\.cargo\bin\rustfmt.exe
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-pc-windows-msvc
+release: 1.100.1
+LLVM version: 23.1.5
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+BATCH_01_FORMAT_EXIT_CODE=0
+BATCH_01_RUSTFMT_CHECK_EXIT_CODE=0
+[TEST] cargo test --manifest-path "vendor\open-football\src\core\Cargo.toml" --features match-logs --lib "corner_setup_tests::" -- --test-threads=8
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 08s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 6 tests
+test r#match::engine::tests::corner_setup_tests::awarding_a_corner_places_the_ball_and_shape_immediately ... ok
+test r#match::engine::tests::corner_setup_tests::the_corner_has_no_fetch_or_carry_leg ... ok
+test r#match::engine::tests::corner_setup_tests::the_taker_is_on_the_ball_and_the_ball_is_on_the_flag ... ok
+test r#match::engine::tests::corner_setup_tests::conceding_a_corner_brings_the_defence_back_into_its_own_box ... ok
+test r#match::engine::tests::corner_setup_tests::the_shape_is_still_there_when_the_delivery_arrives ... ok
+test r#match::engine::tests::corner_setup_tests::the_shape_lets_go_of_everyone_once_the_corner_is_over ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 7462 filtered out; finished in 1.14s
+
+MODULE_corner_setup_tests_EXIT_CODE=0
+[TEST] cargo test --manifest-path "vendor\open-football\src\core\Cargo.toml" --features match-logs --lib "dead_ball_kick_tests::" -- --test-threads=8
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 10 tests
+test r#match::engine::tests::dead_ball_kick_tests::corner_census ... ignored, census: PK_LEVEL=14 cargo test --release -p core --lib corner_census -- --ignored --nocapture
+test r#match::engine::tests::dead_ball_kick_tests::free_kick_census ... ignored, census: PK_LEVEL=14 cargo test --release -p core --lib free_kick_census -- --ignored --nocapture
+test r#match::engine::tests::dead_ball_kick_tests::penalty_census ... ignored, census: PK_LEVEL=14 cargo test -p core --lib penalty_census -- --ignored --nocapture
+test r#match::engine::tests::dead_ball_kick_tests::nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick ... ok
+test r#match::engine::tests::dead_ball_kick_tests::the_wall_stands_off_a_free_kick_until_it_is_kicked ... ok
+test r#match::engine::tests::dead_ball_kick_tests::penalties_go_in_about_four_times_in_five ... FAILED
+test r#match::engine::tests::dead_ball_kick_tests::a_free_kick_is_struck_or_played_and_never_carried ... ok
+test r#match::engine::tests::dead_ball_kick_tests::a_corner_is_kicked_by_its_taker_and_delivered_into_the_box has been running for over 60 seconds
+test r#match::engine::tests::dead_ball_kick_tests::corner_first_contact_timing_diagnostic has been running for over 60 seconds
+test r#match::engine::tests::dead_ball_kick_tests::corners_bring_shots_without_the_keeper_owning_the_box has been running for over 60 seconds
+test r#match::engine::tests::dead_ball_kick_tests::a_corner_is_kicked_by_its_taker_and_delivered_into_the_box ... FAILED
+test r#match::engine::tests::dead_ball_kick_tests::corner_first_contact_timing_diagnostic ... ok

@@ -679,14 +679,20 @@ fn take_corner(level: f32, seed: u64) -> CornerPhase {
         }
         let elapsed = kicked_at.map(|at| t.saturating_sub(at));
         if let Some(elapsed) = elapsed
-            && let Some(slot) = CORNER_APPROACH_CHECKPOINTS.iter().position(|tick| *tick == elapsed)
+            && let Some(slot) = CORNER_APPROACH_CHECKPOINTS
+                .iter()
+                .position(|tick| *tick == elapsed)
         {
-            let distance = |p: &crate::r#match::MatchPlayer| {
-                (p.position - field.ball.position).xy().norm()
-            };
-            let attacker = field.players.iter().filter(|p| p.team_id == 1)
+            let distance =
+                |p: &crate::r#match::MatchPlayer| (p.position - field.ball.position).xy().norm();
+            let attacker = field
+                .players
+                .iter()
+                .filter(|p| p.team_id == 1)
                 .min_by(|a, b| distance(a).total_cmp(&distance(b)));
-            let defender_nearest = field.players.iter()
+            let defender_nearest = field
+                .players
+                .iter()
                 .filter(|p| p.team_id == 2 && p.id != keeper)
                 .min_by(|a, b| distance(a).total_cmp(&distance(b)));
             let keeper_player = field.get_player(keeper);
@@ -880,7 +886,14 @@ fn corner_first_contact_timing_diagnostic() {
     };
     let mut report = format!(
         "CORNER_FIRST_CONTACT samples={} attacker={} defender={} keeper={} no_contact={} delay_ticks_min={} delay_ticks_avg={:.1} delay_ticks_max={}\n",
-        samples.len(), attacker, defender, keeper, no_contact, min_delay, average_delay, max_delay,
+        samples.len(),
+        attacker,
+        defender,
+        keeper,
+        no_contact,
+        min_delay,
+        average_delay,
+        max_delay,
     );
     for sample in &samples {
         for detail in &sample.approach_details {
@@ -890,15 +903,35 @@ fn corner_first_contact_timing_diagnostic() {
     }
     for (slot, checkpoint) in CORNER_APPROACH_CHECKPOINTS.iter().enumerate() {
         let average = |values: Vec<f32>| {
-            if values.is_empty() { None } else { Some(values.iter().sum::<f32>() / values.len() as f32) }
+            if values.is_empty() {
+                None
+            } else {
+                Some(values.iter().sum::<f32>() / values.len() as f32)
+            }
         };
-        let format_avg = |value: Option<f32>| value.map_or_else(|| "n/a".to_string(), |v| format!("{v:.1}"));
+        let format_avg =
+            |value: Option<f32>| value.map_or_else(|| "n/a".to_string(), |v| format!("{v:.1}"));
         report.push_str(&format!(
             "CORNER_APPROACH tick={} attacker_avg={} defender_avg={} keeper_avg={}\n",
             checkpoint,
-            format_avg(average(samples.iter().filter_map(|p| p.attacker_nearest[slot]).collect())),
-            format_avg(average(samples.iter().filter_map(|p| p.defender_nearest[slot]).collect())),
-            format_avg(average(samples.iter().filter_map(|p| p.keeper_nearest[slot]).collect())),
+            format_avg(average(
+                samples
+                    .iter()
+                    .filter_map(|p| p.attacker_nearest[slot])
+                    .collect()
+            )),
+            format_avg(average(
+                samples
+                    .iter()
+                    .filter_map(|p| p.defender_nearest[slot])
+                    .collect()
+            )),
+            format_avg(average(
+                samples
+                    .iter()
+                    .filter_map(|p| p.keeper_nearest[slot])
+                    .collect()
+            )),
         ));
     }
     assert_eq!(

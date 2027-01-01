@@ -7534,17 +7534,43 @@ impl PlayerEventDispatcher {
             shoot_event_model.from_player_id,
             shoot_event_model.tick,
             opponent_goalkeeper.map(|keeper| keeper.id).unwrap_or(0),
-            opponent_goalkeeper.map(|keeper| (keeper.player_attributes.condition as f32 / 10_000.0).clamp(0.0, 1.0)).unwrap_or(0.0),
-            opponent_goalkeeper.map(|keeper| (keeper.player_attributes.jadedness as f32 / 10_000.0).clamp(0.0, 1.0)).unwrap_or(0.0),
-            opponent_goalkeeper.map(|keeper| keeper.skills.goalkeeping.reflexes as f32).unwrap_or(0.0),
-            opponent_goalkeeper.map(|keeper| keeper.skills.goalkeeping.handling as f32).unwrap_or(0.0),
-            opponent_goalkeeper.map(|keeper| keeper.skills.goalkeeping.one_on_ones as f32).unwrap_or(0.0),
-            opponent_goalkeeper.map(|keeper| keeper.skills.goalkeeping.aerial_reach as f32).unwrap_or(0.0),
-            opponent_goalkeeper.map(|keeper| keeper.skills.goalkeeping.punching as f32).unwrap_or(0.0),
-            opponent_goalkeeper.map(|keeper| keeper.skills.mental.positioning as f32).unwrap_or(0.0),
-            opponent_goalkeeper.map(|keeper| keeper.skills.mental.concentration as f32).unwrap_or(0.0),
-            opponent_goalkeeper.map(|keeper| keeper.skills.physical.agility as f32).unwrap_or(0.0),
-            opponent_goalkeeper.map(|keeper| keeper.skills.physical.strength as f32).unwrap_or(0.0),
+            opponent_goalkeeper
+                .map(
+                    |keeper| (keeper.player_attributes.condition as f32 / 10_000.0).clamp(0.0, 1.0)
+                )
+                .unwrap_or(0.0),
+            opponent_goalkeeper
+                .map(
+                    |keeper| (keeper.player_attributes.jadedness as f32 / 10_000.0).clamp(0.0, 1.0)
+                )
+                .unwrap_or(0.0),
+            opponent_goalkeeper
+                .map(|keeper| keeper.skills.goalkeeping.reflexes as f32)
+                .unwrap_or(0.0),
+            opponent_goalkeeper
+                .map(|keeper| keeper.skills.goalkeeping.handling as f32)
+                .unwrap_or(0.0),
+            opponent_goalkeeper
+                .map(|keeper| keeper.skills.goalkeeping.one_on_ones as f32)
+                .unwrap_or(0.0),
+            opponent_goalkeeper
+                .map(|keeper| keeper.skills.goalkeeping.aerial_reach as f32)
+                .unwrap_or(0.0),
+            opponent_goalkeeper
+                .map(|keeper| keeper.skills.goalkeeping.punching as f32)
+                .unwrap_or(0.0),
+            opponent_goalkeeper
+                .map(|keeper| keeper.skills.mental.positioning as f32)
+                .unwrap_or(0.0),
+            opponent_goalkeeper
+                .map(|keeper| keeper.skills.mental.concentration as f32)
+                .unwrap_or(0.0),
+            opponent_goalkeeper
+                .map(|keeper| keeper.skills.physical.agility as f32)
+                .unwrap_or(0.0),
+            opponent_goalkeeper
+                .map(|keeper| keeper.skills.physical.strength as f32)
+                .unwrap_or(0.0),
             setup.minute,
             setup.shot_type,
             setup.horizontal_distance,
@@ -7576,7 +7602,9 @@ impl PlayerEventDispatcher {
             setup.profile.low_condition_penalty,
             setup.profile.pressure_penalty,
             setup.profile.contact_drag,
-            setup.profile.expected_xg(setup.horizontal_distance, setup.has_clear_shot),
+            setup
+                .profile
+                .expected_xg(setup.horizontal_distance, setup.has_clear_shot),
         );
         let placement = Self::shot_placement(&shoot_event_model, &setup, field, context);
         let launch = Self::shot_launch(&setup, &placement, field, &context.rng);
@@ -7895,7 +7923,10 @@ impl PlayerEventDispatcher {
                 #[cfg(feature = "match-logs")]
                 match_log_info!(
                     "SHOT_OUTCOME_CREDIT shot_id={}:{} shooter={} goalkeeper={} outcome=SAVE source=KEEPER_CLAIM",
-                    field.ball.last_shot_shooter_id.unwrap_or(shooter_id.unwrap_or(0)),
+                    field
+                        .ball
+                        .last_shot_shooter_id
+                        .unwrap_or(shooter_id.unwrap_or(0)),
                     field.ball.last_shot_struck_tick,
                     shooter_id.unwrap_or(0),
                     player_id,
@@ -9157,7 +9188,10 @@ impl PlayerEventDispatcher {
             let shooter_id = field.ball.previous_owner.filter(|&sid| sid != gk_id);
             #[cfg(feature = "match-logs")]
             let shot_log_identity = (
-                field.ball.last_shot_shooter_id.unwrap_or(shooter_id.unwrap_or(0)),
+                field
+                    .ball
+                    .last_shot_shooter_id
+                    .unwrap_or(shooter_id.unwrap_or(0)),
                 field.ball.last_shot_struck_tick,
             );
             if let Some(gk) = field.get_player_mut(gk_id) {

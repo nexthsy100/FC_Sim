@@ -760,11 +760,7 @@ fn penalty_substitution_snaps_incoming_player_after_the_entrance_without_moving_
     // Represent a penalty shape already formed on the pitch. These positions
     // intentionally differ from the players' ordinary formation starts.
     for (index, player) in field.players.iter_mut().enumerate() {
-        player.position = Vector3::new(
-            55.0 + index as f32 * 23.0,
-            85.0 + index as f32 * 11.0,
-            0.0,
-        );
+        player.position = Vector3::new(55.0 + index as f32 * 23.0, 85.0 + index as f32 * 11.0, 0.0);
     }
     field.get_player_mut(out_id).unwrap().position = live_station;
     assert_ne!(
@@ -837,7 +833,9 @@ fn penalty_substitution_snaps_incoming_player_after_the_entrance_without_moving_
 
     play_out_the_window(&mut field, &mut context);
 
-    let incoming = field.get_player(in_id).expect("incoming player remains on pitch");
+    let incoming = field
+        .get_player(in_id)
+        .expect("incoming player remains on pitch");
     assert_eq!(
         incoming.position, live_station,
         "incoming player did not inherit the live penalty station"
@@ -857,8 +855,7 @@ fn penalty_substitution_snaps_incoming_player_after_the_entrance_without_moving_
         .filter(|player| player.team_id == out_team_id && player.id != in_id)
     {
         assert_eq!(
-            player.position,
-            before[&player.id],
+            player.position, before[&player.id],
             "player {} moved while the penalty substitution was completed",
             player.id
         );

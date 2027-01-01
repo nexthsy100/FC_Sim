@@ -56,8 +56,8 @@
 //! kickoff — see `MatchStandard::measure`.
 
 use crate::PlayerPositionType;
-use crate::r#match::{MatchPlayer, StateProcessingContext};
 use crate::r#match::player::strategies::players::ops::midfielder_skill::MidfielderSkillProfile;
+use crate::r#match::{MatchPlayer, StateProcessingContext};
 use std::env::var;
 
 /// **Control arm for the whole role layer.**
@@ -242,8 +242,8 @@ impl MidfieldRole {
 
         // ── Width ────────────────────────────────────────────────────
         let centre_y = field_height * 0.5;
-        let slot_width = ((player.start_position.y - centre_y).abs() / (field_height * 0.42))
-            .clamp(0.0, 1.0);
+        let slot_width =
+            ((player.start_position.y - centre_y).abs() / (field_height * 0.42)).clamp(0.0, 1.0);
         let label_wide = matches!(
             slot,
             PlayerPositionType::MidfielderLeft

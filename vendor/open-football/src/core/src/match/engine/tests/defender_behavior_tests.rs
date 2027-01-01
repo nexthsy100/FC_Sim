@@ -325,7 +325,10 @@ fn dismissed_defender_is_not_selected_as_the_team_presser() {
         Some(101),
         "a dismissed player must not receive the pressing duty"
     );
-    assert!(presser.is_some(), "the remaining unit should still nominate a presser");
+    assert!(
+        presser.is_some(),
+        "the remaining unit should still nominate a presser"
+    );
 }
 
 #[test]
@@ -417,7 +420,6 @@ fn dismissed_defender_does_not_count_as_cover_for_keeper_voice() {
     );
 }
 
-
 #[test]
 fn dismissed_defender_is_not_assigned_a_marking_target() {
     let (mut field, mut context) = setup(PlayerSide::Left);
@@ -447,7 +449,6 @@ fn dismissed_defender_is_not_assigned_a_marking_target() {
         "a dismissed player must not remain in the active defensive unit"
     );
 }
-
 
 #[test]
 fn dismissed_players_are_excluded_from_roster_join_and_spatial_grid() {
@@ -501,7 +502,11 @@ fn dismissed_players_are_removed_from_existing_roster_join_and_spatial_grid() {
     // Both players are visible in the cached tick snapshot before the
     // dismissal event changes the live field state.
     assert!(tick.roster.iter_team(1).any(|player| player.id == 103));
-    assert!(tick.roster.iter_other_team(1).any(|player| player.id == 210));
+    assert!(
+        tick.roster
+            .iter_other_team(1)
+            .any(|player| player.id == 210)
+    );
     assert!(tick.grid.player_at(103).is_some());
     assert!(tick.grid.player_at(210).is_some());
 
@@ -517,7 +522,12 @@ fn dismissed_players_are_removed_from_existing_roster_join_and_spatial_grid() {
     tick.update(&field, &context.players);
 
     assert!(!tick.roster.iter_team(1).any(|player| player.id == 103));
-    assert!(!tick.roster.iter_other_team(1).any(|player| player.id == 210));
+    assert!(
+        !tick
+            .roster
+            .iter_other_team(1)
+            .any(|player| player.id == 210)
+    );
     assert!(tick.grid.player_at(103).is_none());
     assert!(tick.grid.player_at(210).is_none());
     assert!(tick.grid.player_at(102).is_some());

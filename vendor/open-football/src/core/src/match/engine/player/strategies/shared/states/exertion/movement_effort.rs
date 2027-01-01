@@ -419,11 +419,7 @@ impl MovementEffort {
             player.skills.physical.acceleration,
             ActionContext::explosive(minute),
         );
-        Self::budget_from_attributes(
-            accel_eff,
-            player.skills.physical.agility,
-            speeding_up,
-        )
+        Self::budget_from_attributes(accel_eff, player.skills.physical.agility, speeding_up)
     }
 
     /// `OF_RAMP_LEGACY=1` reverts the velocity integrator to the
@@ -511,7 +507,10 @@ mod body_movement_tests {
     fn body_acceleration_ab_changes_standing_start_distance() {
         let low_budget = MovementEffort::budget_from_attributes(6.0, 12.0, true);
         let high_budget = MovementEffort::budget_from_attributes(18.0, 12.0, true);
-        assert!(high_budget > low_budget, "18 acceleration must produce a larger live ramp budget");
+        assert!(
+            high_budget > low_budget,
+            "18 acceleration must produce a larger live ramp budget"
+        );
 
         let target = Vector3::new(0.8, 0.0, 0.0);
         let mut low_velocity = Vector3::zeros();
@@ -543,10 +542,8 @@ mod body_movement_tests {
 
         let current = Vector3::new(0.5, 0.0, 0.0);
         let desired = Vector3::new(0.0, 0.5, 0.0);
-        let low_result =
-            MovementEffort::ramp_velocity(current, desired, low_agility_budget, 1.0);
-        let high_result =
-            MovementEffort::ramp_velocity(current, desired, high_agility_budget, 1.0);
+        let low_result = MovementEffort::ramp_velocity(current, desired, low_agility_budget, 1.0);
+        let high_result = MovementEffort::ramp_velocity(current, desired, high_agility_budget, 1.0);
 
         assert!(
             high_result.y > low_result.y && high_result.x < low_result.x,

@@ -1,7 +1,6 @@
 #[cfg(feature = "match-logs")]
 use self::time_band_diag::TimeBandDiag;
 use crate::r#match::MatchPlayerLite;
-use crate::shot_decision_math::{ShotDecisionMath, ShotRollOutcome};
 use crate::r#match::PlayerSide;
 use crate::r#match::StateProcessingContext;
 use crate::r#match::engine::goal::GOAL_WIDTH;
@@ -13,6 +12,7 @@ use crate::r#match::engine::teamplay::standard::MatchStandard;
 use crate::r#match::midfielders::states::shared::MidfieldPlay;
 use crate::r#match::player::strategies::players::ops::effective_skill::ActionContext;
 use crate::r#match::player::strategies::players::ops::skill_composites as sc;
+use crate::shot_decision_math::{ShotDecisionMath, ShotRollOutcome};
 use nalgebra::Vector3;
 use std::env::var;
 #[cfg(feature = "match-logs")]
@@ -21,8 +21,8 @@ use std::sync::atomic::Ordering;
 #[cfg(feature = "match-logs")]
 pub mod helper_diag {
     pub struct HelperDiag;
-    use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Mutex;
+    use std::sync::atomic::{AtomicU64, Ordering};
 
     #[derive(Clone)]
     struct OpportunityRecord {
@@ -44,15 +44,38 @@ pub mod helper_diag {
         final_appetite: f32,
         final_threshold: f32,
         caller_samples: [u64; 6],
-        urge: f32, urge_target_size: f32, urge_angle_quality: f32, urge_corridor: f32,
-        urge_reach: f32, urge_poise: f32, urge_clear_run: f32, urge_pressure: f32,
-        reach: f32, angle_quality: f32, angle_clarity: f32,
-        lane: f32, corridor: f32, poise: f32, pressure: f32,
-        boldness: f32, situational: f32, selection: f32,
-        range_ease: f32, spread: f32, xg: f32,
-        component_gap: f32, appetite_at_components: f32, threshold_at_components: f32,
-        discernment: f32, desire: f32, shot_history: f32,
-        bar_shape: f32, bar_level: f32, bar_population: f32, bar_unfloored: f32, threshold_floor: f32,
+        urge: f32,
+        urge_target_size: f32,
+        urge_angle_quality: f32,
+        urge_corridor: f32,
+        urge_reach: f32,
+        urge_poise: f32,
+        urge_clear_run: f32,
+        urge_pressure: f32,
+        reach: f32,
+        angle_quality: f32,
+        angle_clarity: f32,
+        lane: f32,
+        corridor: f32,
+        poise: f32,
+        pressure: f32,
+        boldness: f32,
+        situational: f32,
+        selection: f32,
+        range_ease: f32,
+        spread: f32,
+        xg: f32,
+        component_gap: f32,
+        appetite_at_components: f32,
+        threshold_at_components: f32,
+        discernment: f32,
+        desire: f32,
+        shot_history: f32,
+        bar_shape: f32,
+        bar_level: f32,
+        bar_population: f32,
+        bar_unfloored: f32,
+        threshold_floor: f32,
     }
 
     /// Bound diagnostic memory use during long league simulations.
@@ -100,38 +123,47 @@ pub mod helper_diag {
     static HOLD_TRACE: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
     impl HelperDiag {
-    pub fn note_caller_outcome(tag: &'static str, outcome: usize) {
-        let caller = Self::caller_index(tag);
-        let counter = match outcome {
-            0 => &CALLER_SHOOT[caller],
-            1 => &CALLER_PASS[caller],
-            _ => &CALLER_HOLD[caller],
-        };
-        counter.fetch_add(1, Ordering::Relaxed);
-    }
+        pub fn note_caller_outcome(tag: &'static str, outcome: usize) {
+            let caller = Self::caller_index(tag);
+            let counter = match outcome {
+                0 => &CALLER_SHOOT[caller],
+                1 => &CALLER_PASS[caller],
+                _ => &CALLER_HOLD[caller],
+            };
+            counter.fetch_add(1, Ordering::Relaxed);
+        }
 
-    pub fn caller_outcome_snapshot() -> [[u64; 3]; 6] {
-        std::array::from_fn(|i| [
-            CALLER_SHOOT[i].load(Ordering::Relaxed),
-            CALLER_PASS[i].load(Ordering::Relaxed),
-            CALLER_HOLD[i].load(Ordering::Relaxed),
-        ])
-    }
+        pub fn caller_outcome_snapshot() -> [[u64; 3]; 6] {
+            std::array::from_fn(|i| {
+                [
+                    CALLER_SHOOT[i].load(Ordering::Relaxed),
+                    CALLER_PASS[i].load(Ordering::Relaxed),
+                    CALLER_HOLD[i].load(Ordering::Relaxed),
+                ]
+            })
+        }
 
         pub fn note_hold_trace<F>(build: F)
         where
             F: FnOnce() -> String,
         {
             let sequence = HOLD_TRACE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-            if sequence % 16 != 0 { return; }
+            if sequence % 16 != 0 {
+                return;
+            }
             let line = build();
             if let Ok(mut rows) = HOLD_TRACE.lock() {
-                if rows.len() < 512 { rows.push(line); }
+                if rows.len() < 512 {
+                    rows.push(line);
+                }
             }
         }
 
         pub fn hold_trace_snapshot() -> Vec<String> {
-            HOLD_TRACE.lock().map(|rows| rows.clone()).unwrap_or_default()
+            HOLD_TRACE
+                .lock()
+                .map(|rows| rows.clone())
+                .unwrap_or_default()
         }
 
         /// Appetite and shot-bar factor sums, plus the exact per-band
@@ -146,9 +178,16 @@ pub mod helper_diag {
         }
         pub fn reset() {
             for c in [
-                &CALLS, &HOLD_HARDGATE, &HOLD_FAR, &HOLD_XG,
-                &HOLD_INSIDE_SIX_XG, &HOLD_NO_CLEAR, &PASS_DEFERRAL,
-                &REACHED_ROLL, &ROLL_PASSED, &SUM_XG_X1000,
+                &CALLS,
+                &HOLD_HARDGATE,
+                &HOLD_FAR,
+                &HOLD_XG,
+                &HOLD_INSIDE_SIX_XG,
+                &HOLD_NO_CLEAR,
+                &PASS_DEFERRAL,
+                &REACHED_ROLL,
+                &ROLL_PASSED,
+                &SUM_XG_X1000,
                 &SUM_WILLINGNESS_X1000,
                 &FINAL_HOLD,
                 &HOLD_TEAM_GATE,
@@ -158,10 +197,12 @@ pub mod helper_diag {
                 &HOLD_BLIND_ANGLE,
                 &HOLD_BLIND_PRESSURE,
                 &HOLD_BLIND_OTHER,
-            ].into_iter()
-                .chain(CALLER_SHOOT.iter())
-                .chain(CALLER_PASS.iter())
-                .chain(CALLER_HOLD.iter()) {
+            ]
+            .into_iter()
+            .chain(CALLER_SHOOT.iter())
+            .chain(CALLER_PASS.iter())
+            .chain(CALLER_HOLD.iter())
+            {
                 c.store(0, Ordering::Relaxed);
             }
             OPPORTUNITIES_DROPPED.store(0, Ordering::Relaxed);
@@ -186,15 +227,21 @@ pub mod helper_diag {
         }
 
         pub fn opportunity_caller_snapshot() -> [[u64; 4]; 6] {
-            let Ok(records) = OPPORTUNITIES.lock() else { return [[0; 4]; 6]; };
+            let Ok(records) = OPPORTUNITIES.lock() else {
+                return [[0; 4]; 6];
+            };
             let mut summary = [[0u64; 4]; 6];
             for record in records.iter() {
                 for caller in 0..6 {
                     let samples = record.caller_samples[caller];
-                    if samples == 0 { continue; }
+                    if samples == 0 {
+                        continue;
+                    }
                     summary[caller][0] += samples;
                     summary[caller][1] += 1;
-                    if samples > 1 { summary[caller][2] += 1; }
+                    if samples > 1 {
+                        summary[caller][2] += 1;
+                    }
                     summary[caller][3] = summary[caller][3].max(samples);
                 }
             }
@@ -202,11 +249,21 @@ pub mod helper_diag {
         }
 
         pub fn note_opportunity(
-            key: u64, time_ms: u64, player_id: u32, tag: &'static str,
-            distance: f32, appetite: f32, threshold: f32,
-            better_placed: bool, outlet_id: u32, margin: f32, outcome: u8,
+            key: u64,
+            time_ms: u64,
+            player_id: u32,
+            tag: &'static str,
+            distance: f32,
+            appetite: f32,
+            threshold: f32,
+            better_placed: bool,
+            outlet_id: u32,
+            margin: f32,
+            outcome: u8,
         ) {
-            let Ok(mut records) = OPPORTUNITIES.lock() else { return; };
+            let Ok(mut records) = OPPORTUNITIES.lock() else {
+                return;
+            };
             if let Some(record) = records.iter_mut().find(|record| record.key == key) {
                 record.last_ms = time_ms;
                 record.tag = tag;
@@ -239,10 +296,16 @@ pub mod helper_diag {
                     return;
                 }
                 records.push(OpportunityRecord {
-                    key, player_id, tag, distance,
-                    first_ms: time_ms, last_ms: time_ms, samples: 1,
+                    key,
+                    player_id,
+                    tag,
+                    distance,
+                    first_ms: time_ms,
+                    last_ms: time_ms,
+                    samples: 1,
                     better_placed_samples: if better_placed { 1 } else { 0 },
-                    better_placed, max_appetite: appetite,
+                    better_placed,
+                    max_appetite: appetite,
                     min_threshold: threshold,
                     max_gap: appetite - threshold,
                     max_margin: if better_placed { margin } else { 0.0 },
@@ -252,25 +315,83 @@ pub mod helper_diag {
                     final_threshold: if outcome > 0 { threshold } else { 0.0 },
                     caller_samples: {
                         let mut counts = [0u64; 6];
-                        if outcome == 0 { counts[Self::caller_index(tag)] = 1; }
+                        if outcome == 0 {
+                            counts[Self::caller_index(tag)] = 1;
+                        }
                         counts
                     },
-                    urge: 0.0, urge_target_size: 0.0, urge_angle_quality: 0.0, urge_corridor: 0.0,
-                    urge_reach: 0.0, urge_poise: 0.0, urge_clear_run: 0.0, urge_pressure: 0.0,
-                    reach: 0.0, angle_quality: 0.0, angle_clarity: 0.0,
-                    lane: 0.0, corridor: 0.0, poise: 0.0, pressure: 0.0,
-                    boldness: 0.0, situational: 0.0, selection: 0.0,
-                    range_ease: 0.0, spread: 0.0, xg: 0.0,
-                    component_gap: f32::NEG_INFINITY, appetite_at_components: 0.0,
-                    threshold_at_components: 0.0, discernment: 1.0, desire: 1.0,
-                    shot_history: 1.0, bar_shape: 0.0, bar_level: 0.0,
-                    bar_population: 0.0, bar_unfloored: 0.0, threshold_floor: 0.0,
+                    urge: 0.0,
+                    urge_target_size: 0.0,
+                    urge_angle_quality: 0.0,
+                    urge_corridor: 0.0,
+                    urge_reach: 0.0,
+                    urge_poise: 0.0,
+                    urge_clear_run: 0.0,
+                    urge_pressure: 0.0,
+                    reach: 0.0,
+                    angle_quality: 0.0,
+                    angle_clarity: 0.0,
+                    lane: 0.0,
+                    corridor: 0.0,
+                    poise: 0.0,
+                    pressure: 0.0,
+                    boldness: 0.0,
+                    situational: 0.0,
+                    selection: 0.0,
+                    range_ease: 0.0,
+                    spread: 0.0,
+                    xg: 0.0,
+                    component_gap: f32::NEG_INFINITY,
+                    appetite_at_components: 0.0,
+                    threshold_at_components: 0.0,
+                    discernment: 1.0,
+                    desire: 1.0,
+                    shot_history: 1.0,
+                    bar_shape: 0.0,
+                    bar_level: 0.0,
+                    bar_population: 0.0,
+                    bar_unfloored: 0.0,
+                    threshold_floor: 0.0,
                 });
             }
         }
 
-        pub fn note_opportunity_components(key: u64, appetite: f32, threshold: f32, urge: f32, urge_target_size: f32, urge_angle_quality: f32, urge_corridor: f32, urge_reach: f32, urge_poise: f32, urge_clear_run: f32, urge_pressure: f32, reach: f32, angle_quality: f32, angle_clarity: f32, lane: f32, corridor: f32, poise: f32, pressure: f32, boldness: f32, situational: f32, selection: f32, desire: f32, shot_history: f32, range_ease: f32, spread: f32, xg: f32, bar_shape: f32, bar_level: f32, bar_population: f32, bar_unfloored: f32, threshold_floor: f32) {
-            let Ok(mut records) = OPPORTUNITIES.lock() else { return; };
+        pub fn note_opportunity_components(
+            key: u64,
+            appetite: f32,
+            threshold: f32,
+            urge: f32,
+            urge_target_size: f32,
+            urge_angle_quality: f32,
+            urge_corridor: f32,
+            urge_reach: f32,
+            urge_poise: f32,
+            urge_clear_run: f32,
+            urge_pressure: f32,
+            reach: f32,
+            angle_quality: f32,
+            angle_clarity: f32,
+            lane: f32,
+            corridor: f32,
+            poise: f32,
+            pressure: f32,
+            boldness: f32,
+            situational: f32,
+            selection: f32,
+            desire: f32,
+            shot_history: f32,
+            range_ease: f32,
+            spread: f32,
+            xg: f32,
+            bar_shape: f32,
+            bar_level: f32,
+            bar_population: f32,
+            bar_unfloored: f32,
+            threshold_floor: f32,
+        ) {
+            let Ok(mut records) = OPPORTUNITIES.lock() else {
+                return;
+            };
             if let Some(r) = records.iter_mut().find(|r| r.key == key) {
                 // Keep the components from the same tick that produced the
                 // opportunity's best appetite-vs-threshold gap. The previous
@@ -281,17 +402,35 @@ pub mod helper_diag {
                     r.component_gap = gap;
                     r.appetite_at_components = appetite;
                     r.threshold_at_components = threshold;
-                    r.urge=urge; r.urge_target_size=urge_target_size; r.urge_angle_quality=urge_angle_quality;
-                    r.urge_corridor=urge_corridor; r.urge_reach=urge_reach; r.urge_poise=urge_poise;
-                    r.urge_clear_run=urge_clear_run; r.urge_pressure=urge_pressure;
-                    r.reach=reach; r.angle_quality=angle_quality; r.angle_clarity=angle_clarity;
-                    r.lane=lane; r.corridor=corridor; r.poise=poise; r.pressure=pressure;
-                    r.boldness=boldness; r.situational=situational; r.selection=selection;
-                    r.discernment=(1.0 + (selection - 0.5) * 0.9).clamp(0.55, 1.45);
-                    r.desire=desire; r.shot_history=shot_history;
-                    r.range_ease=range_ease; r.spread=spread; r.xg=xg;
-                    r.bar_shape=bar_shape; r.bar_level=bar_level; r.bar_population=bar_population;
-                    r.bar_unfloored=bar_unfloored; r.threshold_floor=threshold_floor;
+                    r.urge = urge;
+                    r.urge_target_size = urge_target_size;
+                    r.urge_angle_quality = urge_angle_quality;
+                    r.urge_corridor = urge_corridor;
+                    r.urge_reach = urge_reach;
+                    r.urge_poise = urge_poise;
+                    r.urge_clear_run = urge_clear_run;
+                    r.urge_pressure = urge_pressure;
+                    r.reach = reach;
+                    r.angle_quality = angle_quality;
+                    r.angle_clarity = angle_clarity;
+                    r.lane = lane;
+                    r.corridor = corridor;
+                    r.poise = poise;
+                    r.pressure = pressure;
+                    r.boldness = boldness;
+                    r.situational = situational;
+                    r.selection = selection;
+                    r.discernment = (1.0 + (selection - 0.5) * 0.9).clamp(0.55, 1.45);
+                    r.desire = desire;
+                    r.shot_history = shot_history;
+                    r.range_ease = range_ease;
+                    r.spread = spread;
+                    r.xg = xg;
+                    r.bar_shape = bar_shape;
+                    r.bar_level = bar_level;
+                    r.bar_population = bar_population;
+                    r.bar_unfloored = bar_unfloored;
+                    r.threshold_floor = threshold_floor;
                 }
             }
         }
@@ -304,7 +443,9 @@ pub mod helper_diag {
         /// replay fixture: raw first-touch/stretch inputs and gate rejections
         /// are not all available at this aggregation point.
         pub fn opportunity_jsonl_snapshot() -> Vec<String> {
-            let Ok(records) = OPPORTUNITIES.lock() else { return Vec::new(); };
+            let Ok(records) = OPPORTUNITIES.lock() else {
+                return Vec::new();
+            };
             let mut rows = records.clone();
             rows.sort_by_key(|r| (r.first_ms, r.player_id, r.key));
             rows.into_iter().map(|r| format!(
@@ -324,7 +465,9 @@ pub mod helper_diag {
         }
 
         pub fn opportunity_summary() -> [u64; 5] {
-            let Ok(records) = OPPORTUNITIES.lock() else { return [0; 5]; };
+            let Ok(records) = OPPORTUNITIES.lock() else {
+                return [0; 5];
+            };
             [
                 records.len() as u64,
                 records.iter().filter(|r| r.better_placed).count() as u64,
@@ -335,13 +478,14 @@ pub mod helper_diag {
         }
 
         pub fn opportunity_trace() -> Vec<String> {
-            let Ok(records) = OPPORTUNITIES.lock() else { return Vec::new(); };
-            let mut rows: Vec<OpportunityRecord> = records.iter()
-                .filter(|r| r.outcome == 3)
-                .cloned()
-                .collect();
+            let Ok(records) = OPPORTUNITIES.lock() else {
+                return Vec::new();
+            };
+            let mut rows: Vec<OpportunityRecord> =
+                records.iter().filter(|r| r.outcome == 3).cloned().collect();
             rows.sort_by(|a, b| {
-                b.max_gap.partial_cmp(&a.max_gap)
+                b.max_gap
+                    .partial_cmp(&a.max_gap)
                     .unwrap_or(std::cmp::Ordering::Equal)
             });
             rows.into_iter().take(64)
@@ -373,7 +517,9 @@ pub mod helper_diag {
         /// outcome: 1=Shoot, 2=Pass, 3=Hold. max_gap >= 0 means the appetite
         /// cleared the fixed threshold at least once during that opportunity.
         pub fn opportunity_band_summary() -> Vec<String> {
-            let Ok(records) = OPPORTUNITIES.lock() else { return Vec::new(); };
+            let Ok(records) = OPPORTUNITIES.lock() else {
+                return Vec::new();
+            };
             let bands = [
                 ("under_48", 0.0_f32, 48.0_f32),
                 ("48_88", 48.0, 88.0),
@@ -430,8 +576,8 @@ pub mod mid_run_diag {
     use crate::r#match::goalkeepers::states::state::GoalkeeperState;
     use crate::r#match::player::strategies::passing::{CrossModel, CrossType};
     use std::cmp::Reverse;
-    use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
     use std::sync::Mutex;
+    use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
     pub static RUNNER_BOX_TICKS: AtomicU64 = AtomicU64::new(0);
     pub static FWD_CUTBACK: AtomicU64 = AtomicU64::new(0);
     pub static MID_CUTBACK: AtomicU64 = AtomicU64::new(0);
@@ -6073,15 +6219,27 @@ pub struct ShotBarPopulation;
 
 impl ShotBarPopulation {
     pub fn set_fc_sim_live_shot_bar_base(value: Option<f32>) {
-        let bits=value.filter(|v|v.is_finite()&&(SHOT_BAR_MIN..=SHOT_BAR_MAX).contains(v)).map(f32::to_bits).unwrap_or(0);
-        FC_SIM_LIVE_SHOT_BAR_BITS.with(|slot|slot.set(bits));
+        let bits = value
+            .filter(|v| v.is_finite() && (SHOT_BAR_MIN..=SHOT_BAR_MAX).contains(v))
+            .map(f32::to_bits)
+            .unwrap_or(0);
+        FC_SIM_LIVE_SHOT_BAR_BITS.with(|slot| slot.set(bits));
     }
-    pub fn fc_sim_live_shot_bar_base()->f32 { Self::base() }
-    pub fn set_fc_sim_live_shot_settle_ms(value:Option<u64>) {
-        FC_SIM_LIVE_SHOT_SETTLE_MS.with(|slot|slot.set(value.filter(|v|*v<=1_800_000)));
+    pub fn fc_sim_live_shot_bar_base() -> f32 {
+        Self::base()
     }
-    pub fn fc_sim_live_shot_settle_ms()->u64 {
-        FC_SIM_LIVE_SHOT_SETTLE_MS.with(|slot|slot.get()).unwrap_or_else(||var("OF_SHOT_SETTLE_MS").ok().and_then(|v|v.parse::<u64>().ok()).unwrap_or(900_000))
+    pub fn set_fc_sim_live_shot_settle_ms(value: Option<u64>) {
+        FC_SIM_LIVE_SHOT_SETTLE_MS.with(|slot| slot.set(value.filter(|v| *v <= 1_800_000)));
+    }
+    pub fn fc_sim_live_shot_settle_ms() -> u64 {
+        FC_SIM_LIVE_SHOT_SETTLE_MS
+            .with(|slot| slot.get())
+            .unwrap_or_else(|| {
+                var("OF_SHOT_SETTLE_MS")
+                    .ok()
+                    .and_then(|v| v.parse::<u64>().ok())
+                    .unwrap_or(900_000)
+            })
     }
 
     /// The standard of football the bar's height was calibrated at.
@@ -6419,7 +6577,7 @@ thread_local! {
     static FC_SIM_LIVE_SHOT_SETTLE_MS: std::cell::Cell<Option<u64>> = std::cell::Cell::new(None);
 }
 
- /// FC_Sim owns the primary tuning knob. The legacy Open Football variable
+/// FC_Sim owns the primary tuning knob. The legacy Open Football variable
 /// remains a fallback for existing diagnostic/tuning workflows.
 impl ShotBarPopulation {
     fn configured_base(fc_sim: Option<&str>, open_football: Option<&str>) -> f32 {
@@ -7220,15 +7378,24 @@ impl<'a> ForwardShot<'a> {
                 if sight.angle_quality <= 0.0 {
                     helper_diag::HOLD_NO_ANGLE.fetch_add(1, Ordering::Relaxed);
                 }
-                helper_diag::HelperDiag::note_hold_trace(|| format!(
-                    "t_ms={} player_id={} reason=no_clear_sight distance={:.1} lane={:.3} angle_quality={:.3} angle_clarity={:.3} cover={:.3} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
-                    ctx.context.total_match_time, ctx.player.id, distance,
-                    sight.lane, sight.angle_quality, sight.angle_clarity, sight.cover,
-                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
-                    ctx.tick_context.positions.ball.position.x,
-                    ctx.tick_context.positions.ball.position.y,
-                    ctx.tick_context.positions.ball.position.z
-                ));
+                helper_diag::HelperDiag::note_hold_trace(|| {
+                    format!(
+                        "t_ms={} player_id={} reason=no_clear_sight distance={:.1} lane={:.3} angle_quality={:.3} angle_clarity={:.3} cover={:.3} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                        ctx.context.total_match_time,
+                        ctx.player.id,
+                        distance,
+                        sight.lane,
+                        sight.angle_quality,
+                        sight.angle_clarity,
+                        sight.cover,
+                        ctx.player.position.x,
+                        ctx.player.position.y,
+                        ctx.player.position.z,
+                        ctx.tick_context.positions.ball.position.x,
+                        ctx.tick_context.positions.ball.position.y,
+                        ctx.tick_context.positions.ball.position.z
+                    )
+                });
             }
             return None;
         }
@@ -7296,14 +7463,21 @@ impl<'a> ForwardShot<'a> {
                 if !can_player {
                     helper_diag::HOLD_PLAYER_GATE.fetch_add(1, Ordering::Relaxed);
                 }
-                helper_diag::HelperDiag::note_hold_trace(|| format!(
-                    "t_ms={} player_id={} reason=shoot_permission team_can_shoot={} player_can_shoot={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
-                    ctx.context.total_match_time, ctx.player.id, can_team, can_player,
-                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
-                    ctx.tick_context.positions.ball.position.x,
-                    ctx.tick_context.positions.ball.position.y,
-                    ctx.tick_context.positions.ball.position.z
-                ));
+                helper_diag::HelperDiag::note_hold_trace(|| {
+                    format!(
+                        "t_ms={} player_id={} reason=shoot_permission team_can_shoot={} player_can_shoot={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                        ctx.context.total_match_time,
+                        ctx.player.id,
+                        can_team,
+                        can_player,
+                        ctx.player.position.x,
+                        ctx.player.position.y,
+                        ctx.player.position.z,
+                        ctx.tick_context.positions.ball.position.x,
+                        ctx.tick_context.positions.ball.position.y,
+                        ctx.tick_context.positions.ball.position.z
+                    )
+                });
             }
             return None;
         }
@@ -7319,14 +7493,20 @@ impl<'a> ForwardShot<'a> {
             {
                 helper_diag::HOLD_FAR.fetch_add(1, Ordering::Relaxed);
                 TimeBandDiag::record_reject(0, distance);
-                helper_diag::HelperDiag::note_hold_trace(|| format!(
-                    "t_ms={} player_id={} reason=beyond_range distance={:.1} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
-                    ctx.context.total_match_time, ctx.player.id, distance,
-                    ctx.player.position.x, ctx.player.position.y, ctx.player.position.z,
-                    ctx.tick_context.positions.ball.position.x,
-                    ctx.tick_context.positions.ball.position.y,
-                    ctx.tick_context.positions.ball.position.z
-                ));
+                helper_diag::HelperDiag::note_hold_trace(|| {
+                    format!(
+                        "t_ms={} player_id={} reason=beyond_range distance={:.1} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
+                        ctx.context.total_match_time,
+                        ctx.player.id,
+                        distance,
+                        ctx.player.position.x,
+                        ctx.player.position.y,
+                        ctx.player.position.z,
+                        ctx.tick_context.positions.ball.position.x,
+                        ctx.tick_context.positions.ball.position.y,
+                        ctx.tick_context.positions.ball.position.z
+                    )
+                });
             }
             return None;
         }
@@ -7568,12 +7748,22 @@ impl<'a> ForwardShot<'a> {
         // margin on top of the ratio: twelve metres is the difference that
         // makes somebody genuinely better placed; below that the two of you
         // are in the same position and the man with the ball shoots.
-        let outlet_goal_distance = outlet.as_ref().map(|target| (opp_goal - target.position).magnitude());
+        let outlet_goal_distance = outlet
+            .as_ref()
+            .map(|target| (opp_goal - target.position).magnitude());
         let outlet_unmarked = outlet.as_ref().is_some_and(|target| {
-            self.ctx.tick_context.grid.opponents(target.id, 24.0).next().is_none()
+            self.ctx
+                .tick_context
+                .grid
+                .opponents(target.id, 24.0)
+                .next()
+                .is_none()
         });
         let better_placed = ShotDecisionMath::better_placed_outlet(
-            self.distance, outlet_goal_distance, self.decisions, outlet_unmarked,
+            self.distance,
+            outlet_goal_distance,
+            self.decisions,
+            outlet_unmarked,
         );
         (outlet, better_placed)
     }
@@ -7619,32 +7809,57 @@ impl<'a> ForwardShot<'a> {
 
         #[cfg(feature = "match-logs")]
         {
-            let possession_start = self.ctx.current_tick()
+            let possession_start = self
+                .ctx
+                .current_tick()
                 .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
             let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
                 ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
             let outlet_id = bar.outlet.as_ref().map(|target| target.id).unwrap_or(0);
-            let margin = bar.outlet.as_ref().map(|target| {
-                self.distance - (self.ctx.player().opponent_goal_position() - target.position).magnitude()
-            }).unwrap_or(0.0);
+            let margin = bar
+                .outlet
+                .as_ref()
+                .map(|target| {
+                    self.distance
+                        - (self.ctx.player().opponent_goal_position() - target.position).magnitude()
+                })
+                .unwrap_or(0.0);
             helper_diag::HelperDiag::note_opportunity(
-                opportunity_key, self.ctx.context.total_match_time,
-                self.ctx.player.id, self.tag, self.distance, appetite.value,
-                bar.threshold, bar.better_placed, outlet_id, margin, 0,
+                opportunity_key,
+                self.ctx.context.total_match_time,
+                self.ctx.player.id,
+                self.tag,
+                self.distance,
+                appetite.value,
+                bar.threshold,
+                bar.better_placed,
+                outlet_id,
+                margin,
+                0,
             );
-            let diag_range_ease = if bar.better_placed { 0.0 } else { self.range_ease() };
+            let diag_range_ease = if bar.better_placed {
+                0.0
+            } else {
+                self.range_ease()
+            };
             let desire = self.desire();
             let shots_so_far = self.ctx.memory().shots_taken;
             let shot_history = if shots_so_far > 14 {
                 (1.0 - (shots_so_far - 14) as f32 * 0.04).clamp(0.35, 1.0)
-            } else { 1.0 };
+            } else {
+                1.0
+            };
             let spread = self.spread();
             let bar_shape = ShotDecisionMath::bar_shape(spread, diag_range_ease);
             let bar_level = ShotDecisionMath::bar_level(ShotBarPopulation::base());
             let bar_population = ShotBarPopulation::scale(self.ctx);
             let bar_unfloored = bar_shape * bar_level * bar_population;
-            let threshold_floor = ShotDecisionMath::threshold_floor(ShotBarPopulation::base(), bar_population);
-            let diag_urge_target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
+            let threshold_floor =
+                ShotDecisionMath::threshold_floor(ShotBarPopulation::base(), bar_population);
+            let diag_urge_target_size = self
+                .sight_angle_clarity
+                .clamp(0.0, 1.0)
+                .powf(TARGET_SIZE_WEIGHT);
             let diag_urge_angle_quality = self.sight_angle_quality.powf(0.45);
             let diag_urge_corridor_floor = {
                 let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
@@ -7652,18 +7867,42 @@ impl<'a> ForwardShot<'a> {
             };
             let diag_urge_corridor = diag_urge_corridor_floor
                 + (1.0 - diag_urge_corridor_floor) * self.sight_corridor_clarity;
-            let diag_urge_clear_run = 1.0
-                + (1.0 - self.sight_cover).clamp(0.0, 1.0) * THROUGH_ON_GOAL_LIFT;
+            let diag_urge_clear_run =
+                1.0 + (1.0 - self.sight_cover).clamp(0.0, 1.0) * THROUGH_ON_GOAL_LIFT;
             let diag_urge_pressure = 1.0 + self.pressure * 0.30;
             helper_diag::HelperDiag::note_opportunity_components(
-                opportunity_key, appetite.value, bar.threshold, appetite.urge,
-                diag_urge_target_size, diag_urge_angle_quality, diag_urge_corridor,
-                self.reach, self.poise, diag_urge_clear_run, diag_urge_pressure, self.reach,
-                self.sight_angle_quality, self.sight_angle_clarity, self.sight_lane,
-                self.sight_corridor_clarity, self.poise, self.pressure, appetite.boldness,
-                appetite.situational, self.selection, desire, shot_history, diag_range_ease,
-                spread, self.profile.expected_xg(self.distance, self.ctx.player().has_clear_shot()),
-                bar_shape, bar_level, bar_population, bar_unfloored, threshold_floor,
+                opportunity_key,
+                appetite.value,
+                bar.threshold,
+                appetite.urge,
+                diag_urge_target_size,
+                diag_urge_angle_quality,
+                diag_urge_corridor,
+                self.reach,
+                self.poise,
+                diag_urge_clear_run,
+                diag_urge_pressure,
+                self.reach,
+                self.sight_angle_quality,
+                self.sight_angle_clarity,
+                self.sight_lane,
+                self.sight_corridor_clarity,
+                self.poise,
+                self.pressure,
+                appetite.boldness,
+                appetite.situational,
+                self.selection,
+                desire,
+                shot_history,
+                diag_range_ease,
+                spread,
+                self.profile
+                    .expected_xg(self.distance, self.ctx.player().has_clear_shot()),
+                bar_shape,
+                bar_level,
+                bar_population,
+                bar_unfloored,
+                threshold_floor,
             );
         }
 
@@ -7693,8 +7932,12 @@ impl<'a> ForwardShot<'a> {
             let bar_level = ShotDecisionMath::bar_level(ShotBarPopulation::base());
             let bar_population = ShotBarPopulation::scale(self.ctx);
             let bar_unfloored = bar_shape * bar_level * bar_population;
-            let threshold_floor = ShotDecisionMath::threshold_floor(ShotBarPopulation::base(), bar_population);
-            let target_size = self.sight_angle_clarity.clamp(0.0, 1.0).powf(TARGET_SIZE_WEIGHT);
+            let threshold_floor =
+                ShotDecisionMath::threshold_floor(ShotBarPopulation::base(), bar_population);
+            let target_size = self
+                .sight_angle_clarity
+                .clamp(0.0, 1.0)
+                .powf(TARGET_SIZE_WEIGHT);
             let angle_term = self.sight_angle_quality.powf(0.45);
             let corridor_floor = {
                 let near = 1.0 - (self.distance / CORRIDOR_FLOOR_SPAN).clamp(0.0, 1.0);
@@ -7759,7 +8002,9 @@ impl<'a> ForwardShot<'a> {
             time_band_diag::ROLL_REACHED_BY_BAND[band].fetch_add(1, Ordering::Relaxed);
         }
 
-        if ShotDecisionMath::outcome(appetite.value, bar.threshold, false, false) == ShotRollOutcome::Shoot {
+        if ShotDecisionMath::outcome(appetite.value, bar.threshold, false, false)
+            == ShotRollOutcome::Shoot
+        {
             #[cfg(feature = "match-logs")]
             helper_diag::ROLL_PASSED.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "match-logs")]
@@ -7772,15 +8017,24 @@ impl<'a> ForwardShot<'a> {
             }
             #[cfg(feature = "match-logs")]
             {
-                let possession_start = self.ctx.current_tick()
+                let possession_start = self
+                    .ctx
+                    .current_tick()
                     .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
                 let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
                     ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
                 helper_diag::HelperDiag::note_opportunity(
-                    opportunity_key, self.ctx.context.total_match_time,
-                    self.ctx.player.id, self.tag, self.distance, appetite.value,
-                    bar.threshold, bar.better_placed,
-                    bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 1,
+                    opportunity_key,
+                    self.ctx.context.total_match_time,
+                    self.ctx.player.id,
+                    self.tag,
+                    self.distance,
+                    appetite.value,
+                    bar.threshold,
+                    bar.better_placed,
+                    bar.outlet.as_ref().map(|target| target.id).unwrap_or(0),
+                    0.0,
+                    1,
                 );
             }
             return ShotDecision::Shoot { reason: self.tag };
@@ -7794,22 +8048,33 @@ impl<'a> ForwardShot<'a> {
         // nobody is on him. Or: he is ALREADY in a position to shoot from and
         // has decided against it — then he releases, because taking it nearer
         // only narrows the angle.
-        if ShotDecisionMath::outcome(appetite.value, bar.threshold, bar.better_placed, false) == ShotRollOutcome::Pass {
+        if ShotDecisionMath::outcome(appetite.value, bar.threshold, bar.better_placed, false)
+            == ShotRollOutcome::Pass
+        {
             #[cfg(feature = "match-logs")]
             helper_diag::PASS_DEFERRAL.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "match-logs")]
             TimeBandDiag::record_reject(4, self.distance);
             #[cfg(feature = "match-logs")]
             {
-                let possession_start = self.ctx.current_tick()
+                let possession_start = self
+                    .ctx
+                    .current_tick()
                     .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
                 let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
                     ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
                 helper_diag::HelperDiag::note_opportunity(
-                    opportunity_key, self.ctx.context.total_match_time,
-                    self.ctx.player.id, self.tag, self.distance, appetite.value,
-                    bar.threshold, true,
-                    bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 2,
+                    opportunity_key,
+                    self.ctx.context.total_match_time,
+                    self.ctx.player.id,
+                    self.tag,
+                    self.distance,
+                    appetite.value,
+                    bar.threshold,
+                    true,
+                    bar.outlet.as_ref().map(|target| target.id).unwrap_or(0),
+                    0.0,
+                    2,
                 );
             }
             return ShotDecision::Pass;
@@ -7829,7 +8094,10 @@ impl<'a> ForwardShot<'a> {
         });
         let immediate_pressure = self.ctx.player().pressure().is_under_immediate_pressure();
         let release_eligible = ShotDecisionMath::release_is_eligible(
-            self.distance, self.comfortable, outlet_goal_distance, immediate_pressure,
+            self.distance,
+            self.comfortable,
+            outlet_goal_distance,
+            immediate_pressure,
         );
         if ShotDecisionMath::outcome(appetite.value, bar.threshold, false, release_eligible)
             == ShotRollOutcome::Pass
@@ -7840,15 +8108,24 @@ impl<'a> ForwardShot<'a> {
             TimeBandDiag::record_reject(4, self.distance);
             #[cfg(feature = "match-logs")]
             {
-                let possession_start = self.ctx.current_tick()
+                let possession_start = self
+                    .ctx
+                    .current_tick()
                     .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
                 let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
                     ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
                 helper_diag::HelperDiag::note_opportunity(
-                    opportunity_key, self.ctx.context.total_match_time,
-                    self.ctx.player.id, self.tag, self.distance, appetite.value,
-                    bar.threshold, false,
-                    bar.outlet.as_ref().map(|target| target.id).unwrap_or(0), 0.0, 2,
+                    opportunity_key,
+                    self.ctx.context.total_match_time,
+                    self.ctx.player.id,
+                    self.tag,
+                    self.distance,
+                    appetite.value,
+                    bar.threshold,
+                    false,
+                    bar.outlet.as_ref().map(|target| target.id).unwrap_or(0),
+                    0.0,
+                    2,
                 );
             }
             return ShotDecision::Pass;
@@ -7857,85 +8134,161 @@ impl<'a> ForwardShot<'a> {
         #[cfg(feature = "match-logs")]
         {
             helper_diag::FINAL_HOLD.fetch_add(1, Ordering::Relaxed);
-            let possession_start = self.ctx.current_tick()
+            let possession_start = self
+                .ctx
+                .current_tick()
                 .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64);
             let opportunity_key = possession_start.wrapping_mul(0x9E37_79B9_7F4A_7C15)
                 ^ (self.ctx.player.id as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
             helper_diag::HelperDiag::note_opportunity(
-                opportunity_key, self.ctx.context.total_match_time,
-                self.ctx.player.id, self.tag, self.distance, appetite.value,
-                bar.threshold, false, 0, 0.0, 3,
+                opportunity_key,
+                self.ctx.context.total_match_time,
+                self.ctx.player.id,
+                self.tag,
+                self.distance,
+                appetite.value,
+                bar.threshold,
+                false,
+                0,
+                0.0,
+                3,
             );
             helper_diag::HelperDiag::note_hold_trace(|| {
                 let outlet_id = bar.outlet.as_ref().map(|target| target.id).unwrap_or(0);
                 let outlet_available = bar.outlet.is_some();
-                let outlet_goal_distance = bar.outlet.as_ref()
-                    .map(|target| (self.ctx.player().opponent_goal_position() - target.position).magnitude())
+                let outlet_goal_distance = bar
+                    .outlet
+                    .as_ref()
+                    .map(|target| {
+                        (self.ctx.player().opponent_goal_position() - target.position).magnitude()
+                    })
                     .unwrap_or(-1.0);
                 let outlet_goal_margin = self.distance - outlet_goal_distance;
                 let outlet_unmarked = bar.outlet.as_ref().is_some_and(|target| {
-                    self.ctx.tick_context.grid.opponents(target.id, 24.0).next().is_none()
+                    self.ctx
+                        .tick_context
+                        .grid
+                        .opponents(target.id, 24.0)
+                        .next()
+                        .is_none()
                 });
                 let outlet_generosity = (0.78 + self.decisions * 0.14).clamp(0.78, 0.92);
                 let outlet_ratio_ok = outlet_goal_distance < self.distance * outlet_generosity;
                 // Exact Poise decomposition: diagnostic-only mirrors of the original formula.
                 let diag_minute = sc::minute_from_ms(self.ctx.context.total_match_time);
-                let diag_first_touch_skill = sc::n(sc::eff(self.ctx.player, ActionContext::technical(diag_minute), |p| {
-                    p.skills.technical.first_touch
-                }));
-                let diag_composure_skill = sc::n(sc::eff(self.ctx.player, ActionContext::mental(diag_minute), |p| {
-                    p.skills.mental.composure
-                }));
-                let diag_strength_norm = (self.ctx.player.skills.physical.strength / 20.0).clamp(0.0, 1.0);
-                let diag_agility_norm = (self.ctx.player.skills.physical.agility / 20.0).clamp(0.0, 1.0);
+                let diag_first_touch_skill = sc::n(sc::eff(
+                    self.ctx.player,
+                    ActionContext::technical(diag_minute),
+                    |p| p.skills.technical.first_touch,
+                ));
+                let diag_composure_skill = sc::n(sc::eff(
+                    self.ctx.player,
+                    ActionContext::mental(diag_minute),
+                    |p| p.skills.mental.composure,
+                ));
+                let diag_strength_norm =
+                    (self.ctx.player.skills.physical.strength / 20.0).clamp(0.0, 1.0);
+                let diag_agility_norm =
+                    (self.ctx.player.skills.physical.agility / 20.0).clamp(0.0, 1.0);
                 let diag_sprinting = Poise::pace(self.ctx);
                 let diag_body_control = self.profile.body_control;
                 let diag_stretched = (diag_sprinting * (1.0 - diag_body_control)).clamp(0.0, 1.0);
                 let diag_stretch_factor = 1.0 - diag_stretched * STRETCH_COST;
-                let diag_physical_balance = (diag_strength_norm + diag_agility_norm
-                    + diag_first_touch_skill + diag_composure_skill) / 4.0;
+                let diag_physical_balance = (diag_strength_norm
+                    + diag_agility_norm
+                    + diag_first_touch_skill
+                    + diag_composure_skill)
+                    / 4.0;
                 let diag_balance_factor = 0.80 + diag_physical_balance * 0.20;
                 let diag_first_time = Poise::first_time(self.ctx);
                 let diag_first_time_factor = 1.0 - diag_first_time * FIRST_TIME_COST;
-                let diag_poise_reconstructed = (diag_stretch_factor * diag_balance_factor * diag_first_time_factor).clamp(0.0, 1.0);
+                let diag_poise_reconstructed =
+                    (diag_stretch_factor * diag_balance_factor * diag_first_time_factor)
+                        .clamp(0.0, 1.0);
                 let diag_poise_delta = diag_poise_reconstructed - self.poise;
                 let diag_goal_position = self.ctx.player().opponent_goal_position();
-                let diag_goal_lateral_offset = (self.ctx.player.position.y - diag_goal_position.y).abs();
+                let diag_goal_lateral_offset =
+                    (self.ctx.player.position.y - diag_goal_position.y).abs();
                 let diag_goal_distance = (diag_goal_position - self.ctx.player.position).norm();
-                let diag_visible_opening_rad = (
-                    (diag_goal_lateral_offset + 29.0).atan2(diag_goal_distance.max(1.0))
-                    - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0))
-                ).abs();
+                let diag_visible_opening_rad = ((diag_goal_lateral_offset + 29.0)
+                    .atan2(diag_goal_distance.max(1.0))
+                    - (diag_goal_lateral_offset - 29.0).atan2(diag_goal_distance.max(1.0)))
+                .abs();
                 let outlet_margin_ok = outlet_goal_distance < self.distance - 96.0;
                 format!(
                     "t_ms={} player_id={} possession_start_tick={} ownership_duration={} reason=appetite_below_threshold_no_pass tag={} role={:?} distance={:.1} comfortable={:.1} reach={:.3} appetite={:.4} urge={:.4} selection={:.3} discernment={:.3} boldness={:.3} situational={:.3} desire={:.3} shots_so_far={} shot_history_factor={:.3} spread={:.3} range_ease={:.3} threshold={:.4} gap={:.4} xg={:.4} pressure={:.3} immediate_pressure={} angle_quality={:.3} angle_clarity={:.3} lane={:.3} corridor={:.3} pressure_clarity={:.3} cover={:.3} poise={:.3} poise_sprinting={:.4} poise_body_control={:.4} poise_stretched={:.4} poise_stretch_factor={:.4} poise_reconstructed={:.4} poise_delta={:.5} strength_norm={:.4} agility_norm={:.4} first_touch_skill={:.4} composure_skill={:.4} physical_balance={:.4} balance_factor={:.4} first_time_cost_input={:.4} first_time_factor={:.4} angle_clarity_raw={:.4} visible_opening_rad={:.4} goal_distance={:.1} goal_lateral_offset={:.1} better_placed={} outlet_id={} outlet_goal_distance={:.1} outlet_goal_margin={:.1} outlet_ratio_ok={} outlet_margin_ok={} outlet_unmarked={} outlet_available={} player=({:.1},{:.1},{:.1}) ball=({:.1},{:.1},{:.1})",
-                    self.ctx.context.total_match_time, self.ctx.player.id,
-                    self.ctx.current_tick().saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
-                    self.ctx.tick_context.ball.ownership_duration, self.tag,
+                    self.ctx.context.total_match_time,
+                    self.ctx.player.id,
+                    self.ctx
+                        .current_tick()
+                        .saturating_sub(self.ctx.tick_context.ball.ownership_duration as u64),
+                    self.ctx.tick_context.ball.ownership_duration,
+                    self.tag,
                     self.ctx.player.tactical_position.current_position,
-                    self.distance, self.comfortable, self.reach, appetite.value,
-                    appetite.urge, self.selection,
+                    self.distance,
+                    self.comfortable,
+                    self.reach,
+                    appetite.value,
+                    appetite.urge,
+                    self.selection,
                     (1.0 + (self.selection - 0.5) * 0.9).clamp(0.55, 1.45),
-                    appetite.boldness, appetite.situational, self.desire(),
+                    appetite.boldness,
+                    appetite.situational,
+                    self.desire(),
                     self.ctx.memory().shots_taken,
                     if self.ctx.memory().shots_taken > 14 {
                         (1.0 - (self.ctx.memory().shots_taken - 14) as f32 * 0.04).clamp(0.35, 1.0)
-                    } else { 1.0 },
+                    } else {
+                        1.0
+                    },
                     self.spread(),
-                    if bar.better_placed { 0.0 } else { self.range_ease() },
-                    bar.threshold, appetite.value - bar.threshold,
-                    self.profile.expected_xg(self.distance, self.ctx.player().has_clear_shot()),
-                    self.pressure, immediate_pressure, self.sight_angle_quality,
-                    self.sight_angle_clarity, self.sight_lane, self.sight_corridor_clarity,
-                    self.sight_pressure_clarity, self.sight_cover, self.poise,
-                    diag_sprinting, diag_body_control, diag_stretched, diag_stretch_factor,
-                    diag_poise_reconstructed, diag_poise_delta, diag_strength_norm, diag_agility_norm,
-                    diag_first_touch_skill, diag_composure_skill, diag_physical_balance, diag_balance_factor,
-                    diag_first_time, diag_first_time_factor,
-                    self.sight_angle_clarity, diag_visible_opening_rad, diag_goal_distance, diag_goal_lateral_offset,
-                    bar.better_placed, outlet_id, outlet_goal_distance, outlet_goal_margin,
-                    outlet_ratio_ok, outlet_margin_ok, outlet_unmarked, outlet_available,
-                    self.ctx.player.position.x, self.ctx.player.position.y, self.ctx.player.position.z,
+                    if bar.better_placed {
+                        0.0
+                    } else {
+                        self.range_ease()
+                    },
+                    bar.threshold,
+                    appetite.value - bar.threshold,
+                    self.profile
+                        .expected_xg(self.distance, self.ctx.player().has_clear_shot()),
+                    self.pressure,
+                    immediate_pressure,
+                    self.sight_angle_quality,
+                    self.sight_angle_clarity,
+                    self.sight_lane,
+                    self.sight_corridor_clarity,
+                    self.sight_pressure_clarity,
+                    self.sight_cover,
+                    self.poise,
+                    diag_sprinting,
+                    diag_body_control,
+                    diag_stretched,
+                    diag_stretch_factor,
+                    diag_poise_reconstructed,
+                    diag_poise_delta,
+                    diag_strength_norm,
+                    diag_agility_norm,
+                    diag_first_touch_skill,
+                    diag_composure_skill,
+                    diag_physical_balance,
+                    diag_balance_factor,
+                    diag_first_time,
+                    diag_first_time_factor,
+                    self.sight_angle_clarity,
+                    diag_visible_opening_rad,
+                    diag_goal_distance,
+                    diag_goal_lateral_offset,
+                    bar.better_placed,
+                    outlet_id,
+                    outlet_goal_distance,
+                    outlet_goal_margin,
+                    outlet_ratio_ok,
+                    outlet_margin_ok,
+                    outlet_unmarked,
+                    outlet_available,
+                    self.ctx.player.position.x,
+                    self.ctx.player.position.y,
+                    self.ctx.player.position.z,
                     self.ctx.tick_context.positions.ball.position.x,
                     self.ctx.tick_context.positions.ball.position.y,
                     self.ctx.tick_context.positions.ball.position.z
@@ -8073,11 +8426,13 @@ impl ShotDecision {
 
 #[cfg(test)]
 mod fc_sim_shot_bar_config_tests {
-    use super::{ShotBarPopulation, SHOT_BAR_BASE};
+    use super::{SHOT_BAR_BASE, ShotBarPopulation};
 
     #[test]
     fn fc_sim_setting_takes_precedence_over_legacy_open_football_setting() {
-        assert!((ShotBarPopulation::configured_base(Some("0.760"), Some("0.900")) - 0.760).abs() < 1e-6);
+        assert!(
+            (ShotBarPopulation::configured_base(Some("0.760"), Some("0.900")) - 0.760).abs() < 1e-6
+        );
     }
 
     #[test]
@@ -8087,8 +8442,14 @@ mod fc_sim_shot_bar_config_tests {
 
     #[test]
     fn invalid_or_out_of_range_settings_use_the_fc_sim_default() {
-        assert!((ShotBarPopulation::configured_base(Some("not-a-number"), None) - SHOT_BAR_BASE).abs() < 1e-6);
-        assert!((ShotBarPopulation::configured_base(Some("4.0"), Some("NaN")) - SHOT_BAR_BASE).abs() < 1e-6);
+        assert!(
+            (ShotBarPopulation::configured_base(Some("not-a-number"), None) - SHOT_BAR_BASE).abs()
+                < 1e-6
+        );
+        assert!(
+            (ShotBarPopulation::configured_base(Some("4.0"), Some("NaN")) - SHOT_BAR_BASE).abs()
+                < 1e-6
+        );
     }
 
     #[test]

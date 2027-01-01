@@ -4,8 +4,10 @@ use crate::r#match::forwarders::states::shared::{
 };
 #[cfg(feature = "match-logs")]
 use crate::r#match::player::diagnostics::forward_census::ForwardCensus;
+use crate::r#match::player::strategies::shared::players::ops::effective_skill::{
+    SkillBands, SkillCategory,
+};
 use crate::r#match::player::strategies::shared::players::ops::marker_evasion::MarkerEvasion;
-use crate::r#match::player::strategies::shared::players::ops::effective_skill::{SkillBands, SkillCategory};
 use crate::r#match::player::strategies::shared::players::ops::skill_composites as sc;
 use crate::r#match::shared_states::StationKeeping;
 use crate::r#match::{
@@ -51,7 +53,10 @@ impl ForwardRunningInBehindState {
             };
             let minute = sc::minute_from_ms(ctx.context.total_match_time);
             let bands = SkillBands::for_player(ctx.player, minute);
-            let acceleration = bands.apply(ctx.player.skills.physical.acceleration, SkillCategory::Explosive) / 20.0;
+            let acceleration = bands.apply(
+                ctx.player.skills.physical.acceleration,
+                SkillCategory::Explosive,
+            ) / 20.0;
             return SteeringBehavior::Seek { target: aim }
                 .calculate(ctx.player)
                 .velocity

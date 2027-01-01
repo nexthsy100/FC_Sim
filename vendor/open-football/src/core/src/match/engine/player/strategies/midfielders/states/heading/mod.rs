@@ -97,7 +97,7 @@ impl StateProcessingHandler for MidfielderHeadingState {
                     sc::minute_from_ms(ctx.context.total_match_time),
                 ),
             )
-                .max(Self::HOP);
+            .max(Self::HOP);
             return Some(StateChangeResult::with_midfielder_state_and_event(
                 MidfielderState::Heading,
                 Event::PlayerEvent(PlayerEvent::Leap(me, apex)),

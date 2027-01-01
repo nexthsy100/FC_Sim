@@ -91,7 +91,7 @@ impl StateProcessingHandler for DefenderHeadingState {
                     sc::minute_from_ms(ctx.context.total_match_time),
                 ),
             )
-                .max(Self::HOP);
+            .max(Self::HOP);
             return Some(StateChangeResult::with_defender_state_and_event(
                 DefenderState::Heading,
                 Event::PlayerEvent(PlayerEvent::Leap(me, apex)),

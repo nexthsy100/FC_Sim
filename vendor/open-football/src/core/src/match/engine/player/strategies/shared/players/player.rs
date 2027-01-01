@@ -835,7 +835,11 @@ impl<'p> PlayerOperationsImpl<'p> {
                     corridor_candidates,
                     corridor_inside,
                     mean_perp,
-                    if corridor_candidates > 0 { corridor_nearest_perp } else { -1.0 },
+                    if corridor_candidates > 0 {
+                        corridor_nearest_perp
+                    } else {
+                        -1.0
+                    },
                     corridor_nearest_projection,
                     corridor_nearest_id,
                     corridor_strongest_block,
@@ -870,7 +874,11 @@ impl<'p> PlayerOperationsImpl<'p> {
                 0.0
             },
             #[cfg(feature = "match-logs")]
-            corridor_nearest_perp: if corridor_candidates > 0 { corridor_nearest_perp } else { -1.0 },
+            corridor_nearest_perp: if corridor_candidates > 0 {
+                corridor_nearest_perp
+            } else {
+                -1.0
+            },
             #[cfg(feature = "match-logs")]
             corridor_nearest_projection,
             #[cfg(feature = "match-logs")]

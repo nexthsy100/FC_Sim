@@ -1,9 +1,9 @@
 use crate::r#match::defenders::states::DefenderState;
-#[cfg(feature = "match-logs")]
-use crate::r#match::player::diagnostics::defender_census::DefenderCensus;
 use crate::r#match::defenders::states::shared::{
     ActivityIntensity, DefenderCondition, DefenderRead, ReadLevel,
 };
+#[cfg(feature = "match-logs")]
+use crate::r#match::player::diagnostics::defender_census::DefenderCensus;
 use crate::r#match::player::strategies::players::ops::skill_composites as sc;
 use crate::r#match::player::strategies::shared::players::ops::defender_skill::DefenderSkillProfile;
 use crate::r#match::player::strategies::shared::states::{

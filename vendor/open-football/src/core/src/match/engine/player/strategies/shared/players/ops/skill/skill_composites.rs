@@ -1116,7 +1116,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn body_measurement_ab_changes_aerial_duel_and_header_composites() {
         let baseline = build_player(10.0, 9000);
@@ -1133,12 +1132,14 @@ mod tests {
         assert!(
             aerial_tall > aerial_short,
             "height-derived jumping/heading must improve aerial duel composite: short={} tall={}",
-            aerial_short, aerial_tall
+            aerial_short,
+            aerial_tall
         );
         assert!(
             header_tall > header_short,
             "height-derived jumping/heading must improve header finishing composite: short={} tall={}",
-            header_short, header_tall
+            header_short,
+            header_tall
         );
 
         // At fixed height, 55kg -> 110kg produces strength +9,
@@ -1155,7 +1156,8 @@ mod tests {
         assert!(
             aerial_heavy > aerial_light,
             "weight-derived strength/balance must change aerial duel composite in the expected direction: light={} heavy={}",
-            aerial_light, aerial_heavy
+            aerial_light,
+            aerial_heavy
         );
     }
 

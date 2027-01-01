@@ -219,7 +219,10 @@ fn a_header_is_measured_across_the_grass() {
         "1.5 m away across the grass"
     );
     let low = Vector3::new(man.position.x, man.position.y, 1.2);
-    assert!(!PlayerReach::can_head_at(low, man, 10), "a ball for his boot");
+    assert!(
+        !PlayerReach::can_head_at(low, man, 10),
+        "a ball for his boot"
+    );
 }
 
 /// A ball the contest has given him, coming down on him at `x` as he meets

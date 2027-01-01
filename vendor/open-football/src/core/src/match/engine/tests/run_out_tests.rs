@@ -39,8 +39,8 @@ use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::engine::goal::GOAL_WIDTH;
 use crate::r#match::engine::result::Score;
 use crate::r#match::{
-    GameTickContext, MatchContext, MatchField, MatchPlayerCollection, PassOriginRestart,
-    MatchState, PlayerSide, ResultMatchPositionData,
+    GameTickContext, MatchContext, MatchField, MatchPlayerCollection, MatchState,
+    PassOriginRestart, PlayerSide, ResultMatchPositionData,
 };
 use nalgebra::Vector3;
 
@@ -101,16 +101,34 @@ impl RunOutMatch {
             r.origin, r.taker_id, r.spot.x, r.spot.y, r.spot.z, r.take_from,
             r.settled, r.carrying, r.patience_ticks, r.awarded_tick, r.settled_tick
         )).unwrap_or_else(|| "none".to_string());
-        let taker = ball.awaiting_restart.and_then(|r| self.field.players.iter().find(|p| p.id == r.taker_id))
-            .map(|p| format!(
-                "id={} pos=({:.1},{:.1}) speed={:.3} state={} off_pitch={} station={:?}",
-                p.id, p.position.x, p.position.y, p.velocity.norm(), p.state.compact_id(),
-                p.off_pitch, p.set_piece_station
-            )).unwrap_or_else(|| "none".to_string());
+        let taker = ball
+            .awaiting_restart
+            .and_then(|r| self.field.players.iter().find(|p| p.id == r.taker_id))
+            .map(|p| {
+                format!(
+                    "id={} pos=({:.1},{:.1}) speed={:.3} state={} off_pitch={} station={:?}",
+                    p.id,
+                    p.position.x,
+                    p.position.y,
+                    p.velocity.norm(),
+                    p.state.compact_id(),
+                    p.off_pitch,
+                    p.set_piece_station
+                )
+            })
+            .unwrap_or_else(|| "none".to_string());
         format!(
             "tick={} ball=({:.1},{:.1},{:.1}) vel=({:.3},{:.3},{:.3}) restart=[{}] run_up={:?} taker=[{}]",
-            self.context.current_tick(), ball.position.x, ball.position.y, ball.position.z,
-            ball.velocity.x, ball.velocity.y, ball.velocity.z, restart, ball.goal_kick_run_up, taker
+            self.context.current_tick(),
+            ball.position.x,
+            ball.position.y,
+            ball.position.z,
+            ball.velocity.x,
+            ball.velocity.y,
+            ball.velocity.z,
+            restart,
+            ball.goal_kick_run_up,
+            taker
         )
     }
 
@@ -209,7 +227,12 @@ fn a_shot_that_misses_is_staged_at_the_goal_kick_spot() {
     assert_eq!(m.field.ball.position, restart.spot);
     assert_eq!(m.field.ball.velocity, Vector3::zeros());
 
-    let keeper = m.field.players.iter().find(|p| p.id == restart.taker_id).unwrap();
+    let keeper = m
+        .field
+        .players
+        .iter()
+        .find(|p| p.id == restart.taker_id)
+        .unwrap();
     assert!(
         (keeper.position - restart.spot).magnitude() < 1.0,
         "keeper should already be at the goal-kick spot, got gap {:.2}",
@@ -294,12 +317,18 @@ fn the_keeper_does_not_leave_the_pitch_to_fetch_a_dead_ball() {
     let keeper_id = restart.taker_id;
     assert!(restart.take_from.is_none());
     let keeper = m.field.players.iter().find(|p| p.id == keeper_id).unwrap();
-    assert!(keeper.position.x >= 0.0, "keeper should not go behind his goal");
+    assert!(
+        keeper.position.x >= 0.0,
+        "keeper should not go behind his goal"
+    );
     assert!(
         (keeper.position - m.field.ball.position).magnitude() < 1.0,
         "keeper and ball are placed together at the award"
     );
-    assert!(m.field.ball.current_owner.is_none(), "ownership waits for normal restart handover");
+    assert!(
+        m.field.ball.current_owner.is_none(),
+        "ownership waits for normal restart handover"
+    );
 }
 
 /// **Switched off, nothing above happens.**
@@ -319,7 +348,10 @@ fn goal_kick_placement_is_independent_of_the_run_out_switch() {
     assert!(restart.take_from.is_none());
     assert_eq!(m.field.ball.position, restart.spot);
     assert_eq!(m.field.ball.velocity, Vector3::zeros());
-    assert!(m.play_the_restart_out(3000).is_some(), "restart still resolves");
+    assert!(
+        m.play_the_restart_out(3000).is_some(),
+        "restart still resolves"
+    );
 }
 
 /// **A restart must not leave its taker pinned to the spot afterwards.**
@@ -344,7 +376,10 @@ fn a_taken_restart_releases_every_staged_player() {
     m.shoot_wide_of_the_left_goal();
     let restart = m.field.ball.awaiting_restart.expect("armed");
     assert!(
-        m.field.players.iter().any(|p| p.set_piece_station.is_some()),
+        m.field
+            .players
+            .iter()
+            .any(|p| p.set_piece_station.is_some()),
         "the restart should stage the full team layout"
     );
 
@@ -356,7 +391,10 @@ fn a_taken_restart_releases_every_staged_player() {
     for _ in 0..5 {
         m.tick();
     }
-    let pinned: Vec<u32> = m.field.players.iter()
+    let pinned: Vec<u32> = m
+        .field
+        .players
+        .iter()
         .filter(|p| p.set_piece_station.is_some())
         .map(|p| p.id)
         .collect();
@@ -455,7 +493,12 @@ fn a_ball_over_the_bar_is_staged_without_a_fetch_or_run_out() {
     assert!(!restart.carrying);
     assert_eq!(m.field.ball.position, restart.spot);
     assert_eq!(m.field.ball.velocity, Vector3::zeros());
-    let keeper = m.field.players.iter().find(|p| p.id == restart.taker_id).unwrap();
+    let keeper = m
+        .field
+        .players
+        .iter()
+        .find(|p| p.id == restart.taker_id)
+        .unwrap();
     assert!(
         (keeper.position - restart.spot).magnitude() < 1.0,
         "keeper and placed ball must be together"

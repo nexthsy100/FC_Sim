@@ -90,11 +90,17 @@ fn one_half_is_45_match_minutes_in_150_seconds_of_simulation_time() {
     let (_, mut context) = second_half();
 
     for tick in 0..15_000 {
-        assert!(context.increment_time(), "period stopped before tick {tick}");
+        assert!(
+            context.increment_time(),
+            "period stopped before tick {tick}"
+        );
         context.note_simulation_step();
         context.note_physics_step();
     }
-    assert!(!context.increment_time(), "period must close after the boundary tick");
+    assert!(
+        !context.increment_time(),
+        "period must close after the boundary tick"
+    );
 
     assert_eq!(context.time.time, MATCH_HALF_TIME_MS);
     assert_eq!(context.total_match_time, MATCH_HALF_TIME_MS);

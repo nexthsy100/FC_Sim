@@ -456,12 +456,9 @@ mod tests {
         body_adjusted_defender.skills.physical.acceleration = 14.0;
 
         let context = DuelContext::default();
-        let baseline = DribbleDuelResolver::resolve(
-            &attacker, &baseline_defender, context, 0.5
-        );
-        let adjusted = DribbleDuelResolver::resolve(
-            &attacker, &body_adjusted_defender, context, 0.5
-        );
+        let baseline = DribbleDuelResolver::resolve(&attacker, &baseline_defender, context, 0.5);
+        let adjusted =
+            DribbleDuelResolver::resolve(&attacker, &body_adjusted_defender, context, 0.5);
 
         assert!(
             adjusted.defender_score > baseline.defender_score,
@@ -472,7 +469,6 @@ mod tests {
             "stronger body-derived defensive skills must reduce the attacker's beat probability"
         );
     }
-
 
     #[test]
     fn body_weight_ab_changes_repeated_live_dribble_duel_success_rate() {
@@ -495,19 +491,30 @@ mod tests {
         for i in 0..SAMPLES {
             let roll = (i as f32 + 0.5) / SAMPLES as f32;
             let light = DribbleDuelResolver::resolve(
-                &attacker, &light_defender, DuelContext::default(), roll
+                &attacker,
+                &light_defender,
+                DuelContext::default(),
+                roll,
             );
             let heavy = DribbleDuelResolver::resolve(
-                &attacker, &heavy_defender, DuelContext::default(), roll
+                &attacker,
+                &heavy_defender,
+                DuelContext::default(),
+                roll,
             );
-            if light.outcome.is_attacker_win() { light_wins += 1; }
-            if heavy.outcome.is_attacker_win() { heavy_wins += 1; }
+            if light.outcome.is_attacker_win() {
+                light_wins += 1;
+            }
+            if heavy.outcome.is_attacker_win() {
+                heavy_wins += 1;
+            }
         }
         assert!(
             heavy_wins < light_wins,
             "55kg->110kg body modifier should improve defender take-on outcomes: light={} heavy={} samples={}",
-            light_wins, heavy_wins, SAMPLES
+            light_wins,
+            heavy_wins,
+            SAMPLES
         );
     }
-
 }

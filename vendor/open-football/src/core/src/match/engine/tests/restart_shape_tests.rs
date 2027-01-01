@@ -189,19 +189,14 @@ fn penalty_stations_stay_snapped_through_light_tick_movement() {
     let stations: Vec<(u32, Vector3<f32>)> = field
         .players
         .iter()
-        .filter_map(|player| {
-            player
-                .set_piece_station
-                .map(|station| (player.id, station))
-        })
+        .filter_map(|player| player.set_piece_station.map(|station| (player.id, station)))
         .collect();
     assert!(!stations.is_empty(), "penalty stations were not assigned");
 
     // The light tick is the path that previously let the already-snapped
     // players resume their open-play velocity between full AI ticks.
     for (player_id, _) in &stations {
-        field.get_player_mut(*player_id).unwrap().velocity =
-            Vector3::new(0.8, 0.3, 0.0);
+        field.get_player_mut(*player_id).unwrap().velocity = Vector3::new(0.8, 0.3, 0.0);
     }
     let mut events = EventCollection::new();
     FootballEngine::<840, 545>::game_tick_light(
@@ -233,8 +228,7 @@ fn a_goal_kick_stations_opponents_outside_the_penalty_area() {
         .players
         .iter()
         .find(|p| {
-            p.side == Some(PlayerSide::Left)
-                && p.tactical_position.current_position.is_goalkeeper()
+            p.side == Some(PlayerSide::Left) && p.tactical_position.current_position.is_goalkeeper()
         })
         .map(|p| p.id)
         .unwrap();
@@ -243,8 +237,7 @@ fn a_goal_kick_stations_opponents_outside_the_penalty_area() {
     // Put every opposing outfielder deep in the left penalty area, but not
     // necessarily within the 9.15 m circle around the goal-kick spot.
     for player in field.players.iter_mut().filter(|p| {
-        p.side == Some(PlayerSide::Right)
-            && !p.tactical_position.current_position.is_goalkeeper()
+        p.side == Some(PlayerSide::Right) && !p.tactical_position.current_position.is_goalkeeper()
     }) {
         player.position = Vector3::new(40.0, H * 0.5, 0.0);
     }
@@ -269,7 +262,10 @@ fn a_goal_kick_stations_opponents_outside_the_penalty_area() {
         W,
         H,
     );
-    assert!(!stations.is_empty(), "opponents inside the area need stations");
+    assert!(
+        !stations.is_empty(),
+        "opponents inside the area need stations"
+    );
     for station in stations {
         field.get_player_mut(station.player_id).unwrap().position = station.position;
     }

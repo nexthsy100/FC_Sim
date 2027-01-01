@@ -921,10 +921,14 @@ impl Substitutions {
         // in the referee-approved penalty shape. The incoming player must
         // inherit that live station, not the player's ordinary formation
         // start_position (which can be far away and cause a long walk).
-        let restart_origin = field.ball.awaiting_restart.as_ref().map(|restart| restart.origin);
-        let departure = field.get_player(player_out_id).map(|p| {
-            Self::substitution_slot(p.position, p.start_position, restart_origin)
-        });
+        let restart_origin = field
+            .ball
+            .awaiting_restart
+            .as_ref()
+            .map(|restart| restart.origin);
+        let departure = field
+            .get_player(player_out_id)
+            .map(|p| Self::substitution_slot(p.position, p.start_position, restart_origin));
         let dawdle = field.get_player(player_out_id).map_or(0, |p| {
             context.time_wasting_delay_ms(
                 team_id,

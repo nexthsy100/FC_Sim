@@ -61,8 +61,9 @@ impl StateProcessingHandler for ForwardTakeBallState {
         // game units; combining them makes a chase gap physically meaningless.
         let ball_distance = (ball_position.xy() - ctx.player.position.xy()).norm();
         let target_distance = (target.xy() - ctx.player.position.xy()).norm();
-        let landing_distance =
-            (ctx.tick_context.positions.ball.landing_position.xy() - ctx.player.position.xy()).norm();
+        let landing_distance = (ctx.tick_context.positions.ball.landing_position.xy()
+            - ctx.player.position.xy())
+        .norm();
 
         // Add separation force to prevent player stacking, ramped down as
         // he closes on the ball. Shared with every other `TakeBall` state;
@@ -96,10 +97,8 @@ impl StateProcessingHandler for ForwardTakeBallState {
                     / (LooseBallChase::AERIAL_H - LooseBallChase::GROUND_H))
                     .clamp(0.0, 1.0);
                 let aerial_share = height_share * height_share * (3.0 - 2.0 * height_share);
-                let (_, taken_share) =
-                    LooseBallChase::meeting(ctx, ball_position, ball_velocity);
-                let brake_share =
-                    aerial_share + (1.0 - aerial_share) * taken_share;
+                let (_, taken_share) = LooseBallChase::meeting(ctx, ball_position, ball_velocity);
+                let brake_share = aerial_share + (1.0 - aerial_share) * taken_share;
                 let aim_mode = if brake_share >= 1.0 {
                     "BRAKE_TO_LANDING_OR_RECEIVER"
                 } else if brake_share <= 0.0 {
