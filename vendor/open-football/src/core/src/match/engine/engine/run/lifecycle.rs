@@ -1038,6 +1038,8 @@ pub struct LivePlayerSnapshot {
 #[derive(Clone, Debug)]
 pub struct LiveMatchSnapshot {
     pub status: String,
+    /// Explicit match lifecycle phase, independent from the runtime status.
+    pub match_phase: String,
     pub match_clock_ms: u64,
     pub period: String,
     pub home_score: u8,
@@ -1487,6 +1489,19 @@ impl<const W: usize, const H: usize> LiveMatchSession<W, H> {
                 "LIVE_MATCH_FINISHED"
             } else {
                 "LIVE_MATCH_TICK"
+            }
+            .to_string(),
+            match_phase: if self.finished {
+                "FULL_TIME"
+            } else if self.half_time_waiting {
+                "HALF_TIME"
+            } else {
+                match self.context.state.match_state {
+                    MatchState::FirstHalf => "FIRST_HALF",
+                    MatchState::SecondHalf => "SECOND_HALF",
+                    MatchState::HalfTime => "HALF_TIME",
+                    _ => "INTERVAL",
+                }
             }
             .to_string(),
             match_clock_ms: self.context.total_match_time,
@@ -1988,6 +2003,7 @@ mod halftime_relocation_tests {
             "cannot start while players are still moving"
         );
         assert!(session.half_time_waiting);
+        assert_eq!(session.snapshot().match_phase, "HALF_TIME");
 
         assert!(
             session.advance_half_time_movement(10_000),
@@ -2000,6 +2016,7 @@ mod halftime_relocation_tests {
             "the first valid request starts the second half"
         );
         assert!(!session.half_time_waiting);
+        assert_eq!(session.snapshot().match_phase, "SECOND_HALF");
         let after_start_clock = session.context.total_match_time;
         let after_start_ball = session.field.ball.position;
         assert!(
@@ -2008,6 +2025,9 @@ mod halftime_relocation_tests {
         );
         assert_eq!(session.context.total_match_time, after_start_clock);
         assert_eq!(session.field.ball.position, after_start_ball);
+
+        session.finished = true;
+        assert_eq!(session.snapshot().match_phase, "FULL_TIME");
     }
 
     #[test]
