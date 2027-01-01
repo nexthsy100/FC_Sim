@@ -3444,19 +3444,19 @@ fn run_fixture_batch_match_data(fixtures_json: &str, player_states_json: &str) -
     let mut results = Vec::with_capacity(fixture_rows.len());
     for (index, fixture) in fixture_rows.iter().enumerate() {
         let _balance_guard = LiveMatchBalanceGuard::activate(match_balance);
-        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_bar_base value={:.3} source=GAME_SETTINGS scope=OUTCOME_BATCH engine_readback=true",
+        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_bar_base value={:.3} source=GAME_SETTINGS scope=OUTCOME_BATCH engine_override_active=true",
             fixture.get("fixture_id").and_then(|v| v.as_str()).unwrap_or(""), match_balance.shot_bar_base);
-        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_settle_ms value={} unit=ms source=GAME_SETTINGS scope=OUTCOME_BATCH engine_readback=true",
+        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=shot_settle_ms value={} unit=ms source=GAME_SETTINGS scope=OUTCOME_BATCH engine_override_active=true",
             fixture.get("fixture_id").and_then(|v| v.as_str()).unwrap_or(""), match_balance.shot_settle_ms);
-        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=box_approach value={:.3} source=GAME_SETTINGS scope=OUTCOME_BATCH engine_readback=true",
+        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=box_approach value={:.3} source=GAME_SETTINGS scope=OUTCOME_BATCH engine_override_active=true",
             fixture.get("fixture_id").and_then(|v| v.as_str()).unwrap_or(""), match_balance.box_approach);
-        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=box_strike value={:.3} source=GAME_SETTINGS scope=OUTCOME_BATCH engine_readback=true",
+        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=box_strike value={:.3} source=GAME_SETTINGS scope=OUTCOME_BATCH engine_override_active=true",
             fixture.get("fixture_id").and_then(|v| v.as_str()).unwrap_or(""), match_balance.box_strike);
-        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=evasion_offset value={:.3} source=GAME_SETTINGS scope=OUTCOME_BATCH engine_readback=true",
+        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=evasion_offset value={:.3} source=GAME_SETTINGS scope=OUTCOME_BATCH engine_override_active=true",
             fixture.get("fixture_id").and_then(|v| v.as_str()).unwrap_or(""), match_balance.evasion_offset);
-        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=evasion_edge value={:.3} source=GAME_SETTINGS scope=OUTCOME_BATCH engine_readback=true",
+        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=evasion_edge value={:.3} source=GAME_SETTINGS scope=OUTCOME_BATCH engine_override_active=true",
             fixture.get("fixture_id").and_then(|v| v.as_str()).unwrap_or(""), match_balance.evasion_edge);
-        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=marking_read_span value={:.3} source=GAME_SETTINGS scope=OUTCOME_BATCH engine_readback=true",
+        fc_print!("[FC_Sim][MatchBalanceApplied] fixture_id={} key=marking_read_span value={:.3} source=GAME_SETTINGS scope=OUTCOME_BATCH engine_override_active=true",
             fixture.get("fixture_id").and_then(|v| v.as_str()).unwrap_or(""), match_balance.marking_read_span);
         let fixture_id = fixture.get("fixture_id").and_then(|v| v.as_str()).unwrap_or("");
         let match_date = fixture.get("date").and_then(|v| v.as_str()).unwrap_or("");
