@@ -1,7 +1,7 @@
 use super::{Quantize, ResultMatchPositionData, ResultPositionDataItem};
 use crate::r#match::engine::ball::ball::{Ball, KeeperResult};
-use crate::r#match::player::keeper_motion::{KeeperAction, KeeperActionKind, KeeperIntent};
 use crate::r#match::engine::flow::context::{MATCH_CLOCK_STEP_MS, PHYSICS_STEP_MS};
+use crate::r#match::player::keeper_motion::{KeeperAction, KeeperActionKind, KeeperIntent};
 use crate::r#match::{MatchField, MatchPlayer};
 use nalgebra::Vector3;
 use rustc_hash::FxHashMap;
@@ -59,12 +59,7 @@ impl Action {
     /// accelerated match clock. Convert absolute action times at the sample
     /// boundary so the viewer's action markers remain aligned with player
     /// and ball positions, including after dead-time pauses.
-    fn from_physics(
-        a: KeeperAction,
-        physics_now: u64,
-        match_now: u64,
-        scale: u64,
-    ) -> Self {
+    fn from_physics(a: KeeperAction, physics_now: u64, match_now: u64, scale: u64) -> Self {
         let to_match = |time: u64| {
             if time >= physics_now {
                 match_now.saturating_add((time - physics_now).saturating_mul(scale))
@@ -149,12 +144,21 @@ impl KeeperTrack {
         }
         out
     }
-    fn sample(&mut self, p: &MatchPlayer, t: u64, physics_now: u64, scale: u64, ball: &Ball) -> Option<Vector3<f32>> {
+    fn sample(
+        &mut self,
+        p: &MatchPlayer,
+        t: u64,
+        physics_now: u64,
+        scale: u64,
+        ball: &Ball,
+    ) -> Option<Vector3<f32>> {
         let held = ball.held_in_hands && ball.current_owner == Some(p.id);
         let m = p.keeper_motion?;
         let rows = self.players.entry(p.id).or_default();
         let last = rows.last().copied();
-        let action = m.action.map(|a| Action::from_physics(a, physics_now, t, scale));
+        let action = m
+            .action
+            .map(|a| Action::from_physics(a, physics_now, t, scale));
         let mut cue = Cue {
             t,
             order: 1,

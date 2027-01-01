@@ -9,8 +9,8 @@
 
 use crate::PlayerFieldPositionGroup;
 use crate::r#match::StateProcessingContext;
-use crate::r#match::player::strategies::players::ops::goalkeeper_skill::GoalkeeperSkillProfile;
 use crate::r#match::engine::flow::context::PHYSICS_STEP_MS;
+use crate::r#match::player::strategies::players::ops::goalkeeper_skill::GoalkeeperSkillProfile;
 
 pub struct KeeperRelease;
 
