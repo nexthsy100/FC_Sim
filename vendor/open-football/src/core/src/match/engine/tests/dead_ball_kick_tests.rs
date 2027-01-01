@@ -481,7 +481,10 @@ fn nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick() {
     // From the kickoff shape nobody is in the area at the award. The
     // restart staging pass snaps the taker and all legal stations before
     // the penalty is handed over.
-    let progress = SampleProgress::new("nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick", 1);
+    let progress = SampleProgress::new(
+        "nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick",
+        1,
+    );
     let (mut field, mut context) = pitch(14.0, 0x9E4A_0006);
     assert_eq!(
         award(&mut field, &mut context, PENALTY_FOUL),
@@ -518,7 +521,11 @@ fn nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick() {
 
 #[test]
 fn penalties_go_in_about_four_times_in_five() {
-    let c = Census::of(14.0, 0..80, "penalties_go_in_about_four_times_in_five");
+    let c = Census::of(
+        14.0,
+        0..80,
+        "penalties_go_in_about_four_times_in_five",
+    );
     record_batch_result(
         "penalties_go_in_about_four_times_in_five",
         c.kicks as u64,
@@ -699,7 +706,11 @@ fn free_kick_census() {
 
 #[test]
 fn a_free_kick_is_struck_or_played_and_never_carried() {
-    let c = FreeKickCensus::of(14.0, 0..30, "a_free_kick_is_struck_or_played_and_never_carried");
+    let c = FreeKickCensus::of(
+        14.0,
+        0..30,
+        "a_free_kick_is_struck_or_played_and_never_carried",
+    );
     record_batch_result(
         "a_free_kick_is_struck_or_played_and_never_carried",
         c.kicks as u64,
@@ -1098,7 +1109,11 @@ fn corner_first_contact_timing_diagnostic() {
 
 #[test]
 fn a_corner_is_kicked_by_its_taker_and_delivered_into_the_box() {
-    let c = CornerCensus::of(14.0, 0..24, "a_corner_is_kicked_by_its_taker_and_delivered_into_the_box");
+    let c = CornerCensus::of(
+        14.0,
+        0..24,
+        "a_corner_is_kicked_by_its_taker_and_delivered_into_the_box",
+    );
     record_batch_result(
         "a_corner_is_kicked_by_its_taker_and_delivered_into_the_box",
         c.corners as u64,
@@ -1116,7 +1131,11 @@ fn a_corner_is_kicked_by_its_taker_and_delivered_into_the_box() {
 fn corners_bring_shots_without_the_keeper_owning_the_box() {
     // Keep each regression round to 30 corners; five fresh-seed rounds
     // accumulate 150 corners before applying the statistical thresholds.
-    let c = CornerCensus::of(14.0, 0..30, "corners_bring_shots_without_the_keeper_owning_the_box");
+    let c = CornerCensus::of(
+        14.0,
+        0..30,
+        "corners_bring_shots_without_the_keeper_owning_the_box",
+    );
     record_batch_result(
         "corners_bring_shots_without_the_keeper_owning_the_box",
         c.corners as u64,
