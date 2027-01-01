@@ -1,0 +1,39 @@
+[FC_Sim] Isolated halftime instant-relocation unit tests
+[INFO] No full match simulation or match clock progression is run.
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+error: multiple fields are never read
+  --> src\core\src\match\engine\ball\ball\restarts\restart.rs:45:5
+   |
+44 | struct RestartProgress {
+   |        --------------- fields in this struct
+45 |     now: u64,
+   |     ^^^
+46 |     range: f32,
+   |     ^^^^^
+47 |     waited: u64,
+   |     ^^^^^^
+48 |     arrived: bool,
+   |     ^^^^^^^
+49 |     routine_done: bool,
+   |     ^^^^^^^^^^^^
+50 |     formed: bool,
+   |     ^^^^^^
+51 |     expired: bool,
+   |     ^^^^^^^
+   |
+   = note: `-D dead-code` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[expect(dead_code)]` or `#[allow(dead_code)]`
+
+error: method `attacked_goal_x` is never used
+   --> src\core\src\match\engine\ball\ball\restarts\restart.rs:350:8
+    |
+ 54 | impl Ball {
+    | --------- method in this implementation
+...
+350 |     fn attacked_goal_x(&self, spot: Vector3<f32>) -> f32 {
+    |        ^^^^^^^^^^^^^^^
+
+error: could not compile `core` (lib) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `core` (lib test) due to 2 previous errors
+[FAIL] STAGE=HALFTIME_ENGINE_UNIT_TESTS EXIT_CODE=101
