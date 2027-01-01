@@ -10,7 +10,7 @@ set "NATIVE=%PROJECT%\native\Cargo.toml"
 set "DLL_DIR=%PROJECT%\dll"
 set "LOG_DIR=%PROJECT%\Log"
 set "LOG=%LOG_DIR%\native_release_build.txt"
-set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261230_SHOT_OUTCOME_LOG_BRIDGE_01"
+set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20270102_SHOT_VOLUME_HOLD_CAP_01"
 set "STAGE=INITIALIZE"
 set "EXIT_CODE=1"
 set "CAUSE=Not started"
@@ -79,7 +79,7 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 
-echo [32%%] STAGE=CORE_EPL_SHOT_CALIBRATION_TESTS
+echo [32%%] STAGE=CORE_SHOT_QUALITY_CALIBRATION_TESTS
 set "STAGE=CORE_EPL_SHOT_CALIBRATION_TESTS"
 cargo test --locked --manifest-path "%CORE%" --lib epl_numeric_calibration_tests >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
@@ -87,10 +87,10 @@ if not "!EXIT_CODE!"=="0" (
   set "CAUSE=EPL shot-quality/on-target numeric calibration unit tests failed."
   goto :failed
 )
-cargo test --locked --manifest-path "%CORE%" --lib default_fc_sim_bar_uses_epl_2025_26_volume_calibration >> "%LOG%" 2>&1
+cargo test --locked --manifest-path "%CORE%" --lib default_fc_sim_bar_uses_fc_sim_30_match_opportunity_calibration >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
-  set "CAUSE=EPL shot-volume default regression test failed."
+  set "CAUSE=FC_Sim 30-match shot-volume default regression test failed."
   goto :failed
 )
 
