@@ -954,10 +954,8 @@ func _begin_half_time_ui() -> void:
 	add_child(dialog)
 	dialog.confirmed.connect(func() -> void: dialog.queue_free())
 	dialog.popup_centered(Vector2i(620, 260))
-	# Relocation is an instantaneous formation snap, not a walk animation.
-	# Complete it immediately so the user can start the second half without
-	# waiting through a long player-by-player repositioning sequence.
-	_advance_half_time_relocation()
+	# Presentation setup is kept separate from the native engine operation.
+	# The live-snapshot handler invokes relocation after creating the dialog.
 
 
 func _advance_half_time_relocation() -> void:
@@ -1008,6 +1006,7 @@ func _handle_live_snapshot(snapshot: Dictionary) -> void:
 		# its authoritative post-snap snapshot. Do not overwrite it with the
 		# stale pre-relocation half-time snapshot passed into this handler.
 		_begin_half_time_ui()
+		_advance_half_time_relocation()
 		_log_live_motion_diagnostics(snapshot)
 		return
 	_render_live_snapshot(snapshot)
