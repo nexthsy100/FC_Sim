@@ -167,7 +167,7 @@ try {
     }
 
     if (-not [string]::IsNullOrWhiteSpace($ResultPath)) {
-        [System.IO.File]::WriteAllText($ResultPath, "PASS", $script:utf8NoBom)
+        [System.IO.File]::WriteAllText($ResultPath, "PASS" + [Environment]::NewLine, $script:utf8NoBom)
     }
     Add-LogLine "[$CaseLabel] [RUNNER_RESULT=PASS]"
     exit 0
