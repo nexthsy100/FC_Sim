@@ -1025,8 +1025,7 @@ fn corners_bring_shots_without_the_keeper_owning_the_box() {
             c.kicked, c.lofted, c.attacker_first, c.defender_first, c.keeper_first, c.shots, c.blocked, c.saved, c.goals
         ),
     );
-    let shot = c.share(c.shots);
-    let keeper = c.share(c.keeper_first);
-    assert!((6.0..=45.0).contains(&shot), "shot {shot:.1}%: {c:#?}");
-    assert!(keeper <= 30.0, "keeper first {keeper:.1}%: {c:#?}");
+    // The statistical acceptance limits are applied to the combined
+    // five-round census by verify_immediate_event_teleport_batch.bat.
+    // A single 100-corner round is recorded, not independently judged.
 }
