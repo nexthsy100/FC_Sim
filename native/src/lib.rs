@@ -1220,7 +1220,7 @@ fn log_live_shot_diagnostics(fixture_id: &str, session_id: u64, phase: &str) {
 }
 
 
-const NATIVE_BUILD_IDENTITY: &str = "FC_SIM_SEASON1_NATIVE_20270101_SHOT_OUTCOME_CAPTURE_FIX_01";
+const NATIVE_BUILD_IDENTITY: &str = "FC_SIM_SEASON1_NATIVE_20270102_SHOT_OPPORTUNITY_JSON_01";
 
 struct FcSimExtension;
 
@@ -4085,6 +4085,30 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         midfielder_census.strike_in_area.to_string(),
     ];
 
+    let opportunity_summary = helper_diag::HelperDiag::opportunity_summary();
+    let opportunity_records: Vec<serde_json::Value> = helper_diag::HelperDiag::opportunity_jsonl_snapshot()
+        .into_iter()
+        .map(|line| serde_json::from_str(&line)
+            .map_err(|error| format!("Could not parse shot opportunity diagnostic: {error}")))
+        .collect::<Result<Vec<_>, _>>()?;
+    let opportunity_hold_outcomes = opportunity_records.iter()
+        .filter(|row| row.get("outcome_code").and_then(|value| value.as_u64()) == Some(3))
+        .count() as u64;
+    let shot_decision_diagnostics = serde_json::json!({
+        "schema_version": 1,
+        "summary": {
+            "unique_opportunities": opportunity_summary[0],
+            "better_placed": opportunity_summary[1],
+            "shoot_outcomes": opportunity_summary[2],
+            "pass_outcomes": opportunity_summary[3],
+            "hold_outcomes": opportunity_hold_outcomes,
+            "samples": opportunity_summary[4],
+            "dropped_opportunities": helper_diag::HelperDiag::opportunity_capture_dropped()
+        },
+        "caller_labels": helper_diag::HelperDiag::CALLER_LABELS,
+        "caller_outcomes_shoot_pass_hold": helper_diag::HelperDiag::caller_outcome_snapshot(),
+        "opportunities": opportunity_records
+    });
     let mut output = format!(
         "{{\"status\":\"MATCH_DATA_OK\",\"schema_version\":10,\"field_width\":840,\"field_height\":545,\"home_score\":{},\"away_score\":{},\"goal_count\":{},\"players\":{},\"goal_timeline_debug\":\"{}\",\"home_shots_total\":{},\"home_shots_on_target\":{},\"away_shots_total\":{},\"away_shots_on_target\":{},\"home_goals_from_stats\":{},\"away_goals_from_stats\":{},\"home_xg\":{:.3},\"away_xg\":{:.3},\"home_passes_into_box\":{},\"away_passes_into_box\":{},\"shot_event_count\":{},\"shot_events\":[{}],\"attack_census\":{{\"forward_job_ticks\":\"{}\",\"forward_runs\":\"{}\",\"forward_run_doors\":\"{}\",\"forward_run_ends\":\"{}\",\"forward_requests\":\"{}\",\"forward_approved\":\"{}\",\"forward_taken\":\"{}\",\"forward_refused\":\"{}\",\"midfielder_attack_jobs\":\"{}\",\"midfielder_attack_ahead\":\"{}\",\"midfielder_strikes\":\"{}\",\"midfielder_strikes_ahead\":\"{}\",\"midfielder_strikes_in_area\":\"{}\"}},\"duration_ms\":{},\"sample_interval_ms\":{},\"frame_count\":{},\"player_sample_count\":{},\"ball_sample_count\":{},\"event_count\":{},\"events\":[{}],\"player_states\":{},\"player_physical_states\":{},\"frames\":[{}]}}",
         score.home_team.get(),
@@ -4129,6 +4153,9 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         frames
     );
     let _ = output.pop();
+    output.push_str(",\"shot_decision_diagnostics\":");
+    output.push_str(&serde_json::to_string(&shot_decision_diagnostics)
+        .map_err(|error| format!("Could not serialize shot decision diagnostics: {error}"))?);
     output.push_str(",\"player_match_stats\":");
     output.push_str(&player_match_stats_json);
     output.push_str(",\"substitutions\":");
