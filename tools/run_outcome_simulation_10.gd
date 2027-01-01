@@ -46,11 +46,12 @@ func _run() -> void:
 		return
 	print("[FC_SIM_NATIVE_LOAD] status=LOADED build=", identity)
 
+	var match_balance_settings: Node = root.get_node_or_null("MatchBalanceSettings")
+	if match_balance_settings == null:
+		_write_failure("match_balance_settings_autoload_missing", 12)
+		return
+	var match_balance: Dictionary = match_balance_settings.call("get_native_payload")
 	if parse_only:
-		if not root.has_node("MatchBalanceSettings"):
-			_write_failure("match_balance_settings_autoload_missing", 12)
-			return
-		var match_balance: Dictionary = MatchBalanceSettings.get_native_payload()
 		var required_balance_keys := [
 			"shot_bar_base", "shot_settle_ms", "box_approach", "box_strike",
 			"evasion_offset", "evasion_edge", "marking_read_span"
@@ -113,7 +114,6 @@ func _run() -> void:
 	print("[FC_SIM_30_MATCH_SIM] INPUT roster=data/k_league_2027/runtime_players.json player_state_payload={} selection=OpenFootball_native_roster")
 	# Empty state means use the committed, frozen runtime player attributes and native GK attributes.
 	# Do not enable the match-stub Cargo feature: native/Cargo.toml enables match-logs only.
-	var match_balance: Dictionary = MatchBalanceSettings.get_native_payload()
 	if match_balance.size() != 7:
 		_write_failure("game_settings_match_balance_invalid keys=" + str(match_balance.keys()), 12)
 		return
