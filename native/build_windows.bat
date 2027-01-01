@@ -49,7 +49,7 @@ if errorlevel 1 (
 
 echo [10%%] Verifying committed Open Football diagnostics source...
 set "STAGE=VERIFY_NATIVE_SOURCE"
-findstr /L /C:"FC_SIM_SEASON1_NATIVE_20270102_SHOT_OPPORTUNITY_JSON_01" "src\lib.rs" >nul
+findstr /L /C:"FC_SIM_SEASON1_NATIVE_20270102_SHOT_VOLUME_HOLD_CAP_01" "src\lib.rs" >nul
 if errorlevel 1 (
  set "EXIT_CODE=1"
  set "CAUSE=Season 1 native build identity is missing from native\src\lib.rs."
