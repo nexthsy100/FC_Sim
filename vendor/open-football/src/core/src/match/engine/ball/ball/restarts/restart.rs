@@ -40,8 +40,7 @@ struct ThrowInAward {
     last_toucher_side: Option<PlayerSide>,
 }
 
-/// What one tick of a dead ball says about the taker's arrival and the
-/// restart's routine, read once and read by every phase that follows.
+/// Compact timing and position data retained for restart diagnostics.
 struct RestartProgress {
     now: u64,
     range: f32,
@@ -53,17 +52,8 @@ struct RestartProgress {
 }
 
 impl Ball {
-    /// How often the taker is re-sent for a ball he has not reached yet,
-    /// in engine ticks. 40 = 0.4 s: often enough that losing him to
-    /// another state costs a fraction of a second, rare enough that it is
-    /// not a signal every tick.
-    /// How fast the ball closes the last stride onto the man picking it up,
-    /// in units per tick — the rate `Ball::move_to` brings a ball into a
-    /// keeper's gloves.
-    /// Touchline check: if the ball crossed y<=0 or y>=field_height, set
-    /// up a throw-in for the team that did NOT last touch it. Routes
-    /// through `pending_set_piece_teleport` like corners / goal kicks so
-    /// the engine can place the thrower onto the ball after the tick.
+    /// Award a throw-in when the ball crosses a touchline and stage the
+    /// taker and ball at the legal restart spot immediately.
     pub(crate) fn check_throw_in(
         &mut self,
         context: &MatchContext,
@@ -391,9 +381,8 @@ impl Ball {
         });
     }
 
-    /// A restart with an [`AwaitedRestart::take_from`] — the corner, and
-    /// only the corner — runs the same thing TWICE: he fetches the ball
-    /// from wherever it went out, and then carries it to the arc.
+    /// Resolve a staged dead-ball restart immediately after the engine's
+    /// mutable-player pass has positioned the taker and restart shape.
     pub(crate) fn tick_awaited_restart(
         &mut self,
         context: &mut MatchContext,
@@ -415,9 +404,9 @@ impl Ball {
             self.drop_awaited_restart(await_state);
             return;
         };
-        // A bounded 250 ms trace of the complete goal-kick path. This is
-        // diagnostic-only: it records the actual ball, legal restart target,
-        // keeper position/state and run-up phase without changing match state.
+        // Bounded diagnostic trace of the staged goal-kick handover. It
+        // records the ball, legal target, and keeper state without changing
+        // match state.
         #[cfg(feature = "match-logs")]
         if await_state.origin == PassOriginRestart::GoalKick {
             static GOAL_KICK_PHASE_SAMPLES: std::sync::atomic::AtomicUsize =
@@ -489,10 +478,8 @@ impl Ball {
             );
         }
 
-        // Entry probe is deliberately before run-out handling: the later
-        // approach probe is skipped when this phase returns early. This lets
-        // runtime logs distinguish an uncalled restart path from an early
-        // run-out return or a stale DLL. Diagnostic only; no match state changes.
+        // Entry probe distinguishes an uncalled restart path from a stale
+        // runtime build. Diagnostic only; no match state changes.
         #[cfg(feature = "match-logs")]
         {
             static RESTART_TICK_ENTRY_SAMPLES: std::sync::atomic::AtomicUsize =
@@ -544,7 +531,7 @@ impl Ball {
             expired: false,
         };
 
-        // Bounded, diagnostic-only census for delayed dead-ball restarts.
+        // Bounded, diagnostic-only census for staged dead-ball restarts.
         // One sample per second; no gameplay state is changed.
         #[cfg(feature = "match-logs")]
         {
