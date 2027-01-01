@@ -401,6 +401,7 @@ struct Census {
     /// Samples where his lateral position changed by more than half a unit.
     keeper_moved: u32,
     keeper_y_shift_total: f32,
+    keeper_target_error_total: f32,
 }
 
 impl Census {
@@ -439,6 +440,8 @@ impl Census {
             let y_shift = (kick.keeper_y_at_keeper_plane - HEIGHT * 0.5).abs();
             c.keeper_moved += (y_shift > 0.5) as u32;
             c.keeper_y_shift_total += y_shift;
+            c.keeper_target_error_total +=
+                (kick.keeper_y_at_keeper_plane - kick.keeper_action_target_y).abs();
             match kick.outcome {
                 Outcome::Goal => c.goals += 1,
                 Outcome::Saved => c.saved += 1,
@@ -520,10 +523,10 @@ fn penalties_go_in_about_four_times_in_five() {
         "penalties_go_in_about_four_times_in_five",
         c.kicks as u64,
         &format!(
-            "goals={};saved={};missed={};unresolved={};on_frame={};keeper_action_launched={};keeper_moved={};keeper_y_shift_total={:.2};right_way_saved={}",
+            "goals={};saved={};missed={};unresolved={};on_frame={};keeper_action_launched={};keeper_moved={};keeper_y_shift_total={:.2};keeper_target_error_total={:.2};right_way_saved={}",
             c.goals, c.saved, c.missed, c.unresolved, c.on_frame,
             c.keeper_action_launched, c.keeper_moved, c.keeper_y_shift_total,
-            c.right_way - c.scored_right_way
+            c.keeper_target_error_total, c.right_way - c.scored_right_way
         ),
     );
     assert_eq!(c.unresolved, 0, "{c:#?}");
