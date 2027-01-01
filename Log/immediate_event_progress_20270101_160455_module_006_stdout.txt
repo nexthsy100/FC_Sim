@@ -1,0 +1,11 @@
+
+running 6 tests
+test r#match::engine::tests::restart_shape_tests::a_penalty_empties_the_area_and_the_arc ... ok
+test r#match::engine::tests::restart_shape_tests::a_throw_in_gets_two_short_options ... ok
+test r#match::engine::tests::restart_shape_tests::a_free_kick_in_range_gets_a_wall_and_everyone_else_steps_back ... ok
+test r#match::engine::tests::restart_shape_tests::a_goal_kick_stations_opponents_outside_the_penalty_area ... ok
+test r#match::engine::tests::restart_shape_tests::free_kick_stations_are_snapped_before_immediate_handover ... ok
+test r#match::engine::tests::restart_shape_tests::penalty_stations_stay_snapped_through_light_tick_movement ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 7452 filtered out; finished in 0.06s
+
