@@ -143,19 +143,52 @@ echo [SAMPLE 2/5] Free kicks SAMPLE=30
 echo [SAMPLE 3/5] Corner delivery SAMPLE=24
 echo [SAMPLE 4/5] Corner shots SAMPLE=30
 echo [SAMPLE 5/5] Corner first-contact diagnostic SAMPLE=24
-echo [SAMPLE TOTAL] 188
+echo [SAMPLE TOTAL] 188 (7 individual test cases include 2 structural checks)
 >>"%LOG%" echo SAMPLE penalty_kicks=80
 >>"%LOG%" echo SAMPLE free_kicks=30
 >>"%LOG%" echo SAMPLE corner_delivery=24
 >>"%LOG%" echo SAMPLE corner_shots=30
 >>"%LOG%" echo SAMPLE corner_first_contact=24
 >>"%LOG%" echo SAMPLE_TOTAL=188
-call :TEST_MODULE dead_ball_kick_tests
+call :TEST_CASE dead_ball_kick_tests nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick "페널티킥 위치·킥 순간 배치" 1
+if errorlevel 1 exit /b 1
+call :TEST_CASE dead_ball_kick_tests penalties_go_in_about_four_times_in_five "페널티킥 성공률·통계" 80
+if errorlevel 1 exit /b 1
+call :TEST_CASE dead_ball_kick_tests a_free_kick_is_struck_or_played_and_never_carried "프리킥 슈팅·패스 통계" 30
+if errorlevel 1 exit /b 1
+call :TEST_CASE dead_ball_kick_tests the_wall_stands_off_a_free_kick_until_it_is_kicked "프리킥 벽 배치" 1
+if errorlevel 1 exit /b 1
+call :TEST_CASE dead_ball_kick_tests corner_first_contact_timing_diagnostic "코너킥 첫 접촉 시간 진단" 24
+if errorlevel 1 exit /b 1
+call :TEST_CASE dead_ball_kick_tests a_corner_is_kicked_by_its_taker_and_delivered_into_the_box "코너킥 실행·박스 전달" 24
+if errorlevel 1 exit /b 1
+call :TEST_CASE dead_ball_kick_tests corners_bring_shots_without_the_keeper_owning_the_box "코너킥 슈팅·통계" 30
 if errorlevel 1 exit /b 1
 call :TEST_MODULE halftime_relocation_tests
 if errorlevel 1 exit /b 1
 echo [ROUND !ROUND!/!ROUND_TOTAL!] PASS
 >>"%LOG%" echo ROUND_!ROUND!_RESULT=PASS
+exit /b 0
+
+:TEST_CASE
+set "CASE_MODULE=%~1"
+set "CASE_NAME=%~2"
+set "CASE_LABEL=%~3"
+set "CASE_SAMPLES=%~4"
+set /a CASE_COUNT+=1
+set "CASE_ID=00!CASE_COUNT!"
+set "CASE_ID=!CASE_ID:~-3!"
+echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES! [START]
+>>"%LOG%" echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES! [START]
+cargo test --manifest-path "%CORE%" --features match-logs --lib "!CASE_MODULE!::!CASE_NAME!" -- --test-threads=1 >>"%LOG%" 2>&1
+set "CASE_EXIT=!ERRORLEVEL!"
+if not "!CASE_EXIT!"=="0" (
+    echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES! [FAIL] EXIT_CODE=!CASE_EXIT!
+    >>"%LOG%" echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES! [FAIL] EXIT_CODE=!CASE_EXIT!
+    exit /b 1
+)
+echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES! [PASS]
+>>"%LOG%" echo [ROUND !ROUND!/!ROUND_TOTAL!] [!CASE_ID!] !CASE_LABEL! SAMPLE=!CASE_SAMPLES! [PASS]
 exit /b 0
 
 :TEST_MODULE
