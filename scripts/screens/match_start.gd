@@ -943,7 +943,7 @@ func _begin_half_time_ui() -> void:
 	if _half_time_waiting_ui:
 		return
 	_half_time_waiting_ui = true
-	print("[FC_SIM_LOG_PHASE] HALF_TIME first_half_complete=true second_half_started=false")
+	print("[FC_SIM_LOG_PHASE] phase=HALF_TIME_UI_ENTER match_phase=HALF_TIME first_half_complete=true second_half_started=false")
 	_start_button.text = "선수 이동 중..."
 	_start_button.disabled = true
 	_status_label.text = "하프타임 · 선수들이 후반 진형으로 이동합니다."
@@ -994,7 +994,7 @@ func _start_second_half_from_ui() -> void:
 		push_error("[MatchStart] SECOND_HALF_START_FAILED " + reason)
 		return
 	_half_time_waiting_ui = false
-	print("[FC_SIM_LOG_PHASE] SECOND_HALF started=true")
+	print("[FC_SIM_LOG_PHASE] phase=SECOND_HALF_UI_START match_phase=SECOND_HALF started=true")
 	_start_button.text = "후반 진행 중..."
 	_start_button.disabled = true
 	_live_accumulator = 0.0
@@ -1067,7 +1067,7 @@ func _process(delta: float) -> void:
 			var finished := FixtureMatchRunner.finish_live_fixture(_fixture_id, _live_session_id)
 			_started = false
 			if bool(finished.get("success", false)):
-				print("[FC_SIM_LOG_PHASE] MATCH_FINISHED result_saved=true")
+				print("[FC_SIM_LOG_PHASE] phase=FULL_TIME_RESULT_SAVED match_phase=FULL_TIME result_saved=true")
 				_live_session_id = 0
 				_clock_label.text = "경기 종료"
 				await _simulate_remaining_matchday_results()
@@ -1087,7 +1087,44 @@ func _process(delta: float) -> void:
 		])
 
 
+func _get_match_phase(snapshot: Dictionary) -> String:
+	var explicit_phase := str(snapshot.get("match_phase", "")).strip_edges().to_upper()
+	if not explicit_phase.is_empty():
+		return explicit_phase
+	if bool(snapshot.get("is_finished", false)):
+		return "FULL_TIME"
+	if bool(snapshot.get("half_time_waiting", false)):
+		return "HALF_TIME"
+	var period := str(snapshot.get("period", "")).to_lower().replace("_", "")
+	if period.contains("firsthalf") or period == "1h":
+		return "FIRST_HALF"
+	if period.contains("secondhalf") or period == "2h":
+		return "SECOND_HALF"
+	return "INTERVAL"
+
+
+func _reset_motion_diagnostics_for_non_play_phase() -> void:
+	_motion_diag_last_all_positions.clear()
+	_motion_diag_last_all_positions_valid = false
+	_motion_diag_last_all_ball_position_valid = false
+	_motion_diag_full_freeze_since_ms = 0
+	_motion_diag_full_freeze_logged = false
+	_motion_diag_full_freeze_classification = ""
+	_motion_diag_ball_stall_since_ms = 0
+	_motion_diag_ball_stall_logged = false
+	_motion_diag_user_stall_since_ms = 0
+	_motion_diag_user_stall_logged = false
+	_motion_diag_last_user_position_valid = false
+	_motion_diag_last_player_valid = false
+	_motion_diag_last_ball_valid = false
+	_motion_diag_last_match_clock_ms = -1
+
+
 func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
+	var match_phase := _get_match_phase(snapshot)
+	if match_phase != "FIRST_HALF" and match_phase != "SECOND_HALF":
+		_reset_motion_diagnostics_for_non_play_phase()
+		return
 	var raw_players: Variant = snapshot.get("players", [])
 	var ball: Variant = snapshot.get("ball", {})
 	if not raw_players is Array or not ball is Dictionary or ball.is_empty():
@@ -1148,9 +1185,10 @@ func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 			_motion_diag_ball_stall_since_ms = now_ms
 		elif not _motion_diag_ball_stall_logged and now_ms - _motion_diag_ball_stall_since_ms >= BALL_STALL_LOG_AFTER_MS:
 			_motion_diag_ball_stall_logged = true
-			print("[MatchBallStallCandidate] duration_ms=%d classification=%s match_clock_ms=%d period=%s status=%s playing_phase=%s restart_origin=%s dead_time_reason=%s on_pitch_count=%d ball_xy=%s owner_id=%s moved_player_count=%d moved_player_ids=%s user_on_pitch=%s user_stationary=%s" % [
+			print("[MatchBallStallCandidate] duration_ms=%d classification=%s match_phase=%s match_clock_ms=%d period=%s status=%s playing_phase=%s restart_origin=%s dead_time_reason=%s on_pitch_count=%d ball_xy=%s owner_id=%s moved_player_count=%d moved_player_ids=%s user_on_pitch=%s user_stationary=%s" % [
 				now_ms - _motion_diag_ball_stall_since_ms,
 				freeze_classification,
+				match_phase,
 				int(snapshot.get("match_clock_ms", 0)),
 				str(snapshot.get("period", "unknown")),
 				str(snapshot.get("status", "unknown")),
@@ -1181,10 +1219,11 @@ func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 			_motion_diag_user_stall_since_ms = now_ms
 		elif not _motion_diag_user_stall_logged and now_ms - _motion_diag_user_stall_since_ms >= USER_STALL_LOG_AFTER_MS:
 			_motion_diag_user_stall_logged = true
-			print("[MatchUserPlayerStallCandidate] duration_ms=%d player_id=%d state=%s match_clock_ms=%d ball_owner_id=%s ball_xy=%s playing_phase=%s restart_origin=%s dead_time_reason=%s" % [
+			print("[MatchUserPlayerStallCandidate] duration_ms=%d player_id=%d state=%s match_phase=%s match_clock_ms=%d ball_owner_id=%s ball_xy=%s playing_phase=%s restart_origin=%s dead_time_reason=%s" % [
 				now_ms - _motion_diag_user_stall_since_ms,
 				_user_native_id,
 				str(player_states.get(_user_native_id, "unknown")),
+				match_phase,
 				int(snapshot.get("match_clock_ms", 0)),
 				str(ball.get("owner_id", "none")),
 				str(ball_position),
@@ -1210,10 +1249,11 @@ func _detect_full_pitch_freeze(snapshot: Dictionary, now_ms: int) -> void:
 		elif not _motion_diag_full_freeze_logged and now_ms - _motion_diag_full_freeze_since_ms >= FULL_FREEZE_LOG_AFTER_MS:
 			_motion_diag_full_freeze_logged = true
 			var log_tag := "[MatchExpectedStoppageFreeze]" if expected_stoppage else "[MatchFullFreezeCandidate]"
-			print("%s duration_ms=%d classification=%s match_clock_ms=%d period=%s status=%s playing_phase=%s restart_origin=%s dead_time_reason=%s player_count=%d ball_xy=%s ball_owner_id=%s" % [
+			print("%s duration_ms=%d classification=%s match_phase=%s match_clock_ms=%d period=%s status=%s playing_phase=%s restart_origin=%s dead_time_reason=%s player_count=%d ball_xy=%s ball_owner_id=%s" % [
 				log_tag,
 				now_ms - _motion_diag_full_freeze_since_ms,
 				freeze_classification,
+				match_phase,
 				int(snapshot.get("match_clock_ms", 0)),
 				str(snapshot.get("period", "unknown")),
 				str(snapshot.get("status", "unknown")),
@@ -1304,8 +1344,9 @@ func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
 	var average_advance_ms := 0.0
 	if _motion_diag_advance_batches > 0:
 		average_advance_ms = _motion_diag_advance_total_ms / float(_motion_diag_advance_batches)
-	print("[MatchMotionDiag] wall_elapsed_s=%.2f match_clock_ms=%d match_clock_ms_per_wall_s=%s period=%s status=%s field_units=%sx%s player_id=%d player_xy=%s player_state=%s player_on_pitch=%s player_native_units_per_s=%.2f player_mps=%.2f player_kmh=%.2f ball_xy=%s ball_owner_id=%s ball_native_units_per_s=%.2f ball_mps=%.2f ball_kmh=%.2f advance_batches=%d advance_avg_ms=%.2f advance_max_ms=%.2f" % [
+	print("[MatchMotionDiag] wall_elapsed_s=%.2f match_phase=%s match_clock_ms=%d match_clock_ms_per_wall_s=%s period=%s status=%s field_units=%sx%s player_id=%d player_xy=%s player_state=%s player_on_pitch=%s player_native_units_per_s=%.2f player_mps=%.2f player_kmh=%.2f ball_xy=%s ball_owner_id=%s ball_native_units_per_s=%.2f ball_mps=%.2f ball_kmh=%.2f advance_batches=%d advance_avg_ms=%.2f advance_max_ms=%.2f" % [
 		elapsed_seconds,
+		_get_match_phase(snapshot),
 		current_match_clock_ms,
 		match_clock_rate_text,
 		str(snapshot.get("period", "unknown")),
