@@ -184,15 +184,11 @@ fn record_batch_result(test: &str, samples: u64, metrics: &str) {
     let Ok(path) = var("FC_SIM_EVENT_TEST_RESULTS_FILE") else {
         return;
     };
-    let row = format!(
-        "{test}|{}|{samples}|{metrics}\n",
-        seed_offset()
-    );
+    let row = format!("{test}|{}|{samples}|{metrics}\n", seed_offset());
     if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
         let _ = file.write_all(row.as_bytes());
     }
 }
-
 
 /// Records a real completed engine sample. The mutex serializes both the
 /// count and file write, so parallel penalty workers cannot reorder or
