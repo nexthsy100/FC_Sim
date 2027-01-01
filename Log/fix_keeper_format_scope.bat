@@ -7,12 +7,10 @@ for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss
 if not defined STAMP set "STAMP=manual"
 set "LOG=%~dp0fix_keeper_format_scope_%STAMP%.txt"
 
-set "RELEASE=vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\shared\release.rs"
 set "SKILL=vendor\open-football\src\core\src\match\engine\player\strategies\shared\players\ops\skill\goalkeeper_skill.rs"
 set "MOTION_TESTS=vendor\open-football\src\core\src\match\engine\tests\keeper_motion_tests.rs"
 set "RELEASE_TESTS=vendor\open-football\src\core\src\match\engine\tests\keeper_release_tests.rs"
 set "SAVE_TESTS=vendor\open-football\src\core\src\match\engine\tests\keeper_save_contact_tests.rs"
-set "MOTION_RESULT=vendor\open-football\src\core\src\match\result\keeper_motion.rs"
 
 > "%LOG%" echo ============================================================
 >> "%LOG%" echo FC_Sim Keeper Scoped Formatting and Regression
@@ -29,15 +27,16 @@ if errorlevel 1 goto :fail
 rustfmt --version >> "%LOG%" 2>&1
 rustc -Vv >> "%LOG%" 2>&1
 
-echo [2/5] Format only files with confirmed keeper-scope diffs
+echo [2/5] Format only the four files with confirmed keeper-scope diffs
 rustfmt --edition 2024 "%SKILL%" "%MOTION_TESTS%" "%RELEASE_TESTS%" "%SAVE_TESTS%" >> "%LOG%" 2>&1
 if errorlevel 1 goto :fail
 >> "%LOG%" echo TARGETED_FORMAT=PASS
 
-echo [3/5] Check all six keeper-related files
-rustfmt --check --edition 2024 "%RELEASE%" "%SKILL%" "%MOTION_TESTS%" "%RELEASE_TESTS%" "%SAVE_TESTS%" "%MOTION_RESULT%" >> "%LOG%" 2>&1
-if errorlevel 1 goto :fail
->> "%LOG%" echo KEEPER_FORMAT_CHECK=PASS
+echo [3/5] Verify keeper scope and classify workspace-wide formatting baseline
+call Log\verify_keeper_format_scope.bat >> "%LOG%" 2>&1
+set "SCOPE_EXIT=%ERRORLEVEL%"
+>> "%LOG%" echo FORMAT_SCOPE_SCRIPT_EXIT_CODE=%SCOPE_EXIT%
+if not "%SCOPE_EXIT%"=="0" goto :fail
 
 echo [4/5] Run all 12 keeper regression modules
 call Log\verify_keeper_regression.bat >> "%LOG%" 2>&1
@@ -53,7 +52,7 @@ if not "%NATIVE_EXIT%"=="0" goto :fail
 
 >> "%LOG%" echo RESULT=KEEPER_FORMAT_12_MODULE_REGRESSION_AND_NATIVE_RUNTIME_PASS
 >> "%LOG%" echo EXIT_CODE=0
-echo [PASS] Keeper formatting, all 12 regression modules, and native Release runtime passed.
+echo [PASS] Keeper scope, all 12 regression modules, and native Release runtime passed.
 echo LOG=%LOG%
 exit /b 0
 
