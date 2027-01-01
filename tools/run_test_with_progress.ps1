@@ -13,6 +13,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 $script:lastProgressRow = 0
+$script:utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+
+function Add-LogLine([string]$Line) {
+    [System.IO.File]::AppendAllText($LogPath, $Line + [Environment]::NewLine, $script:utf8NoBom)
+}
 
 function Add-LogText([string]$Path) {
     if (Test-Path -LiteralPath $Path) {
@@ -40,7 +45,7 @@ function Emit-NewProgress {
         if ([int]$parts[1] -gt 0) {
             $message = "[PROGRESS] {0}/{1}" -f $parts[1], $parts[2]
             Write-Host $message
-            Add-Content -LiteralPath $LogPath -Value ("[{0}] {1}" -f $CaseLabel, $message)
+            Add-LogLine ("[{0}] {1}" -f $CaseLabel, $message)
         }
     }
 }
@@ -84,49 +89,49 @@ try {
 
     $runMatches = [regex]::Matches($output, '(?m)^\s*running\s+(\d+)\s+tests?\s*$')
     if ($runMatches.Count -eq 0) {
-        Add-Content -LiteralPath $LogPath -Value "[$CaseLabel] [FAIL] TEST_RUN_COUNT_NOT_FOUND"
+        Add-LogLine "[$CaseLabel] [FAIL] TEST_RUN_COUNT_NOT_FOUND"
         exit 88
     }
     $runCount = [int]$runMatches[$runMatches.Count - 1].Groups[1].Value
     if (($ExpectedTests -gt 0 -and $runCount -ne $ExpectedTests) -or
         ($ExpectedTests -eq 0 -and $runCount -lt 1)) {
-        Add-Content -LiteralPath $LogPath -Value "[$CaseLabel] [FAIL] EXPECTED_TESTS=$ExpectedTests ACTUAL_TESTS=$runCount"
+        Add-LogLine "[$CaseLabel] [FAIL] EXPECTED_TESTS=$ExpectedTests ACTUAL_TESTS=$runCount"
         exit 89
     }
 
     $summary = [regex]::Match($output, '(?m)^test result: ok\.\s+(\d+) passed;\s+(\d+) failed;\s+(\d+) ignored;')
     if (-not $summary.Success -or [int]$summary.Groups[2].Value -ne 0) {
-        Add-Content -LiteralPath $LogPath -Value "[$CaseLabel] [FAIL] TEST_SUMMARY_MISSING_OR_FAILED"
+        Add-LogLine "[$CaseLabel] [FAIL] TEST_SUMMARY_MISSING_OR_FAILED"
         exit 90
     }
     if ($ExpectedTests -gt 0 -and [int]$summary.Groups[1].Value -ne $ExpectedTests) {
-        Add-Content -LiteralPath $LogPath -Value "[$CaseLabel] [FAIL] EXPECTED_PASSED=$ExpectedTests ACTUAL_PASSED=$($summary.Groups[1].Value)"
+        Add-LogLine "[$CaseLabel] [FAIL] EXPECTED_PASSED=$ExpectedTests ACTUAL_PASSED=$($summary.Groups[1].Value)"
         exit 91
     }
 
     if ($ExpectedSamples -gt 0) {
         if (-not (Test-Path -LiteralPath $ProgressPath)) {
-            Add-Content -LiteralPath $LogPath -Value "[$CaseLabel] [FAIL] SAMPLE_PROGRESS_FILE_MISSING"
+            Add-LogLine "[$CaseLabel] [FAIL] SAMPLE_PROGRESS_FILE_MISSING"
             exit 92
         }
         $progressRows = @(Get-Content -LiteralPath $ProgressPath)
         if ($progressRows.Count -ne ($ExpectedSamples + 1)) {
-            Add-Content -LiteralPath $LogPath -Value "[$CaseLabel] [FAIL] EXPECTED_PROGRESS_ROWS=$($ExpectedSamples + 1) ACTUAL=$($progressRows.Count)"
+            Add-LogLine "[$CaseLabel] [FAIL] EXPECTED_PROGRESS_ROWS=$($ExpectedSamples + 1) ACTUAL=$($progressRows.Count)"
             exit 93
         }
         for ($index = 0; $index -le $ExpectedSamples; $index++) {
             $parts = $progressRows[$index] -split '\|'
             if ($parts.Count -ne 3 -or [int]$parts[1] -ne $index -or [int]$parts[2] -ne $ExpectedSamples) {
-                Add-Content -LiteralPath $LogPath -Value "[$CaseLabel] [FAIL] INVALID_PROGRESS_ROW_INDEX=$index VALUE=$($progressRows[$index])"
+                Add-LogLine "[$CaseLabel] [FAIL] INVALID_PROGRESS_ROW_INDEX=$index VALUE=$($progressRows[$index])"
                 exit 94
             }
         }
-        Add-Content -LiteralPath $LogPath -Value "[$CaseLabel] [PROGRESS_VERIFIED] SAMPLES=$ExpectedSamples"
+        Add-LogLine "[$CaseLabel] [PROGRESS_VERIFIED] SAMPLES=$ExpectedSamples"
     }
 
     exit 0
 }
 catch {
-    Add-Content -LiteralPath $LogPath -Value "[$CaseLabel] [FAIL] PROGRESS_RUNNER_ERROR $($_.Exception.Message)"
+    Add-LogLine "[$CaseLabel] [FAIL] PROGRESS_RUNNER_ERROR $($_.Exception.Message)"
     exit 95
 }
