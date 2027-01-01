@@ -1,0 +1,143 @@
+================================================== 
+FC_Sim Keeper Format Scope Verification 
+DATE=2027-01-01 TIME= 9:02:57.74 
+REPO=D:\FC\FC_Sim 
+================================================== 
+?? Log/verify_keeper_format_scope_1-01-0-0_090211.txt
+?? Log/verify_keeper_format_scope_1-01-0-0_090257.txt
+main
+GLOBAL_FORMAT_EXIT_CODE=1 
+GLOBAL_DIFF_HEADER_COUNT=0 
+UNIQUE_FORMAT_PATHS=0
+VENDORED_OPEN_FOOTBALL_PATHS=0
+OUTSIDE_VENDOR_FC_SIM_PATHS=0
+GOALKEEPER_SCOPE_PATHS=0
+--- VENDORED OPEN FOOTBALL TREE (origin must be checked against pristine v1.9.330 baseline) ---
+--- FC_SIM FILES OUTSIDE VENDOR ---
+--- GOALKEEPER-RELATED FILES ---
+error: let chains are only allowed in Rust 2024 or later
+   --> \\?\D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\processor.rs:456:16
+    |
+456 |             && let Some(target_id) = tick_context.ball.pass_target
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: let chains are only allowed in Rust 2024 or later
+   --> \\?\D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\processor.rs:633:16
+    |
+633 |             && let Some(target_id) = tick_context.ball.pass_target
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: let chains are only allowed in Rust 2024 or later
+   --> \\?\D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\processor.rs:859:47
+    |
+859 |             if need_extended_state_logging && let Some(state) = change.state {
+    |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Diff in \\?\D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\shared\goal_kick.rs:48:
+ 
+ use crate::PlayerFieldPositionGroup;
+ use crate::r#match::goalkeepers::states::state::GoalkeeperState;
+[31m-use crate::r#match::{MatchPlayer, PlayerSide, StateProcessingContext};
+[0m use crate::r#match::player::strategies::players::ops::goalkeeper_skill::{
+     GoalkeeperSkillInputs, GoalkeeperSkillProfile,
+ };
+Diff in \\?\D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\shared\goal_kick.rs:55:
+[32m+use crate::r#match::{MatchPlayer, PlayerSide, StateProcessingContext};
+[0m use nalgebra::Vector3;
+ use std::env::var;
+ 
+Diff in \\?\D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\tests\goal_kick_tests.rs:40:
+ use crate::r#match::player::state::PlayerState;
+ use crate::r#match::player::transition::TransitionSource;
+ use crate::r#match::{
+[31m-    GameTickContext, MatchContext, MatchField, MatchPlayerCollection, MatchRng,
+[0m[31m-    PlayerSide, ResultMatchPositionData, StateProcessingContext,
+[0m[31m-    events::EventCollection,
+[0m[32m+    GameTickContext, MatchContext, MatchField, MatchPlayerCollection, MatchRng, PlayerSide,
+[0m[32m+    ResultMatchPositionData, StateProcessingContext, events::EventCollection,
+[0m };
+ use nalgebra::Vector3;
+ 
+Diff in \\?\D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\tests\goal_kick_tests.rs:129:
+ 
+     let awaited = field.ball.awaiting_restart.expect("goal kick is armed");
+     assert_eq!(awaited.taker_id, gk);
+[31m-    assert!(awaited.settled, "the dead ball is ready at its restart spot");
+[0m[32m+    assert!(
+[0m[32m+        awaited.settled,
+[0m[32m+        "the dead ball is ready at its restart spot"
+[0m[32m+    );
+[0m     assert!(awaited.take_from.is_none(), "there is no fetch leg");
+     assert!(!awaited.carrying, "the keeper does not carry the ball back");
+     assert_eq!(field.ball.position, awaited.spot);
+Diff in \\?\D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\tests\goal_kick_tests.rs:159:
+ 
+     let awaited = field.ball.awaiting_restart.expect("armed");
+     assert_eq!(awaited.taker_id, gk);
+[31m-    assert!(field.ball.current_owner.is_none(), "dead ball stays unowned");
+[0m[31m-    assert!(!field.ball.held_in_hands, "goal kick is placed on the grass");
+[0m[32m+    assert!(
+[0m[32m+        field.ball.current_owner.is_none(),
+[0m[32m+        "dead ball stays unowned"
+[0m[32m+    );
+[0m[32m+    assert!(
+[0m[32m+        !field.ball.held_in_hands,
+[0m[32m+        "goal kick is placed on the grass"
+[0m[32m+    );
+[0m     assert!(field.ball.pending_set_piece_teleport.is_some());
+     assert!(
+         field.ball.pending_restart_stations.len() >= 10,
+Diff in \\?\D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\tests\goal_kick_tests.rs:202:
+     field.ball.position = Vector3::new(-1.0, 272.0, 3.4);
+     field.ball.velocity = Vector3::new(-2.0, 0.0, 0.03);
+     field.ball.current_owner = None;
+[31m-    field.ball.record_touch(shooter, team, context.current_tick(), true);
+[0m[32m+    field
+[0m[32m+        .ball
+[0m[32m+        .record_touch(shooter, team, context.current_tick(), true);
+[0m 
+     let mut events = EventCollection::with_capacity(4);
+     let players = field.players.clone();
+Diff in \\?\D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\tests\goal_kick_tests.rs:209:
+[31m-    field.ball.check_over_goal(&mut context, &players, &mut events);
+[0m[32m+    field
+[0m[32m+        .ball
+[0m[32m+        .check_over_goal(&mut context, &players, &mut events);
+[0m 
+     let awaited = field.ball.awaiting_restart.expect("goal kick is armed");
+     assert_eq!(awaited.taker_id, gk);
+Diff in \\?\D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\tests\goal_kick_tests.rs:213:
+     assert!(field.ball.current_owner.is_none());
+     assert_eq!(field.ball.position, awaited.spot);
+[31m-    assert_eq!(field.ball.position.z, 0.0, "the restart ball is placed on the grass");
+[0m[32m+    assert_eq!(
+[0m[32m+        field.ball.position.z, 0.0,
+[0m[32m+        "the restart ball is placed on the grass"
+[0m[32m+    );
+[0m     assert_eq!(field.ball.velocity, Vector3::zeros());
+     assert!((40.0..=44.0).contains(&awaited.spot.x));
+     assert!((awaited.spot.y - 272.0).abs() < 8.0);
+Diff in \\?\D:\FC\FC_Sim\vendor\open-football\src\core\src\match\engine\tests\goal_kick_tests.rs:247:
+     field.ball.position = Vector3::new(-1.0, 272.0, 3.4);
+     field.ball.velocity = Vector3::new(-2.0, 0.0, 0.03);
+     field.ball.current_owner = None;
+[31m-    field.ball.record_touch(shooter, team, context.current_tick(), true);
+[0m[32m+    field
+[0m[32m+        .ball
+[0m[32m+        .record_touch(shooter, team, context.current_tick(), true);
+[0m     let mut events = EventCollection::with_capacity(4);
+     let players = field.players.clone();
+[31m-    field.ball.check_over_goal(&mut context, &players, &mut events);
+[0m[32m+    field
+[0m[32m+        .ball
+[0m[32m+        .check_over_goal(&mut context, &players, &mut events);
+[0m 
+     let restart = field.ball.awaiting_restart.expect("goal kick is armed");
+     assert_eq!(field.ball.position, restart.spot);
+KEEPER_FORMAT_EXIT_CODE=1 
+
+NOTE: Paths under vendor/open-football include both imported Open Football code and FC_Sim patches. 
+NOTE: This report does not label their origin without comparison to a pristine Open Football v1.9.330 baseline. 
+GLOBAL_FORMAT_EXIT_CODE=
+KEEPER_FORMAT_EXIT_CODE=
+RESULT=KEEPER_FORMAT_FAIL

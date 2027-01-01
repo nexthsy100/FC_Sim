@@ -1,0 +1,9 @@
+================================================== 
+FC_Sim Keeper Format Scope Verification 
+DATE=2027-01-01 TIME= 9:02:11.23 
+REPO=D:\FC\FC_Sim 
+================================================== 
+?? Log/verify_keeper_format_scope_1-01-0-0_090211.txt
+main
+GLOBAL_FORMAT_EXIT_CODE=1 
+GLOBAL_DIFF_HEADER_COUNT=0 
