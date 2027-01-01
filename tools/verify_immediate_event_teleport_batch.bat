@@ -10,10 +10,17 @@ if errorlevel 1 (
 for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
 if not defined STAMP set "STAMP=manual"
 if not exist "Log" mkdir "Log"
-set "LOG=%CD%\Log\verify_immediate_event_teleport_%STAMP%.txt"
-set "SAMPLE_LOG=%CD%\Log\immediate_event_samples_%STAMP%.txt"
+set "RUN_LOG_DIR=%CD%\Log\%STAMP%"
+if exist "!RUN_LOG_DIR!" set "RUN_LOG_DIR=%CD%\Log\%STAMP%_!RANDOM!"
+if not exist "!RUN_LOG_DIR!" mkdir "!RUN_LOG_DIR!"
+if not exist "!RUN_LOG_DIR!" (
+    echo [FAIL] STAGE=CREATE_LOG_DIRECTORY PATH=!RUN_LOG_DIR! EXIT_CODE=5
+    exit /b 5
+)
+set "LOG=!RUN_LOG_DIR!\verify_immediate_event_teleport.txt"
+set "SAMPLE_LOG=!RUN_LOG_DIR!\immediate_event_samples.txt"
 set "CORE=vendor\open-football\src\core\Cargo.toml"
-set "PROGRESS_BASE=%CD%\Log\immediate_event_progress_%STAMP%"
+set "PROGRESS_BASE=!RUN_LOG_DIR!\immediate_event_progress"
 rem Exercise the immediate (no walk-in) corner handover path explicitly.
 set "FC_SIM_CORNER_WALK=off"
 set "OF_CORNER_WALK=off"
@@ -128,7 +135,7 @@ for /L %%R in (1,1,!ROUND_TOTAL!) do (
 
 
 echo [5/5] Rebuild Windows Release DLL, verify hashes, and load it in Godot 4.7.2
-call tools\verify_native_release_freshness.bat >>"%LOG%" 2>&1
+call tools\verify_native_release_freshness.bat "!RUN_LOG_DIR!" >>"%LOG%" 2>&1
 set "NATIVE_EXIT=!ERRORLEVEL!"
 >>"%LOG%" echo NATIVE_RELEASE_AND_GODOT_472_EXIT_CODE=!NATIVE_EXIT!
 if not "!NATIVE_EXIT!"=="0" goto :fail
@@ -137,6 +144,7 @@ if not "!NATIVE_EXIT!"=="0" goto :fail
 >>"%LOG%" echo EXIT_CODE=0
 echo [PASS] !ROUND_TOTAL! round(s) x 10 regression modules + 7 dead-ball cases, formatting, Release DLL and Godot 4.7.2 runtime.
 echo LOG=%LOG%
+echo LOG_DIRECTORY=!RUN_LOG_DIR!
 exit /b 0
 
 :RUN_ROUND
@@ -276,5 +284,6 @@ if "!RC!"=="0" set "RC=1"
 >>"%LOG%" echo EXIT_CODE=!RC!
 echo [FAIL] Immediate event teleport batch stopped. No full match simulation was run.
 echo LOG=%LOG%
+echo LOG_DIRECTORY=!RUN_LOG_DIR!
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
 exit /b !RC!
