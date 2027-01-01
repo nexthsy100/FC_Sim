@@ -6570,7 +6570,7 @@ impl ShotBarPopulation {
 // 164 opportunities versus 98 at 0.855 (12.7% versus 7.6%). The additional
 // approvals remain concentrated in the 7.5-23 m bands; only 3 of 760
 // opportunities beyond 23 m clear the bar. This changes selection volume,
-// not shot execution, xG, goalkeeper or accuracy calibration.
+// it leaves the xG formula, shot execution, goalkeeper and accuracy calibration unchanged.
 const SHOT_BAR_BASE: f32 = 0.650;
 const SHOT_BAR_MIN: f32 = 0.500;
 const SHOT_BAR_MAX: f32 = 1.200;
