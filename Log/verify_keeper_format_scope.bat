@@ -23,7 +23,7 @@ git status --short >> "%LOG%" 2>&1
 git branch --show-current >> "%LOG%" 2>&1
 
 echo [2/4] Workspace-wide rustfmt baseline check
-cargo fmt --all -- --check > "%FMTLOG%" 2>&1
+cargo fmt --manifest-path "%CORE_MANIFEST%" --all -- --check > "%FMTLOG%" 2>&1
 set "GLOBAL_FMT_EXIT=%ERRORLEVEL%"
 echo GLOBAL_FORMAT_EXIT_CODE=%GLOBAL_FMT_EXIT% >> "%LOG%"
 findstr /B /C:"Diff in " "%FMTLOG%" >> "%LOG%"
@@ -31,11 +31,11 @@ for /f %%C in ('findstr /B /C:"Diff in " "%FMTLOG%" ^| find /C /V ""') do set "D
 echo GLOBAL_DIFF_HEADER_COUNT=!DIFF_HEADERS! >> "%LOG%"
 
 echo [3/4] Classify formatter paths
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$p='%FMTLOG%'; $lines=Get-Content -LiteralPath $p; $paths=@($lines | Where-Object { $_ -like 'Diff in *' } | ForEach-Object { ($_ -replace '^Diff in ','') -replace ':\d+:$','' } | Sort-Object -Unique); $of=@($paths | Where-Object { $_ -match '[\\/ ]vendor[\\/ ]open-football[\\/ ]' }); $app=@($paths | Where-Object { $_ -notmatch '[\\/ ]vendor[\\/ ]open-football[\\/ ]' }); $keeper=@($paths | Where-Object { $_ -match '(strategies[\\/]processor\.rs|goalkeepers[\\/]states[\\/]shared[\\/]goal_kick\.rs|tests[\\/]goal_kick_tests\.rs)' }); Add-Content -LiteralPath '%LOG%' -Value ('UNIQUE_FORMAT_PATHS='+$paths.Count); Add-Content -LiteralPath '%LOG%' -Value ('VENDORED_OPEN_FOOTBALL_PATHS='+$of.Count); Add-Content -LiteralPath '%LOG%' -Value ('OUTSIDE_VENDOR_FC_SIM_PATHS='+$app.Count); Add-Content -LiteralPath '%LOG%' -Value ('GOALKEEPER_SCOPE_PATHS='+$keeper.Count); Add-Content -LiteralPath '%LOG%' -Value '--- VENDORED OPEN FOOTBALL TREE (origin must be checked against pristine v1.9.330 baseline) ---'; $of | Add-Content -LiteralPath '%LOG%'; Add-Content -LiteralPath '%LOG%' -Value '--- FC_SIM FILES OUTSIDE VENDOR ---'; $app | Add-Content -LiteralPath '%LOG%'; Add-Content -LiteralPath '%LOG%' -Value '--- GOALKEEPER-RELATED FILES ---'; $keeper | Add-Content -LiteralPath '%LOG%'"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$p='%FMTLOG%'; $lines=Get-Content -LiteralPath $p; $paths=@($lines | Where-Object { $_ -like 'Diff in *' } | ForEach-Object { ($_ -replace '^Diff in ','') -replace ':\d+:$','' } | Sort-Object -Unique); $of=@($paths | Where-Object { $_ -match 'vendor[\\/]+open-football[\\/]' }); $app=@($paths | Where-Object { $_ -notmatch 'vendor[\\/]+open-football[\\/]' }); $keeper=@($paths | Where-Object { $_ -match '(strategies[\\/]processor\.rs|goalkeepers[\\/]states[\\/]shared[\\/]goal_kick\.rs|tests[\\/]goal_kick_tests\.rs)' }); Add-Content -LiteralPath '%LOG%' -Value ('UNIQUE_FORMAT_PATHS='+$paths.Count); Add-Content -LiteralPath '%LOG%' -Value ('VENDORED_OPEN_FOOTBALL_PATHS='+$of.Count); Add-Content -LiteralPath '%LOG%' -Value ('OUTSIDE_VENDOR_FC_SIM_PATHS='+$app.Count); Add-Content -LiteralPath '%LOG%' -Value ('GOALKEEPER_SCOPE_PATHS='+$keeper.Count); Add-Content -LiteralPath '%LOG%' -Value '--- VENDORED OPEN FOOTBALL TREE (origin must be checked against pristine v1.9.330 baseline) ---'; $of | Add-Content -LiteralPath '%LOG%'; Add-Content -LiteralPath '%LOG%' -Value '--- FC_SIM FILES OUTSIDE VENDOR ---'; $app | Add-Content -LiteralPath '%LOG%'; Add-Content -LiteralPath '%LOG%' -Value '--- GOALKEEPER-RELATED FILES ---'; $keeper | Add-Content -LiteralPath '%LOG%'"
 if errorlevel 1 echo CLASSIFICATION=FAIL >> "%LOG%"
 
 echo [4/4] Keeper-only rustfmt check
-rustfmt --check --edition 2021 ^
+rustfmt --check --edition 2024 ^
  "vendor\open-football\src\core\src\match\engine\player\strategies\processor.rs" ^
  "vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\shared\goal_kick.rs" ^
  "vendor\open-football\src\core\src\match\engine\tests\goal_kick_tests.rs" >> "%LOG%" 2>&1
