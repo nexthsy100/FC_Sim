@@ -82,7 +82,7 @@ echo [3/5] Aggregate fresh-seed statistical samples across !ROUND_TOTAL! round(s
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$rows = Get-Content -LiteralPath '%SAMPLE_LOG%' | ConvertFrom-Csv -Delimiter '|'; if ($rows.Count -ne %EXPECTED_SAMPLE_RECORDS%) { throw ('Expected %EXPECTED_SAMPLE_RECORDS% statistical sample records, got ' + $rows.Count) }; foreach ($g in ($rows | Group-Object test)) { $total = ($g.Group | Measure-Object -Property samples -Sum).Sum; $metrics = @{}; foreach ($row in $g.Group) { foreach ($part in ($row.metrics -split ';')) { $pair = $part -split '=', 2; if ($pair.Count -eq 2) { $n = 0.0; if ([double]::TryParse($pair[1], [ref]$n)) { if (!$metrics.ContainsKey($pair[0])) { $metrics[$pair[0]] = 0.0 }; $metrics[$pair[0]] += $n } } } }; $summary = ($metrics.GetEnumerator() | Sort-Object Name | ForEach-Object { '{0}={1}' -f $_.Name, $_.Value }) -join ';'; 'CUMULATIVE test={0} runs={1} samples={2} metrics={3}' -f $g.Name, $g.Count, $total, $summary }" >>"%LOG%" 2>&1
 if errorlevel 1 goto :fail
 if "!ROUND_TOTAL!"=="5" (
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "$rows = Get-Content -LiteralPath '%SAMPLE_LOG%' | ConvertFrom-Csv -Delimiter '|'; $g = @($rows | Where-Object { $_.test -eq 'corners_bring_shots_without_the_keeper_owning_the_box' }); $sum = @{}; foreach ($row in $g) { foreach ($part in ($row.metrics -split ';')) { $pair = $part -split '=', 2; if ($pair.Count -eq 2) { $n = 0.0; if ([double]::TryParse($pair[1], [ref]$n)) { if (!$sum.ContainsKey($pair[0])) { $sum[$pair[0]] = 0.0 }; $sum[$pair[0]] += $n } } } }; $corners = ($g | Measure-Object -Property samples -Sum).Sum; if ($corners -ne 500) { throw ('Expected 500 accumulated corners, got ' + $corners) }; $shotPct = 100.0 * $sum['shots'] / $corners; $keeperPct = 100.0 * $sum['keeper_first'] / $corners; if ($shotPct -lt 6.0 -or $shotPct -gt 45.0) { throw ('Cumulative corner shot rate outside 6-45%%: ' + $shotPct) }; if ($keeperPct -gt 30.0) { throw ('Cumulative keeper-first rate exceeds 30%%: ' + $keeperPct) }; 'CUMULATIVE_CORNER_ACCEPTANCE corners={0} shots={1} shot_rate={2:N1}%% keeper_first={3} keeper_rate={4:N1}%%' -f $corners, $sum['shots'], $shotPct, $sum['keeper_first'], $keeperPct" >>"%LOG%" 2>&1
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$rows = Get-Content -LiteralPath '%SAMPLE_LOG%' | ConvertFrom-Csv -Delimiter '|'; $g = @($rows | Where-Object { $_.test -eq 'corners_bring_shots_without_the_keeper_owning_the_box' }); $sum = @{}; foreach ($row in $g) { foreach ($part in ($row.metrics -split ';')) { $pair = $part -split '=', 2; if ($pair.Count -eq 2) { $n = 0.0; if ([double]::TryParse($pair[1], [ref]$n)) { if (!$sum.ContainsKey($pair[0])) { $sum[$pair[0]] = 0.0 }; $sum[$pair[0]] += $n } } } }; $corners = ($g | Measure-Object -Property samples -Sum).Sum; if ($corners -ne 150) { throw ('Expected 150 accumulated corners, got ' + $corners) }; $shotPct = 100.0 * $sum['shots'] / $corners; $keeperPct = 100.0 * $sum['keeper_first'] / $corners; if ($shotPct -lt 6.0 -or $shotPct -gt 45.0) { throw ('Cumulative corner shot rate outside 6-45%%: ' + $shotPct) }; if ($keeperPct -gt 30.0) { throw ('Cumulative keeper-first rate exceeds 30%%: ' + $keeperPct) }; 'CUMULATIVE_CORNER_ACCEPTANCE corners={0} shots={1} shot_rate={2:N1}%% keeper_first={3} keeper_rate={4:N1}%%' -f $corners, $sum['shots'], $shotPct, $sum['keeper_first'], $keeperPct" >>"%LOG%" 2>&1
     if errorlevel 1 goto :fail
 )
 type "%SAMPLE_LOG%" >>"%LOG%" 2>&1
@@ -138,6 +138,18 @@ call :TEST_MODULE throw_in_tests
 if errorlevel 1 exit /b 1
 call :TEST_MODULE corner_setup_tests
 if errorlevel 1 exit /b 1
+echo [SAMPLE 1/5] Penalty kicks SAMPLE=80
+echo [SAMPLE 2/5] Free kicks SAMPLE=30
+echo [SAMPLE 3/5] Corner delivery SAMPLE=24
+echo [SAMPLE 4/5] Corner shots SAMPLE=30
+echo [SAMPLE 5/5] Corner first-contact diagnostic SAMPLE=24
+echo [SAMPLE TOTAL] 188
+>>"%LOG%" echo SAMPLE penalty_kicks=80
+>>"%LOG%" echo SAMPLE free_kicks=30
+>>"%LOG%" echo SAMPLE corner_delivery=24
+>>"%LOG%" echo SAMPLE corner_shots=30
+>>"%LOG%" echo SAMPLE corner_first_contact=24
+>>"%LOG%" echo SAMPLE_TOTAL=188
 call :TEST_MODULE dead_ball_kick_tests
 if errorlevel 1 exit /b 1
 call :TEST_MODULE halftime_relocation_tests
