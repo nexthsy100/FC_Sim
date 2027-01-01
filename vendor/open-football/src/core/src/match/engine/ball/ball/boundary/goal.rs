@@ -28,7 +28,7 @@ use crate::r#match::engine::ball::ball::ownership::reception_diag::SHOT_OVER;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::ball::ball::ownership::reception_diag::SHOT_WIDE;
 use crate::r#match::engine::ball::ball::runoff::ExitAxis;
-use crate::r#match::engine::ball::ball::{AwaitedRestart, Ball, RestartQuiet, RunOff};
+use crate::r#match::engine::ball::ball::{AwaitedRestart, Ball, PhaseOrigin, RestartQuiet, RunOff};
 use crate::r#match::engine::corner_shape::{CornerShape, CornerShapeHold};
 use crate::r#match::engine::goal::GOAL_WIDTH;
 use crate::r#match::engine::officiating::restart_shape::RestartShape;
@@ -991,10 +991,23 @@ impl Ball {
             });
             events.add_ball_event(BallEvent::TakeMe(taker_id));
         } else {
-            // `OF_CORNER_WALK=off`: the ball is already on the arc,
-            // the taker owns it, and he is teleported onto it so
-            // `move_to`'s distance check does not null the
-            // ownership on the next tick.
+            // `OF_CORNER_WALK=off`: the ball is already on the arc and
+            // the taker owns it immediately. Arm the same restart metadata
+            // as `hand_over_restart`: without the kicker flag the shared
+            // SetPieceKick override never delivers the corner, and without
+            // the phase origin its hand-over clock and set-piece credit are
+            // missing.
+            self.set_piece_kicker = PassOriginRestart::Corner
+                .keeps_opponents_off()
+                .then_some(taker_id);
+            self.phase_origin = PassOriginRestart::Corner.opens_set_piece_phase().then(|| {
+                PhaseOrigin::open(
+                    PassOriginRestart::Corner,
+                    taker_team,
+                    taker_id,
+                    context.current_tick(),
+                )
+            });
             self.record_touch(taker_id, taker_team, self.current_tick_cached, true);
             self.pending_set_piece_teleport = Some((taker_id, self.position));
             events.add_ball_event(BallEvent::Claimed(taker_id));
