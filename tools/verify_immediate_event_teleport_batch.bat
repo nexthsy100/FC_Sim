@@ -146,6 +146,7 @@ if "!ROUND_TOTAL!"=="5" (
 set /a SEED_OFFSET*=100000
 set "FC_SIM_EVENT_TEST_SEED_OFFSET=!SEED_OFFSET!"
 echo [ROUND !ROUND!/!ROUND_TOTAL!] START SEED_OFFSET=!SEED_OFFSET!
+>>"%LOG%" echo [ROUND !ROUND!/!ROUND_TOTAL!] START SEED_OFFSET=!SEED_OFFSET!
 >>"%LOG%" echo.
 >>"%LOG%" echo ================= ROUND !ROUND!/!ROUND_TOTAL! SEED_OFFSET=!SEED_OFFSET! =================
 call :TEST_MODULE goal_celebration_tests
