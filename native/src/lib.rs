@@ -1079,6 +1079,10 @@ macro_rules! fc_print {
     };
 }
 
+fn should_emit_shot_outcome_log(quiet_schedule: bool, capture_requested: bool) -> bool {
+    !quiet_schedule || capture_requested
+}
+
 struct ShotOutcomeLogBridge;
 
 impl log::Log for ShotOutcomeLogBridge {
@@ -1095,7 +1099,9 @@ impl log::Log for ShotOutcomeLogBridge {
         let capture_requested = std::env::var("FC_SIM_CAPTURE_SHOT_OUTCOME_LOGS")
             .map(|value| value == "1")
             .unwrap_or(false);
-        if (!quiet_schedule || capture_requested) && message.starts_with("SHOT_OUTCOME_") {
+        if should_emit_shot_outcome_log(quiet_schedule, capture_requested)
+            && message.starts_with("SHOT_OUTCOME_")
+        {
             let stdout = std::io::stdout();
             let mut output = stdout.lock();
             let _ = std::io::Write::write_fmt(
@@ -6104,14 +6110,14 @@ mod shot_outcome_log_capture_policy_tests {
     fn schedule_logs_remain_quiet_without_explicit_shot_capture() {
         let quiet_schedule = true;
         let capture_requested = false;
-        assert!(!(!quiet_schedule || capture_requested));
+        assert!(!super::should_emit_shot_outcome_log(quiet_schedule, capture_requested));
     }
 
     #[test]
     fn explicit_shot_capture_bypasses_only_the_schedule_log_suppression() {
         let quiet_schedule = true;
         let capture_requested = true;
-        assert!(!quiet_schedule || capture_requested);
+        assert!(super::should_emit_shot_outcome_log(quiet_schedule, capture_requested));
     }
 
     #[test]
