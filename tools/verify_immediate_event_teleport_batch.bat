@@ -24,6 +24,7 @@ set "ROUND_TOTAL=%~1"
 if not defined ROUND_TOTAL set "ROUND_TOTAL=1"
 if not "!ROUND_TOTAL!"=="1" if not "!ROUND_TOTAL!"=="5" (
     echo [FAIL] STAGE=ROUND_ARGUMENT EXPECTED=1_OR_5 ACTUAL=!ROUND_TOTAL!
+    set "FAILED=1"
     exit /b 4
 )
 set /a EXPECTED_MODULE_RUNS=ROUND_TOTAL*10
@@ -46,6 +47,8 @@ for /f %%B in ('git branch --show-current') do set "BRANCH=%%B"
 if not "!BRANCH!"=="main" (
     echo [FAIL] STAGE=BRANCH_CHECK EXPECTED=main ACTUAL=!BRANCH!
     >>"%LOG%" echo RESULT=FAIL_BRANCH_CHECK
+    set "FAILED=1"
+    >>"%LOG%" echo FAILED_FLAG=!FAILED!
     exit /b 3
 )
 
@@ -247,12 +250,14 @@ if not "!TEST_EXIT!"=="0" (
 if not exist "!MODULE_RESULT!" (
     echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [FAIL] ROUND=!ROUND! MODULE=!MODULE! RUNNER_RESULT_MISSING
     >>"%LOG%" echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [FAIL] ROUND=!ROUND! MODULE=!MODULE! RUNNER_RESULT_MISSING
+    set "FAILED=1"
     exit /b 1
 )
 findstr /x /c:"PASS" "!MODULE_RESULT!" >nul
 if errorlevel 1 (
     echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [FAIL] ROUND=!ROUND! MODULE=!MODULE! RUNNER_RESULT_NOT_PASS
     >>"%LOG%" echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [FAIL] ROUND=!ROUND! MODULE=!MODULE! RUNNER_RESULT_NOT_PASS
+    set "FAILED=1"
     exit /b 1
 )
 echo [!RUN_ID!/!EXPECTED_MODULE_RUNS!] [PASS] ROUND=!ROUND! MODULE=!MODULE!
@@ -260,6 +265,7 @@ exit /b 0
 
 :fail
 set "RC=!ERRORLEVEL!"
+set "FAILED=1"
 if "!RC!"=="0" set "RC=1"
 >>"%LOG%" echo RESULT=IMMEDIATE_EVENT_TELEPORT_BATCH_FAIL
 >>"%LOG%" echo FAILED_FLAG=!FAILED!
