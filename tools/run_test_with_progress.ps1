@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory = $true)][string]$StdoutPath,
     [Parameter(Mandatory = $true)][string]$StderrPath,
     [Parameter(Mandatory = $true)][string]$CaseLabel,
+    [string]$ResultPath = "",
     [int]$ExpectedSamples = 0,
     [int]$ExpectedTests = 0,
     [int]$TestThreads = 1
@@ -51,7 +52,7 @@ function Emit-NewProgress {
 }
 
 try {
-    foreach ($path in @($StdoutPath, $StderrPath, $ProgressPath)) {
+    foreach ($path in @($StdoutPath, $StderrPath, $ProgressPath, $ResultPath)) {
         if (-not [string]::IsNullOrWhiteSpace($path) -and
             (Test-Path -LiteralPath $path)) {
             Remove-Item -LiteralPath $path -Force
@@ -84,7 +85,14 @@ try {
     $output = [System.IO.File]::ReadAllText($StdoutPath) + [Environment]::NewLine + [System.IO.File]::ReadAllText($StderrPath)
 
     if ($process.ExitCode -ne 0) {
+        Add-LogLine "[$CaseLabel] [FAIL] CARGO_EXIT_CODE=$($process.ExitCode)"
         exit $process.ExitCode
+    }
+
+    if ($output -match '(?im)^\s*test result:\s*FAILED\b' -or
+        $output -match '(?im)^\s*test result:\s*ok\.\s+\d+\s+passed;\s+[1-9]\d*\s+failed;') {
+        Add-LogLine "[$CaseLabel] [FAIL] RUST_TEST_FAILURE_MARKER_DETECTED"
+        exit 96
     }
 
     $runMatches = [regex]::Matches($output, '(?m)^\s*running\s+(\d+)\s+tests?\s*$')
@@ -129,6 +137,10 @@ try {
         Add-LogLine "[$CaseLabel] [PROGRESS_VERIFIED] SAMPLES=$ExpectedSamples"
     }
 
+    if (-not [string]::IsNullOrWhiteSpace($ResultPath)) {
+        [System.IO.File]::WriteAllText($ResultPath, "PASS", $script:utf8NoBom)
+    }
+    Add-LogLine "[$CaseLabel] [RUNNER_RESULT=PASS]"
     exit 0
 }
 catch {
