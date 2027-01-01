@@ -69,6 +69,7 @@ rustfmt --check --edition 2024 ^
  "vendor\open-football\src\core\src\match\engine\engine\resolve\save_credit.rs" ^
  "vendor\open-football\src\core\src\match\engine\player\state.rs" ^
  "vendor\open-football\src\core\src\match\engine\player\player.rs" ^
+ "vendor\open-football\src\core\src\match\engine\engine\resolve\set_piece.rs" ^
  "vendor\open-football\src\core\src\match\engine\player\strategies\goalkeepers\states\shared\goal_kick.rs" ^
  "vendor\open-football\src\core\src\match\engine\tests\goal_kick_tests.rs" >>"%LOG_FILE%" 2>&1
 set "FMT_EXIT=%ERRORLEVEL%"
