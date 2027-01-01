@@ -350,13 +350,14 @@ impl Ball {
         // [`AwaitedRestart`] and [`RunOff`].
         if self.awaiting_restart.is_some() {
             self.tick_awaited_restart(context, players, events);
-            if self.awaiting_restart.is_some() {
-                self.update_landing_cache();
-                #[cfg(feature = "match-logs")]
-                self.census_shot_fate(context, players);
-                trace.close(self, TickTrace::STAGE_BALL_RESTART);
-                return;
-            }
+            // The handover completes the dead-ball phase. Do not let the
+            // same tick immediately run open-play physics and ownership
+            // resolution against the newly assigned taker.
+            self.update_landing_cache();
+            #[cfg(feature = "match-logs")]
+            self.census_shot_fate(context, players);
+            trace.close(self, TickTrace::STAGE_BALL_RESTART);
+            return;
         }
 
         self.run_live_tick(context, players, tick_context, events, &mut trace);
@@ -992,15 +993,15 @@ impl Ball {
         // and is fought over on the others.
         if self.awaiting_restart.is_some() {
             self.tick_awaited_restart(context, players, events);
-            if self.awaiting_restart.is_some() {
-                self.update_landing_cache();
-                #[cfg(feature = "match-logs")]
-                {
-                    self.census_shot_fate(context, players);
-                    census.close(self, TickTrace::STAGE_BALL_RESTART);
-                }
-                return;
+            // A restart handover starts open play on the NEXT tick, not
+            // halfway through this one.
+            self.update_landing_cache();
+            #[cfg(feature = "match-logs")]
+            {
+                self.census_shot_fate(context, players);
+                census.close(self, TickTrace::STAGE_BALL_RESTART);
             }
+            return;
         }
 
         self.update_velocity();
