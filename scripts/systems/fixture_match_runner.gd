@@ -1259,6 +1259,8 @@ func queue_live_player_action(session_id: int, player_id: int, action: String) -
 
 
 func advance_half_time_movement(session_id: int, tick_budget: int = 10) -> Dictionary:
+	if session_id <= 0 or tick_budget <= 0:
+		return _live_failure("invalid_half_time_movement_arguments: session_id and tick_budget must be positive")
 	if _runtime == null or not _runtime.has_method("advance_half_time_movement"):
 		return _live_failure("native_half_time_movement_api_missing")
 	if not _append_live_recovery_command({"type": "half_time_movement", "tick_budget": tick_budget}):
@@ -1274,6 +1276,8 @@ func advance_half_time_movement(session_id: int, tick_budget: int = 10) -> Dicti
 
 
 func start_live_second_half(session_id: int) -> Dictionary:
+	if session_id <= 0:
+		return _live_failure("invalid_second_half_session_id")
 	if _runtime == null or not _runtime.has_method("start_second_half"):
 		return _live_failure("native_second_half_api_missing")
 	if not _append_live_recovery_command({"type": "second_half"}):
