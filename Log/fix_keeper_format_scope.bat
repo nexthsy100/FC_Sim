@@ -23,31 +23,37 @@ git branch --show-current >> "%LOG%" 2>&1
 >> "%LOG%" echo HEAD:
 git rev-parse HEAD >> "%LOG%" 2>&1
 
-echo [1/4] Verify Rust formatter
+echo [1/5] Verify Rust formatter
 where rustfmt >> "%LOG%" 2>&1
 if errorlevel 1 goto :fail
 rustfmt --version >> "%LOG%" 2>&1
 rustc -Vv >> "%LOG%" 2>&1
 
-echo [2/4] Format only files with confirmed keeper-scope diffs
+echo [2/5] Format only files with confirmed keeper-scope diffs
 rustfmt --edition 2024 "%SKILL%" "%MOTION_TESTS%" "%RELEASE_TESTS%" "%SAVE_TESTS%" >> "%LOG%" 2>&1
 if errorlevel 1 goto :fail
 >> "%LOG%" echo TARGETED_FORMAT=PASS
 
-echo [3/4] Check all six keeper-related files
+echo [3/5] Check all six keeper-related files
 rustfmt --check --edition 2024 "%RELEASE%" "%SKILL%" "%MOTION_TESTS%" "%RELEASE_TESTS%" "%SAVE_TESTS%" "%MOTION_RESULT%" >> "%LOG%" 2>&1
 if errorlevel 1 goto :fail
 >> "%LOG%" echo KEEPER_FORMAT_CHECK=PASS
 
-echo [4/4] Run all 12 keeper regression modules
+echo [4/5] Run all 12 keeper regression modules
 call Log\verify_keeper_regression.bat >> "%LOG%" 2>&1
 set "REGRESSION_EXIT=%ERRORLEVEL%"
 >> "%LOG%" echo REGRESSION_SCRIPT_EXIT_CODE=%REGRESSION_EXIT%
 if not "%REGRESSION_EXIT%"=="0" goto :fail
 
->> "%LOG%" echo RESULT=SCOPED_FORMAT_AND_12_MODULE_REGRESSION_PASS
+echo [5/5] Rebuild latest Windows RELEASE DLL and verify Godot 4.7.2 runtime
+call tools\verify_native_release_freshness.bat >> "%LOG%" 2>&1
+set "NATIVE_EXIT=%ERRORLEVEL%"
+>> "%LOG%" echo NATIVE_FRESHNESS_EXIT_CODE=%NATIVE_EXIT%
+if not "%NATIVE_EXIT%"=="0" goto :fail
+
+>> "%LOG%" echo RESULT=KEEPER_FORMAT_12_MODULE_REGRESSION_AND_NATIVE_RUNTIME_PASS
 >> "%LOG%" echo EXIT_CODE=0
-echo [PASS] Scoped keeper formatting and all 12 regression modules passed.
+echo [PASS] Keeper formatting, all 12 regression modules, and native Release runtime passed.
 echo LOG=%LOG%
 exit /b 0
 
@@ -56,6 +62,6 @@ set "RC=%ERRORLEVEL%"
 if "%RC%"=="0" set "RC=1"
 >> "%LOG%" echo RESULT=FAIL
 >> "%LOG%" echo EXIT_CODE=%RC%
-echo [FAIL] Keeper scoped formatting or regression failed. EXIT_CODE=%RC%
+echo [FAIL] Keeper formatting, regression, or native verification failed. EXIT_CODE=%RC%
 echo LOG=%LOG%
 exit /b %RC%
