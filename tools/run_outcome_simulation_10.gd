@@ -87,10 +87,20 @@ func _run() -> void:
 	print("[FC_SIM_30_MATCH_SIM] INPUT roster=data/k_league_2027/runtime_players.json player_state_payload={} selection=OpenFootball_native_roster")
 	# Empty state means use the committed, frozen runtime player attributes and native GK attributes.
 	# Do not enable the match-stub Cargo feature: native/Cargo.toml enables match-logs only.
+	var match_balance: Dictionary = MatchBalanceSettings.get_native_payload()
+	if match_balance.size() != 7:
+		_write_failure("game_settings_match_balance_invalid keys=" + str(match_balance.keys()), 12)
+		return
+	var batch_player_states := {
+		"__match_balance": match_balance,
+		"__match_balance_scope": "OUTCOME_BATCH"
+	}
+	print("[FC_SIM_30_MATCH_SIM] MATCH_BALANCE_SNAPSHOT values=", JSON.stringify(match_balance),
+		" source=GAME_SETTINGS scope=OUTCOME_BATCH")
 	var raw_result := str(runtime.call(
 		"simulate_fixture_batch_match_data",
 		JSON.stringify(fixtures),
-		"{}"
+		JSON.stringify(batch_player_states)
 	))
 	var batch: Variant = JSON.parse_string(raw_result)
 	if not batch is Dictionary or str(batch.get("status", "")) != "BATCH_MATCH_DATA_OK":
