@@ -101,6 +101,7 @@ echo [INFO] LOG=%LOG%
 exit /b 0
 
 :failed
+if "%EXIT_CODE%"=="0" set "EXIT_CODE=1"
 if not defined CAUSE set "CAUSE=Native Release freshness verification failed."
 if not defined LOG set "LOG=%LOG_DIR%\verify_native_release_freshness_failed.txt"
 if exist "%LOG%" (
