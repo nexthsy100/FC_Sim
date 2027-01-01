@@ -14,6 +14,9 @@ set "LOG=%CD%\Log\verify_immediate_event_teleport_%STAMP%.txt"
 set "SAMPLE_LOG=%CD%\Log\immediate_event_samples_%STAMP%.txt"
 set "CORE=vendor\open-football\src\core\Cargo.toml"
 set "PROGRESS_BASE=%CD%\Log\immediate_event_progress_%STAMP%"
+rem Exercise the immediate (no walk-in) corner handover path explicitly.
+set "FC_SIM_CORNER_WALK=off"
+set "OF_CORNER_WALK=off"
 set "FAILED=0"
 > "%SAMPLE_LOG%" echo test^|seed_offset^|samples^|metrics
 set "FC_SIM_EVENT_TEST_RESULTS_FILE=%SAMPLE_LOG%"
