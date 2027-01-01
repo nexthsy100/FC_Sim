@@ -16,7 +16,7 @@
 #![cfg(test)]
 
 use super::goal_celebration_tests::squad;
-use crate::r#match::engine::ball::ball::{AwaitedRestart, OffsideSnapshot, PassOriginRestart};
+use crate::r#match::engine::ball::ball::{OffsideSnapshot, PassOriginRestart};
 use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::engine::result::Score;
 use crate::r#match::{
