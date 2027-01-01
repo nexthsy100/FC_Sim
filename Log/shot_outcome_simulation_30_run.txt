@@ -31,35 +31,35 @@
 [FC_SIM_30_MATCH_SIM] START fixture=2027:K1:R05:DAEJEON_HANA:FC_ANYANG home=DAEJEON_HANA away=FC_ANYANG date=2027-03-28
 [FC_SIM_30_MATCH_SIM] INPUT roster=data/k_league_2027/runtime_players.json player_state_payload={} selection=OpenFootball_native_roster
 [FC_SIM_30_MATCH_SIM] MATCH_BALANCE_SNAPSHOT values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.854999980889261,"shot_settle_ms":900000.0} source=GAME_SETTINGS scope=OUTCOME_BATCH
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:FC_SEOUL:JEONBUK_MOTORS score=0.0-0.0 players=36 shots=3 sot=0 saves=0 shots_faced=0 blocks=2 passes_into_box=6
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:GANGWON_FC:JEJU_SK score=0.0-0.0 players=36 shots=2 sot=0 saves=0 shots_faced=0 blocks=1 passes_into_box=3
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:GWANGJU_FC:INCHEON_UNITED score=1.0-2.0 players=36 shots=7 sot=4 saves=1 shots_faced=4 blocks=0 passes_into_box=3
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:POHANG_STEELERS:FC_ANYANG score=0.0-0.0 players=36 shots=2 sot=0 saves=0 shots_faced=0 blocks=1 passes_into_box=1
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA score=0.0-0.0 players=36 shots=3 sot=0 saves=0 shots_faced=0 blocks=4 passes_into_box=1
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:SUWON_FC:DAEGU_FC score=0.0-0.0 players=36 shots=3 sot=1 saves=1 shots_faced=1 blocks=0 passes_into_box=3
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:ULSAN_HD:BUCHEON_FC score=0.0-0.0 players=36 shots=3 sot=1 saves=1 shots_faced=1 blocks=1 passes_into_box=5
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:DAEJEON_HANA:JEONBUK_MOTORS score=0.0-0.0 players=36 shots=1 sot=1 saves=1 shots_faced=1 blocks=3 passes_into_box=3
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:FC_ANYANG:JEJU_SK score=0.0-0.0 players=36 shots=4 sot=2 saves=2 shots_faced=2 blocks=2 passes_into_box=3
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:FC_SEOUL:INCHEON_UNITED score=0.0-0.0 players=36 shots=2 sot=0 saves=0 shots_faced=0 blocks=2 passes_into_box=2
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:GANGWON_FC:GWANGJU_FC score=0.0-0.0 players=36 shots=7 sot=4 saves=4 shots_faced=4 blocks=0 passes_into_box=4
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:POHANG_STEELERS:DAEGU_FC score=0.0-0.0 players=36 shots=3 sot=0 saves=0 shots_faced=0 blocks=1 passes_into_box=3
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:SUWON_BLUEWINGS:ULSAN_HD score=0.0-1.0 players=36 shots=2 sot=1 saves=0 shots_faced=1 blocks=0 passes_into_box=8
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:SUWON_FC:BUCHEON_FC score=0.0-0.0 players=36 shots=6 sot=1 saves=1 shots_faced=1 blocks=1 passes_into_box=2
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:DAEJEON_HANA:INCHEON_UNITED score=0.0-0.0 players=36 shots=1 sot=0 saves=0 shots_faced=0 blocks=2 passes_into_box=6
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:FC_ANYANG:GWANGJU_FC score=0.0-0.0 players=36 shots=4 sot=1 saves=1 shots_faced=1 blocks=0 passes_into_box=3
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:FC_SEOUL:GANGWON_FC score=0.0-0.0 players=36 shots=4 sot=2 saves=2 shots_faced=2 blocks=1 passes_into_box=7
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:JEJU_SK:DAEGU_FC score=1.0-0.0 players=36 shots=6 sot=1 saves=0 shots_faced=1 blocks=4 passes_into_box=3
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:JEONBUK_MOTORS:ULSAN_HD score=1.0-0.0 players=36 shots=5 sot=2 saves=1 shots_faced=2 blocks=2 passes_into_box=8
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:POHANG_STEELERS:SUWON_FC score=2.0-1.0 players=36 shots=6 sot=2 saves=0 shots_faced=2 blocks=3 passes_into_box=4
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:SUWON_BLUEWINGS:BUCHEON_FC score=0.0-0.0 players=36 shots=5 sot=1 saves=1 shots_faced=1 blocks=1 passes_into_box=7
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:DAEGU_FC:GWANGJU_FC score=1.0-0.0 players=36 shots=3 sot=2 saves=1 shots_faced=2 blocks=2 passes_into_box=6
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:DAEJEON_HANA:GANGWON_FC score=0.0-1.0 players=36 shots=4 sot=1 saves=0 shots_faced=1 blocks=2 passes_into_box=2
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:FC_ANYANG:FC_SEOUL score=0.0-2.0 players=36 shots=5 sot=3 saves=1 shots_faced=3 blocks=1 passes_into_box=2
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:INCHEON_UNITED:ULSAN_HD score=0.0-0.0 players=36 shots=6 sot=2 saves=2 shots_faced=2 blocks=3 passes_into_box=7
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:JEJU_SK:SUWON_FC score=0.0-0.0 players=36 shots=1 sot=0 saves=0 shots_faced=0 blocks=0 passes_into_box=1
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:JEONBUK_MOTORS:SUWON_BLUEWINGS score=1.0-0.0 players=36 shots=7 sot=2 saves=1 shots_faced=2 blocks=2 passes_into_box=7
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:POHANG_STEELERS:BUCHEON_FC score=0.0-1.0 players=36 shots=2 sot=1 saves=0 shots_faced=1 blocks=1 passes_into_box=2
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R05:DAEGU_FC:FC_SEOUL score=0.0-0.0 players=36 shots=3 sot=1 saves=1 shots_faced=1 blocks=1 passes_into_box=6
-[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R05:DAEJEON_HANA:FC_ANYANG score=0.0-0.0 players=36 shots=4 sot=2 saves=2 shots_faced=2 blocks=1 passes_into_box=4
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:FC_SEOUL:JEONBUK_MOTORS score=0.0-0.0 players=36 shots=3 sot=0 saves=0 shots_faced=0 blocks=2 passes_into_box=6 shot_opportunities=42.0 shot_holds=39.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:GANGWON_FC:JEJU_SK score=0.0-0.0 players=36 shots=2 sot=0 saves=0 shots_faced=0 blocks=1 passes_into_box=3 shot_opportunities=47.0 shot_holds=43.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:GWANGJU_FC:INCHEON_UNITED score=1.0-2.0 players=36 shots=7 sot=4 saves=1 shots_faced=4 blocks=0 passes_into_box=3 shot_opportunities=51.0 shot_holds=40.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:POHANG_STEELERS:FC_ANYANG score=0.0-0.0 players=36 shots=2 sot=0 saves=0 shots_faced=0 blocks=1 passes_into_box=1 shot_opportunities=17.0 shot_holds=15.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:SUWON_BLUEWINGS:DAEJEON_HANA score=0.0-0.0 players=36 shots=3 sot=0 saves=0 shots_faced=0 blocks=4 passes_into_box=1 shot_opportunities=40.0 shot_holds=39.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:SUWON_FC:DAEGU_FC score=0.0-0.0 players=36 shots=3 sot=1 saves=1 shots_faced=1 blocks=0 passes_into_box=3 shot_opportunities=33.0 shot_holds=31.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R01:ULSAN_HD:BUCHEON_FC score=0.0-0.0 players=36 shots=3 sot=1 saves=1 shots_faced=1 blocks=1 passes_into_box=5 shot_opportunities=35.0 shot_holds=31.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:DAEJEON_HANA:JEONBUK_MOTORS score=0.0-0.0 players=36 shots=1 sot=1 saves=1 shots_faced=1 blocks=3 passes_into_box=3 shot_opportunities=44.0 shot_holds=43.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:FC_ANYANG:JEJU_SK score=0.0-0.0 players=36 shots=4 sot=2 saves=2 shots_faced=2 blocks=2 passes_into_box=3 shot_opportunities=29.0 shot_holds=26.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:FC_SEOUL:INCHEON_UNITED score=0.0-0.0 players=36 shots=2 sot=0 saves=0 shots_faced=0 blocks=2 passes_into_box=2 shot_opportunities=41.0 shot_holds=40.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:GANGWON_FC:GWANGJU_FC score=0.0-0.0 players=36 shots=7 sot=4 saves=4 shots_faced=4 blocks=0 passes_into_box=4 shot_opportunities=44.0 shot_holds=37.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:POHANG_STEELERS:DAEGU_FC score=0.0-0.0 players=36 shots=3 sot=0 saves=0 shots_faced=0 blocks=1 passes_into_box=3 shot_opportunities=27.0 shot_holds=24.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:SUWON_BLUEWINGS:ULSAN_HD score=0.0-1.0 players=36 shots=2 sot=1 saves=0 shots_faced=1 blocks=0 passes_into_box=8 shot_opportunities=45.0 shot_holds=43.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R02:SUWON_FC:BUCHEON_FC score=0.0-0.0 players=36 shots=6 sot=1 saves=1 shots_faced=1 blocks=1 passes_into_box=2 shot_opportunities=27.0 shot_holds=21.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:DAEJEON_HANA:INCHEON_UNITED score=0.0-0.0 players=36 shots=1 sot=0 saves=0 shots_faced=0 blocks=2 passes_into_box=6 shot_opportunities=70.0 shot_holds=67.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:FC_ANYANG:GWANGJU_FC score=0.0-0.0 players=36 shots=4 sot=1 saves=1 shots_faced=1 blocks=0 passes_into_box=3 shot_opportunities=76.0 shot_holds=72.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:FC_SEOUL:GANGWON_FC score=0.0-0.0 players=36 shots=4 sot=2 saves=2 shots_faced=2 blocks=1 passes_into_box=7 shot_opportunities=27.0 shot_holds=22.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:JEJU_SK:DAEGU_FC score=1.0-0.0 players=36 shots=6 sot=1 saves=0 shots_faced=1 blocks=4 passes_into_box=3 shot_opportunities=46.0 shot_holds=39.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:JEONBUK_MOTORS:ULSAN_HD score=1.0-0.0 players=36 shots=5 sot=2 saves=1 shots_faced=2 blocks=2 passes_into_box=8 shot_opportunities=43.0 shot_holds=37.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:POHANG_STEELERS:SUWON_FC score=2.0-1.0 players=36 shots=6 sot=2 saves=0 shots_faced=2 blocks=3 passes_into_box=4 shot_opportunities=76.0 shot_holds=70.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R03:SUWON_BLUEWINGS:BUCHEON_FC score=0.0-0.0 players=36 shots=5 sot=1 saves=1 shots_faced=1 blocks=1 passes_into_box=7 shot_opportunities=54.0 shot_holds=50.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:DAEGU_FC:GWANGJU_FC score=1.0-0.0 players=36 shots=3 sot=2 saves=1 shots_faced=2 blocks=2 passes_into_box=6 shot_opportunities=48.0 shot_holds=44.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:DAEJEON_HANA:GANGWON_FC score=0.0-1.0 players=36 shots=4 sot=1 saves=0 shots_faced=1 blocks=2 passes_into_box=2 shot_opportunities=34.0 shot_holds=30.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:FC_ANYANG:FC_SEOUL score=0.0-2.0 players=36 shots=5 sot=3 saves=1 shots_faced=3 blocks=1 passes_into_box=2 shot_opportunities=38.0 shot_holds=36.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:INCHEON_UNITED:ULSAN_HD score=0.0-0.0 players=36 shots=6 sot=2 saves=2 shots_faced=2 blocks=3 passes_into_box=7 shot_opportunities=56.0 shot_holds=50.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:JEJU_SK:SUWON_FC score=0.0-0.0 players=36 shots=1 sot=0 saves=0 shots_faced=0 blocks=0 passes_into_box=1 shot_opportunities=34.0 shot_holds=33.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:JEONBUK_MOTORS:SUWON_BLUEWINGS score=1.0-0.0 players=36 shots=7 sot=2 saves=1 shots_faced=2 blocks=2 passes_into_box=7 shot_opportunities=35.0 shot_holds=29.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R04:POHANG_STEELERS:BUCHEON_FC score=0.0-1.0 players=36 shots=2 sot=1 saves=0 shots_faced=1 blocks=1 passes_into_box=2 shot_opportunities=38.0 shot_holds=36.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R05:DAEGU_FC:FC_SEOUL score=0.0-0.0 players=36 shots=3 sot=1 saves=1 shots_faced=1 blocks=1 passes_into_box=6 shot_opportunities=62.0 shot_holds=58.0 capture_dropped=0.0
+[FC_SIM_30_MATCH_SIM] COMPLETE fixture=2027:K1:R05:DAEJEON_HANA:FC_ANYANG score=0.0-0.0 players=36 shots=4 sot=2 saves=2 shots_faced=2 blocks=1 passes_into_box=4 shot_opportunities=28.0 shot_holds=24.0 capture_dropped=0.0
 [FC_SIM_30_MATCH_SIM] PASS offset=0 matches=30 goals=15 player_stat_shots=114 player_stat_saves=24 output=res://Log/shot_outcome_simulation_30_results.json
 [FC_SIM_30_MATCH_SIM] RUN_LOG=res://Log/shot_outcome_simulation_30_run.txt
