@@ -1,0 +1,51 @@
+============================================================
+FC_Sim Immediate Event Teleport Regression Batch
+DATE=2027-01-01 13:59:24.80
+REPO=D:\FC\FC_Sim
+SAMPLE_LOG=D:\FC\FC_Sim\Log\immediate_event_samples_20270101_135924.txt
+BRANCH:
+main
+HEAD:
+052d63a164b967d2399e7a2293203574a9133aa0
+WORKTREE:
+?? Log/immediate_event_samples_20270101_135845.txt
+?? Log/immediate_event_samples_20270101_135924.txt
+?? Log/verify_immediate_event_teleport_20270101_135845.txt
+?? Log/verify_immediate_event_teleport_20270101_135924.txt
+C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+C:\Users\nexthsyHOME\.cargo\bin\rustfmt.exe
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-pc-windows-msvc
+release: 1.100.1
+LLVM version: 23.1.5
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+RUSTFMT_CHECK_EXIT_CODE=0
+
+================= ROUND 1/1 SEED_OFFSET=0 =================
+[001/11] [START] ROUND=1 MODULE=goal_celebration_tests
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+error: unused import: `ResultMatchPositionData`
+  --> src\core\src\match\engine\tests\goal_kick_tests.rs:44:5
+   |
+44 |     ResultMatchPositionData, StateProcessingContext, events::EventCollection,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `-D unused-imports` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(unused_imports)]`
+
+error: unused import: `Bench`
+  --> src\core\src\match\mod.rs:55:5
+   |
+55 |     Bench,
+   |     ^^^^^
+
+error: could not compile `core` (lib test) due to 2 previous errors
+[001/11] MODULE_goal_celebration_tests_EXIT_CODE=101
+RESULT=IMMEDIATE_EVENT_TELEPORT_BATCH_FAIL
+FAILED_FLAG=1
+RUN_COUNT=1
+EXIT_CODE=1

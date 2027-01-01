@@ -1,0 +1,230 @@
+============================================================
+FC_Sim Immediate Event Teleport Regression Batch
+DATE=2027-01-01 14:16:32.06
+REPO=D:\FC\FC_Sim
+SAMPLE_LOG=D:\FC\FC_Sim\Log\immediate_event_samples_20270101_141632.txt
+BRANCH:
+main
+HEAD:
+2298ffb79b52c08cdd0166aef30a54226b67140b
+WORKTREE:
+?? Log/immediate_event_samples_20270101_135845.txt
+?? Log/immediate_event_samples_20270101_135924.txt
+?? Log/immediate_event_samples_20270101_140919.txt
+?? Log/immediate_event_samples_20270101_141632.txt
+?? Log/verify_immediate_event_teleport_20270101_135845.txt
+?? Log/verify_immediate_event_teleport_20270101_135924.txt
+?? Log/verify_immediate_event_teleport_20270101_140919.txt
+?? Log/verify_immediate_event_teleport_20270101_141632.txt
+C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+C:\Users\nexthsyHOME\.cargo\bin\rustfmt.exe
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-pc-windows-msvc
+release: 1.100.1
+LLVM version: 23.1.5
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+RUSTFMT_CHECK_EXIT_CODE=0
+
+================= ROUND 1/1 SEED_OFFSET=0 =================
+[001/11] [START] ROUND=1 MODULE=goal_celebration_tests
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 10s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 6 tests
+test r#match::engine::tests::goal_celebration_tests::a_defender_who_turns_it_into_his_own_net_scores_an_own_goal ... ok
+test r#match::engine::tests::goal_celebration_tests::a_goal_leaves_the_ball_in_the_net_not_on_the_line ... ok
+test r#match::engine::tests::goal_celebration_tests::a_goal_at_the_whistle_restarts_cleanly_without_a_pending_cutscene ... ok
+test r#match::engine::tests::goal_celebration_tests::immediate_goal_restart_preserves_the_match_rng_stream ... ok
+test r#match::engine::tests::goal_celebration_tests::a_goal_restarts_immediately_on_the_same_event ... ok
+test r#match::engine::tests::goal_celebration_tests::after_the_change_of_ends_an_own_goal_is_still_one_and_a_goal_still_a_goal ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 7452 filtered out; finished in 0.01s
+
+[001/11] MODULE_goal_celebration_tests_EXIT_CODE=0
+[002/11] [START] ROUND=1 MODULE=goal_kick_tests
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.67s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 24 tests
+test r#match::engine::tests::goal_kick_tests::a_goal_kick_is_formed_once_nobody_is_a_stride_inside_the_area ... ok
+test r#match::engine::tests::goal_kick_tests::a_ball_in_the_gloves_climbs_to_chest_height ... ok
+test r#match::engine::tests::goal_kick_tests::a_ball_over_the_bar_is_placed_at_the_goal_area_restart_spot ... ok
+test r#match::engine::tests::goal_kick_tests::a_goal_kick_shape_is_formed_after_retreat_stations ... ok
+test r#match::engine::tests::goal_kick_tests::a_goal_kick_is_his_until_he_plays_it ... ok
+test r#match::engine::tests::goal_kick_tests::a_long_goal_kick_does_not_run_up_or_wait_on_its_mark ... ok
+test r#match::engine::tests::goal_kick_tests::a_goal_kick_does_not_wait_for_the_setup_ceiling_when_an_opponent_stays_in_the_area ... ok
+test r#match::engine::tests::goal_kick_tests::a_dead_ball_is_never_the_keepers_to_claim ... ok
+test r#match::engine::tests::goal_kick_tests::a_set_goal_kick_is_taken_without_a_placing_beat ... ok
+test r#match::engine::tests::goal_kick_tests::a_shot_that_goes_wide_is_staged_at_the_goal_kick_spot ... ok
+test r#match::engine::tests::goal_kick_tests::the_ball_waits_longer_the_further_the_keeper_has_to_come ... ok
+test r#match::engine::tests::goal_kick_tests::an_opponent_in_the_area_does_not_delay_the_goal_kick ... ok
+test r#match::engine::tests::goal_kick_tests::a_wasted_goal_kick_does_not_hold_the_immediate_restart ... ok
+test r#match::engine::tests::goal_kick_tests::an_opponent_in_the_area_does_not_hold_a_goal_kick_run_up ... ok
+test r#match::engine::tests::goal_kick_tests::nobody_may_touch_a_dead_ball_including_its_taker ... ok
+test r#match::engine::tests::goal_kick_tests::an_unplayed_goal_kick_may_not_be_handled ... ok
+test r#match::engine::tests::goal_kick_tests::the_goal_kick_ball_is_already_on_the_grass_when_staged ... ok
+test r#match::engine::tests::goal_kick_tests::anybody_elses_touch_ends_the_goal_kick ... ok
+test r#match::engine::tests::goal_kick_tests::the_election_stands_down_while_the_ball_is_out_of_play ... ok
+test r#match::engine::tests::goal_kick_tests::a_side_still_getting_into_shape_is_not_quiet ... ok
+test r#match::engine::tests::goal_kick_tests::the_goalkeeper_is_teleported_to_the_goal_kick_spot_in_the_award_tick ... ok
+test r#match::engine::tests::goal_kick_tests::the_keeper_and_team_are_queued_for_immediate_restart_placement ... ok
+test r#match::engine::tests::goal_kick_tests::the_keeper_is_handed_his_goal_kick_immediately_and_kicks_off_the_grass ... ok
+test r#match::engine::tests::goal_kick_tests::whatever_state_he_is_in_the_hand_over_is_kicked ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 7434 filtered out; finished in 0.02s
+
+[002/11] MODULE_goal_kick_tests_EXIT_CODE=0
+[003/11] [START] ROUND=1 MODULE=injury_tests
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.63s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 16 tests
+test r#match::engine::tests::injury_tests::a_reckless_foul_is_likelier_to_injure_than_a_clean_tackle ... ok
+test r#match::engine::tests::injury_tests::a_fragile_body_is_hurt_worse_by_the_same_contact ... ok
+test r#match::engine::tests::injury_tests::a_drop_ball_in_the_box_goes_to_the_keeper ... ok
+test r#match::engine::tests::injury_tests::a_ball_he_was_carrying_is_released ... ok
+test r#match::engine::tests::injury_tests::a_knock_does_not_stop_play ... ok
+test r#match::engine::tests::injury_tests::a_hurt_player_plays_worse_for_the_rest_of_the_match ... ok
+test r#match::engine::tests::injury_tests::a_knock_is_shaken_off_and_a_serious_injury_is_not ... ok
+test r#match::engine::tests::injury_tests::a_man_down_cannot_touch_a_ball_at_his_feet ... ok
+test r#match::engine::tests::injury_tests::a_restart_he_was_due_to_take_passes_to_a_team_mate ... ok
+test r#match::engine::tests::injury_tests::an_injured_player_stays_down_through_a_set_piece ... ok
+test r#match::engine::tests::injury_tests::a_serious_injury_in_open_play_stops_it_for_a_drop_ball ... ok
+test r#match::engine::tests::injury_tests::a_seriously_injured_man_is_replaced_for_an_injury ... ok
+test r#match::engine::tests::injury_tests::a_spent_man_is_replaced_for_exhaustion_not_injury ... ok
+test r#match::engine::tests::injury_tests::a_sent_off_man_is_never_replaced ... ok
+test r#match::engine::tests::injury_tests::with_no_change_left_a_serious_injury_leaves_the_side_a_man_short ... ok
+test r#match::engine::tests::injury_tests::the_injury_a_player_carries_out_is_the_one_he_got ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 7442 filtered out; finished in 0.01s
+
+[003/11] MODULE_injury_tests_EXIT_CODE=0
+[004/11] [START] ROUND=1 MODULE=offside_restart_tests
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 7 tests
+test r#match::engine::tests::offside_restart_tests::the_onside_man_gaining_it_is_play_on ... ok
+test r#match::engine::tests::offside_restart_tests::a_defender_playing_it_deliberately_ends_the_offside ... ok
+test r#match::engine::tests::offside_restart_tests::the_free_kick_is_where_the_offence_was_and_the_ball_does_not_travel_to_it ... ok
+test r#match::engine::tests::offside_restart_tests::a_long_ball_in_the_air_is_still_judged_from_the_kick ... ok
+test r#match::engine::tests::offside_restart_tests::a_rebound_off_the_keeper_to_the_offside_man_is_offside ... ok
+test r#match::engine::tests::offside_restart_tests::the_taker_is_teleported_to_the_offside_free_kick_on_the_award_tick ... ok
+test r#match::engine::tests::offside_restart_tests::whoever_was_offside_is_flagged_not_only_the_intended_man ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 7451 filtered out; finished in 0.01s
+
+[004/11] MODULE_offside_restart_tests_EXIT_CODE=0
+[005/11] [START] ROUND=1 MODULE=restart_law_tests
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 15 tests
+test r#match::engine::tests::restart_law_tests::an_arm_at_shoulder_height_is_likelier_and_a_good_reader_keeps_it_in ... ok
+test r#match::engine::tests::restart_law_tests::a_hothead_who_argues_is_booked_for_dissent_more_often ... ok
+test r#match::engine::tests::restart_law_tests::an_indirect_free_kick_struck_straight_in_is_no_goal ... ok
+test r#match::engine::tests::restart_law_tests::an_indirect_free_kick_touched_by_a_second_player_can_score ... ok
+test r#match::engine::tests::restart_law_tests::a_wasted_throw_in_is_still_restarted_without_a_dead_time_hold ... ok
+test r#match::engine::tests::restart_law_tests::a_second_foul_inside_the_window_still_books_the_first ... ok
+test r#match::engine::tests::restart_law_tests::an_advantage_pulled_back_restarts_where_the_foul_was ... ok
+test r#match::engine::tests::restart_law_tests::a_keeper_past_the_count_concedes_a_corner_to_the_other_side ... ok
+test r#match::engine::tests::restart_law_tests::restarts_slow_as_the_whistle_nears_for_a_side_protecting_a_lead ... ok
+test r#match::engine::tests::restart_law_tests::handball_in_his_own_area_is_a_penalty ... ok
+test r#match::engine::tests::restart_law_tests::only_a_side_protecting_slows_its_restarts ... ok
+test r#match::engine::tests::restart_law_tests::restart_side_falls_back_to_previous_owner_when_touch_record_is_incomplete ... ok
+test r#match::engine::tests::restart_law_tests::persistent_time_wasting_is_booked_and_a_little_is_not ... ok
+test r#match::engine::tests::restart_law_tests::restart_side_uses_recorded_team_when_last_touch_player_id_is_stale ... ok
+test r#match::engine::tests::restart_law_tests::a_professional_foul_is_seen_and_always_carded ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 7443 filtered out; finished in 0.02s
+
+[005/11] MODULE_restart_law_tests_EXIT_CODE=0
+[006/11] [START] ROUND=1 MODULE=restart_shape_tests
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 6 tests
+test r#match::engine::tests::restart_shape_tests::a_goal_kick_stations_opponents_outside_the_penalty_area ... ok
+test r#match::engine::tests::restart_shape_tests::a_penalty_empties_the_area_and_the_arc ... ok
+test r#match::engine::tests::restart_shape_tests::a_throw_in_gets_two_short_options ... ok
+test r#match::engine::tests::restart_shape_tests::a_free_kick_in_range_gets_a_wall_and_everyone_else_steps_back ... ok
+test r#match::engine::tests::restart_shape_tests::free_kick_stations_are_snapped_before_immediate_handover ... ok
+test r#match::engine::tests::restart_shape_tests::penalty_stations_stay_snapped_through_light_tick_movement ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 7452 filtered out; finished in 0.01s
+
+[006/11] MODULE_restart_shape_tests_EXIT_CODE=0
+[007/11] [START] ROUND=1 MODULE=substitution_break_tests
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 5 tests
+test r#match::engine::tests::substitution_break_tests::a_change_waits_for_the_ball_to_be_dead ... ok
+test r#match::engine::tests::substitution_break_tests::a_substitute_who_is_not_coming_on_is_not_drawn_at_all ... ok
+test r#match::engine::tests::substitution_break_tests::a_substitution_replaces_both_positions_immediately_without_a_break ... ok
+test r#match::engine::tests::substitution_break_tests::an_interval_substitution_is_immediate_and_costs_no_window ... ok
+test r#match::engine::tests::substitution_break_tests::a_penalty_substitute_inherits_the_live_station_immediately ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 7453 filtered out; finished in 0.00s
+
+[007/11] MODULE_substitution_break_tests_EXIT_CODE=0
+[008/11] [START] ROUND=1 MODULE=throw_in_tests
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 13 tests
+test r#match::engine::ball::ball::restarts::restart::throw_in_tests::every_extra_point_of_long_throws_buys_ground ... ok
+test r#match::engine::ball::ball::restarts::restart::throw_in_tests::box_throw_needs_the_third_and_the_distance ... ok
+test r#match::engine::ball::ball::restarts::restart::throw_in_tests::range_scales_with_the_attribute_and_reaches_the_box ... ok
+test r#match::engine::tests::throw_in_tests::a_deflection_off_the_defender_is_the_attackers_throw ... ok
+test r#match::engine::tests::throw_in_tests::the_throw_in_taker_and_team_are_staged_immediately ... ok
+test r#match::engine::tests::throw_in_tests::the_throw_is_still_taken_from_the_point_it_crossed ... ok
+test r#match::engine::tests::throw_in_tests::a_taker_is_teleported_to_the_throw_in_on_the_award_tick ... ok
+test r#match::engine::tests::throw_in_tests::the_second_touch_bar_expires_rather_than_deadlocking ... ok
+test r#match::engine::tests::throw_in_tests::the_fetch_list_does_not_hand_the_thrower_his_own_throw ... ok
+test r#match::engine::tests::throw_in_tests::a_ball_put_out_is_placed_at_the_touchline_restart_spot ... ok
+test r#match::engine::tests::throw_in_tests::the_throw_goes_to_the_side_that_did_not_put_it_out ... ok
+test r#match::engine::tests::throw_in_tests::the_thrower_may_not_be_first_to_touch_his_own_throw ... ok
+test r#match::engine::tests::throw_in_tests::the_thrower_holds_the_ball_rather_than_standing_on_it ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 7445 filtered out; finished in 0.01s
+
+[008/11] MODULE_throw_in_tests_EXIT_CODE=0
+[009/11] [START] ROUND=1 MODULE=corner_setup_tests
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 6 tests
+test r#match::engine::tests::corner_setup_tests::the_corner_has_no_fetch_or_carry_leg ... ok
+test r#match::engine::tests::corner_setup_tests::awarding_a_corner_places_the_ball_and_shape_immediately ... ok
+test r#match::engine::tests::corner_setup_tests::the_taker_is_on_the_ball_and_the_ball_is_on_the_flag ... ok
+test r#match::engine::tests::corner_setup_tests::conceding_a_corner_brings_the_defence_back_into_its_own_box ... ok
+test r#match::engine::tests::corner_setup_tests::the_shape_is_still_there_when_the_delivery_arrives ... ok
+test r#match::engine::tests::corner_setup_tests::the_shape_lets_go_of_everyone_once_the_corner_is_over ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 7452 filtered out; finished in 0.79s
+
+[009/11] MODULE_corner_setup_tests_EXIT_CODE=0
+[010/11] [START] ROUND=1 MODULE=dead_ball_kick_tests
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 10 tests
+test r#match::engine::tests::dead_ball_kick_tests::corner_census ... ignored, census: PK_LEVEL=14 cargo test --release -p core --lib corner_census -- --ignored --nocapture
+test r#match::engine::tests::dead_ball_kick_tests::free_kick_census ... ignored, census: PK_LEVEL=14 cargo test --release -p core --lib free_kick_census -- --ignored --nocapture
+test r#match::engine::tests::dead_ball_kick_tests::penalty_census ... ignored, census: PK_LEVEL=14 cargo test -p core --lib penalty_census -- --ignored --nocapture
+test r#match::engine::tests::dead_ball_kick_tests::the_wall_stands_off_a_free_kick_until_it_is_kicked ... ok
+test r#match::engine::tests::dead_ball_kick_tests::nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick ... ok
+test r#match::engine::tests::dead_ball_kick_tests::penalties_go_in_about_four_times_in_five ... FAILED
+test r#match::engine::tests::dead_ball_kick_tests::a_free_kick_is_struck_or_played_and_never_carried ... ok
+test r#match::engine::tests::dead_ball_kick_tests::a_corner_is_kicked_by_its_taker_and_delivered_into_the_box has been running for over 60 seconds
+test r#match::engine::tests::dead_ball_kick_tests::corner_first_contact_timing_diagnostic has been running for over 60 seconds
+test r#match::engine::tests::dead_ball_kick_tests::corners_bring_shots_without_the_keeper_owning_the_box has been running for over 60 seconds
+test r#match::engine::tests::dead_ball_kick_tests::a_corner_is_kicked_by_its_taker_and_delivered_into_the_box ... FAILED
+test r#match::engine::tests::dead_ball_kick_tests::corner_first_contact_timing_diagnostic ... ok
+^C

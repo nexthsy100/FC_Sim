@@ -1,0 +1,6 @@
+test|seed_offset|samples|metrics
+penalties_go_in_about_four_times_in_five|0|80|goals=72;saved=4;missed=4;unresolved=0;on_frame=73
+a_free_kick_is_struck_or_played_and_never_carried|0|30|played=8;blocked=3;saved=0;missed=15;goals=4;unresolved=0
+a_corner_is_kicked_by_its_taker_and_delivered_into_the_box|0|24|kicked=0;lofted=0;attacker_first=0;defender_first=0;keeper_first=0;shots=0;goals=0
+corner_first_contact_timing_diagnostic|0|24|attacker=0;defender=0;keeper=0;no_contact=24
+corners_bring_shots_without_the_keeper_owning_the_box|0|30|kicked=0;lofted=0;attacker_first=0;defender_first=0;keeper_first=0;shots=0;blocked=0;saved=0;goals=0
