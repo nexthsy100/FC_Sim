@@ -1,0 +1,11 @@
+
+running 6 tests
+test r#match::engine::tests::goal_celebration_tests::a_defender_who_turns_it_into_his_own_net_scores_an_own_goal ... ok
+test r#match::engine::tests::goal_celebration_tests::a_goal_leaves_the_ball_in_the_net_not_on_the_line ... ok
+test r#match::engine::tests::goal_celebration_tests::a_goal_at_the_whistle_restarts_cleanly_without_a_pending_cutscene ... ok
+test r#match::engine::tests::goal_celebration_tests::immediate_goal_restart_preserves_the_match_rng_stream ... ok
+test r#match::engine::tests::goal_celebration_tests::a_goal_restarts_immediately_on_the_same_event ... ok
+test r#match::engine::tests::goal_celebration_tests::after_the_change_of_ends_an_own_goal_is_still_one_and_a_goal_still_a_goal ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 7452 filtered out; finished in 0.01s
+

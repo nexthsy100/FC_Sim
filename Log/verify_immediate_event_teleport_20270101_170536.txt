@@ -1,0 +1,28 @@
+============================================================
+FC_Sim Immediate Event Teleport Regression Batch
+DATE=2027-01-01 17:05:36.18
+REPO=D:\FC\FC_Sim
+SAMPLE_LOG=D:\FC\FC_Sim\Log\immediate_event_samples_20270101_170536.txt
+BRANCH:
+main
+HEAD:
+ddc9a3e4fc3b50d008e6d5efc8dcfd3648e76210
+WORKTREE:
+?? Log/immediate_event_samples_20270101_170536.txt
+?? Log/verify_immediate_event_teleport_20270101_170536.txt
+C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+C:\Users\nexthsyHOME\.cargo\bin\rustfmt.exe
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-pc-windows-msvc
+release: 1.100.1
+LLVM version: 23.1.5
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+RUSTFMT_CHECK_EXIT_CODE=0
+[ROUND 1/1] START SEED_OFFSET=0
+
+================= ROUND 1/1 SEED_OFFSET=0 =================
+[001/10] [START] ROUND=1 MODULE=goal_celebration_tests

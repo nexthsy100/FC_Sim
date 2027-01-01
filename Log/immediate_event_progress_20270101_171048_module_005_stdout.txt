@@ -1,0 +1,20 @@
+
+running 15 tests
+test r#match::engine::tests::restart_law_tests::an_arm_at_shoulder_height_is_likelier_and_a_good_reader_keeps_it_in ... ok
+test r#match::engine::tests::restart_law_tests::a_hothead_who_argues_is_booked_for_dissent_more_often ... ok
+test r#match::engine::tests::restart_law_tests::an_indirect_free_kick_struck_straight_in_is_no_goal ... ok
+test r#match::engine::tests::restart_law_tests::a_wasted_throw_in_is_still_restarted_without_a_dead_time_hold ... ok
+test r#match::engine::tests::restart_law_tests::an_advantage_pulled_back_restarts_where_the_foul_was ... ok
+test r#match::engine::tests::restart_law_tests::a_keeper_past_the_count_concedes_a_corner_to_the_other_side ... ok
+test r#match::engine::tests::restart_law_tests::an_indirect_free_kick_touched_by_a_second_player_can_score ... ok
+test r#match::engine::tests::restart_law_tests::persistent_time_wasting_is_booked_and_a_little_is_not ... ok
+test r#match::engine::tests::restart_law_tests::restart_side_falls_back_to_previous_owner_when_touch_record_is_incomplete ... ok
+test r#match::engine::tests::restart_law_tests::a_second_foul_inside_the_window_still_books_the_first ... ok
+test r#match::engine::tests::restart_law_tests::handball_in_his_own_area_is_a_penalty ... ok
+test r#match::engine::tests::restart_law_tests::restarts_slow_as_the_whistle_nears_for_a_side_protecting_a_lead ... ok
+test r#match::engine::tests::restart_law_tests::only_a_side_protecting_slows_its_restarts ... ok
+test r#match::engine::tests::restart_law_tests::restart_side_uses_recorded_team_when_last_touch_player_id_is_stale ... ok
+test r#match::engine::tests::restart_law_tests::a_professional_foul_is_seen_and_always_carded ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 7443 filtered out; finished in 0.02s
+
