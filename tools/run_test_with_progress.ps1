@@ -65,28 +65,57 @@ try {
         Remove-Item Env:FC_SIM_EVENT_TEST_PROGRESS_FILE -ErrorAction SilentlyContinue
     }
 
-    $arguments = 'test --manifest-path "{0}" --features match-logs --lib "{1}" -- --test-threads={2}' -f $ManifestPath, $Filter, $TestThreads
-    $process = Start-Process -FilePath "cargo" -ArgumentList $arguments -WorkingDirectory (Get-Location).Path -PassThru -NoNewWindow -RedirectStandardOutput $StdoutPath -RedirectStandardError $StderrPath
+    $cargoCommand = Get-Command cargo -CommandType Application -ErrorAction Stop
+    $cargoPath = $cargoCommand.Source
+    if ([string]::IsNullOrWhiteSpace($cargoPath)) {
+        throw "CARGO_EXECUTABLE_PATH_NOT_RESOLVED"
+    }
 
-    while ($true) {
-        $process.Refresh()
+    $arguments = 'test --manifest-path "{0}" --features match-logs --lib "{1}" -- --test-threads={2}' -f $ManifestPath, $Filter, $TestThreads
+    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+    $startInfo.FileName = $cargoPath
+    $startInfo.Arguments = $arguments
+    $startInfo.WorkingDirectory = (Get-Location).Path
+    $startInfo.UseShellExecute = $false
+    $startInfo.CreateNoWindow = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+
+    $process = New-Object System.Diagnostics.Process
+    $process.StartInfo = $startInfo
+    if (-not $process.Start()) {
+        throw "CARGO_PROCESS_START_FAILED"
+    }
+
+    # Drain both redirected streams asynchronously to avoid pipe deadlocks.
+    # Using Process directly also avoids the Windows Start-Process ExitCode
+    # null behavior seen with -NoNewWindow and redirected streams.
+    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+    $stderrTask = $process.StandardError.ReadToEndAsync()
+
+    while (-not $process.HasExited) {
         Emit-NewProgress
-        if ($process.HasExited) {
-            break
-        }
         Start-Sleep -Milliseconds 200
     }
     $process.WaitForExit()
     Emit-NewProgress
 
+    $cargoExitCode = [int]$process.ExitCode
+    $stdout = $stdoutTask.GetAwaiter().GetResult()
+    $stderr = $stderrTask.GetAwaiter().GetResult()
+    [System.IO.File]::WriteAllText($StdoutPath, $stdout, $script:utf8NoBom)
+    [System.IO.File]::WriteAllText($StderrPath, $stderr, $script:utf8NoBom)
+    $process.Dispose()
+
+    Add-LogLine "[$CaseLabel] [CARGO_EXIT_CODE=$cargoExitCode]"
     Add-LogText $StdoutPath
     Add-LogText $StderrPath
 
-    $output = [System.IO.File]::ReadAllText($StdoutPath) + [Environment]::NewLine + [System.IO.File]::ReadAllText($StderrPath)
+    $output = $stdout + [Environment]::NewLine + $stderr
 
-    if ($process.ExitCode -ne 0) {
-        Add-LogLine "[$CaseLabel] [FAIL] CARGO_EXIT_CODE=$($process.ExitCode)"
-        exit $process.ExitCode
+    if ($cargoExitCode -ne 0) {
+        Add-LogLine "[$CaseLabel] [FAIL] CARGO_EXIT_CODE=$cargoExitCode"
+        exit $cargoExitCode
     }
 
     if ($output -match '(?im)^\s*test result:\s*FAILED\b' -or
