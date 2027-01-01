@@ -549,7 +549,8 @@ fn penalties_go_in_about_four_times_in_five() {
             c.keeper_action_launched,
             c.keeper_moved,
             c.keeper_y_shift_total,
-            c.keeper_target_error_total, c.right_way - c.scored_right_way
+            c.keeper_target_error_total,
+            c.right_way - c.scored_right_way
         ),
     );
     assert_eq!(c.unresolved, 0, "{c:#?}");
@@ -1135,7 +1136,13 @@ fn a_corner_is_kicked_by_its_taker_and_delivered_into_the_box() {
         c.corners as u64,
         &format!(
             "kicked={};lofted={};attacker_first={};defender_first={};keeper_first={};shots={};goals={}",
-            c.kicked, c.lofted, c.attacker_first, c.defender_first, c.keeper_first, c.shots, c.goals
+            c.kicked,
+            c.lofted,
+            c.attacker_first,
+            c.defender_first,
+            c.keeper_first,
+            c.shots,
+            c.goals
         ),
     );
     assert_eq!(c.kicked, c.corners, "{c:#?}");
@@ -1157,7 +1164,15 @@ fn corners_bring_shots_without_the_keeper_owning_the_box() {
         c.corners as u64,
         &format!(
             "kicked={};lofted={};attacker_first={};defender_first={};keeper_first={};shots={};blocked={};saved={};goals={}",
-            c.kicked, c.lofted, c.attacker_first, c.defender_first, c.keeper_first, c.shots, c.blocked, c.saved, c.goals
+            c.kicked,
+            c.lofted,
+            c.attacker_first,
+            c.defender_first,
+            c.keeper_first,
+            c.shots,
+            c.blocked,
+            c.saved,
+            c.goals
         ),
     );
     // The statistical acceptance limits are applied to the combined
