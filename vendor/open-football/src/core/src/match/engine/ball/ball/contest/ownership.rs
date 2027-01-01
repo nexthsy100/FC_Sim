@@ -2518,4 +2518,3 @@ mod stale_owner_tests {
         assert_eq!(ball.flags.in_flight_state, 20);
     }
 }
-

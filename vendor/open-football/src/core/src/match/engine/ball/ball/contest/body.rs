@@ -658,8 +658,7 @@ impl KeeperBody {
         // the separate HANDS_LYING ceiling when the keeper is grounded.
         // Rejecting a high ball here would prevent fingertip contacts from
         // ever reaching the save model (including legitimate tips over bar).
-        along >= -0.95 + over * 0.50
-            && (along / width).powi(2) + (side / 1.05).powi(2) <= 1.0
+        along >= -0.95 + over * 0.50 && (along / width).powi(2) + (side / 1.05).powi(2) <= 1.0
     }
 }
 

@@ -94,8 +94,16 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                 #[cfg(feature = "match-logs")]
                 println!(
                     "[FC_Sim][RESTART_POSITION] event=SNAPPED origin={:?} player_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2}",
-                    field.ball.awaiting_restart.map(|restart| restart.origin).unwrap_or_default(),
-                    p.id, from.x, from.y, station.position.x, station.position.y,
+                    field
+                        .ball
+                        .awaiting_restart
+                        .map(|restart| restart.origin)
+                        .unwrap_or_default(),
+                    p.id,
+                    from.x,
+                    from.y,
+                    station.position.x,
+                    station.position.y,
                 );
                 #[cfg(not(feature = "match-logs"))]
                 let _ = from;
@@ -123,7 +131,12 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                         );
                         println!(
                             "[FC_Sim][RESTART_POSITION] event=SNAPPED origin=Corner player_id={} from_x={:.2} from_y={:.2} to_x={:.2} to_y={:.2} role={:?}",
-                            p.id, from.x, from.y, station.position.x, station.position.y, station.role,
+                            p.id,
+                            from.x,
+                            from.y,
+                            station.position.x,
+                            station.position.y,
+                            station.role,
                         );
                     }
                     #[cfg(not(feature = "match-logs"))]
@@ -169,9 +182,7 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
                 field.size.height as f32,
             );
             for player in field.players.iter().filter(|player| {
-                player.id != taker_id
-                    && !player.off_pitch
-                    && player.set_piece_station.is_none()
+                player.id != taker_id && !player.off_pitch && player.set_piece_station.is_none()
             }) {
                 if !layout.iter().any(|station| station.player_id == player.id) {
                     layout.push(RestartStation {
@@ -219,9 +230,11 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         // stored station, the next light tick lets his open-play velocity
         // carry him back toward the penalty area.
         if origin == PassOriginRestart::Penalty {
-            for player in field.players.iter().filter(|player| {
-                player.id != taker_id && !player.off_pitch
-            }) {
+            for player in field
+                .players
+                .iter()
+                .filter(|player| player.id != taker_id && !player.off_pitch)
+            {
                 let Some(position) = player.set_piece_station else {
                     continue;
                 };

@@ -798,7 +798,6 @@ impl Ball {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;

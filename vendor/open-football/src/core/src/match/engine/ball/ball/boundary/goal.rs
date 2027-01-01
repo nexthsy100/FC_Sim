@@ -30,8 +30,8 @@ use crate::r#match::engine::ball::ball::ownership::reception_diag::SHOT_WIDE;
 use crate::r#match::engine::ball::ball::runoff::ExitAxis;
 use crate::r#match::engine::ball::ball::{AwaitedRestart, Ball, RestartQuiet, RunOff};
 use crate::r#match::engine::corner_shape::{CornerShape, CornerShapeHold};
-use crate::r#match::engine::officiating::restart_shape::RestartShape;
 use crate::r#match::engine::goal::GOAL_WIDTH;
+use crate::r#match::engine::officiating::restart_shape::RestartShape;
 use crate::r#match::engine::set_pieces::CornerRoutine;
 use crate::r#match::engine::set_pieces::SetPieces;
 use crate::r#match::events::EventCollection;
@@ -524,7 +524,9 @@ impl Ball {
                 self.position.z,
                 spot.x,
                 spot.y,
-                keeper.map(|p| (p.position - spot).norm()).unwrap_or(f32::INFINITY),
+                keeper
+                    .map(|p| (p.position - spot).norm())
+                    .unwrap_or(f32::INFINITY),
                 _runs_out,
                 self.current_owner,
             );

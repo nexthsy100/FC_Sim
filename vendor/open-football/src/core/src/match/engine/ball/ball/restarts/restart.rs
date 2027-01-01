@@ -270,7 +270,9 @@ impl Ball {
                 self.position.y,
                 throw_pos.x,
                 throw_pos.y,
-                taker.map(|p| (p.position - throw_pos).norm()).unwrap_or(f32::INFINITY),
+                taker
+                    .map(|p| (p.position - throw_pos).norm())
+                    .unwrap_or(f32::INFINITY),
                 _runs_out,
                 self.last_touch_player_id
                     .or(self.previous_owner)
@@ -323,9 +325,7 @@ impl Ball {
             .map(|station| station.player_id)
             .collect();
         for player in players.iter() {
-            if player.id == thrower_id
-                || player.off_pitch
-                || specially_staged.contains(&player.id)
+            if player.id == thrower_id || player.off_pitch || specially_staged.contains(&player.id)
             {
                 continue;
             }
@@ -510,10 +510,8 @@ impl Ball {
                 std::sync::atomic::AtomicUsize::new(0);
             let now = context.current_tick();
             if now.is_multiple_of(25) {
-                let sample = GOAL_KICK_PHASE_SAMPLES.fetch_add(
-                    1,
-                    std::sync::atomic::Ordering::Relaxed,
-                );
+                let sample =
+                    GOAL_KICK_PHASE_SAMPLES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 if sample < 1024 {
                     let routine = await_state.routine_ticks(context.restart_hurry(taker.team_id));
                     let phase = if !await_state.settled {
@@ -526,7 +524,10 @@ impl Ball {
                         "RUN_UP"
                     } else if await_state.is_held(now) {
                         "HELD"
-                    } else if await_state.settled_tick.is_some_and(|at| now.saturating_sub(at) < routine) {
+                    } else if await_state
+                        .settled_tick
+                        .is_some_and(|at| now.saturating_sub(at) < routine)
+                    {
                         "ROUTINE"
                     } else {
                         "SETUP_OR_READY"
@@ -584,10 +585,8 @@ impl Ball {
                 std::sync::atomic::AtomicUsize::new(0);
             let now = context.current_tick();
             if now.is_multiple_of(100) {
-                let sample = RESTART_TICK_ENTRY_SAMPLES.fetch_add(
-                    1,
-                    std::sync::atomic::Ordering::Relaxed,
-                );
+                let sample =
+                    RESTART_TICK_ENTRY_SAMPLES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 if sample < 512 {
                     println!(
                         "[RestartTickEntryDiag] tick={} origin={:?} taker={} team={} side={:?} ball=({:.2},{:.2},{:.2}) spot=({:.2},{:.2},{:.2}) carrying={} take_from={:?}",
@@ -622,10 +621,8 @@ impl Ball {
             static RESTART_APPROACH_SAMPLES: std::sync::atomic::AtomicUsize =
                 std::sync::atomic::AtomicUsize::new(0);
             if progress.now.is_multiple_of(100) {
-                let sample = RESTART_APPROACH_SAMPLES.fetch_add(
-                    1,
-                    std::sync::atomic::Ordering::Relaxed,
-                );
+                let sample =
+                    RESTART_APPROACH_SAMPLES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 if sample < 512 {
                     let nearest_opponent = players
                         .iter()
@@ -644,12 +641,7 @@ impl Ball {
                     let (opponent_id, opponent_gap, opponent_state, opponent_speed) =
                         nearest_opponent
                             .map(|(p, gap)| {
-                                (
-                                    Some(p.id),
-                                    gap,
-                                    p.state.compact_id(),
-                                    p.velocity.norm(),
-                                )
+                                (Some(p.id), gap, p.state.compact_id(), p.velocity.norm())
                             })
                             .unwrap_or((None, f32::INFINITY, 0, 0.0));
                     println!(
@@ -911,10 +903,7 @@ impl Ball {
         // stations and states at a bounded cadence so the wait can be
         // attributed to a player/state rather than shortened blindly.
         #[cfg(feature = "match-logs")]
-        if await_state.origin == PassOriginRestart::Corner
-            && !formed
-            && now.is_multiple_of(100)
-        {
+        if await_state.origin == PassOriginRestart::Corner && !formed && now.is_multiple_of(100) {
             let goal_x = self.attacked_goal_x(await_state.spot);
             let attackers: Vec<_> = players
                 .iter()

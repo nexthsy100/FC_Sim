@@ -1131,9 +1131,8 @@ impl Ball {
                 ));
             }
             if self.census_shot_live {
-                let (shot_shooter_id, shot_tick) = self
-                    .pending_save_observation_shot_id
-                    .unwrap_or((
+                let (shot_shooter_id, shot_tick) =
+                    self.pending_save_observation_shot_id.unwrap_or((
                         self.last_shot_shooter_id.unwrap_or(0),
                         self.last_shot_struck_tick,
                     ));
@@ -1678,10 +1677,7 @@ impl Ball {
     /// in the active player list. Player IDs and ownership are fallbacks for
     /// older/incomplete touch records. Do not use Option::or on IDs before
     /// resolving them: a stale Some(player_id) must not hide a valid fallback.
-    pub(crate) fn restart_last_touch_side(
-        &self,
-        players: &[MatchPlayer],
-    ) -> Option<PlayerSide> {
+    pub(crate) fn restart_last_touch_side(&self, players: &[MatchPlayer]) -> Option<PlayerSide> {
         self.last_touch_team_id
             .and_then(|team_id| players.iter().find(|p| p.team_id == team_id))
             .and_then(|p| p.side)

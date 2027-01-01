@@ -35,17 +35,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 // Per-player trace budgets keep FC_Sim transition diagnostics useful without
 // allowing a pathological Passing <-> Running loop to flood the match log.
 #[cfg(feature = "match-logs")]
-static PASSING_RUNNING_TRACE_COUNTS: [AtomicU64; 4096] =
-    [const { AtomicU64::new(0) }; 4096];
+static PASSING_RUNNING_TRACE_COUNTS: [AtomicU64; 4096] = [const { AtomicU64::new(0) }; 4096];
 #[cfg(feature = "match-logs")]
-static PASSING_RUNNING_DECISION_COUNTS: [AtomicU64; 4096] =
-    [const { AtomicU64::new(0) }; 4096];
+static PASSING_RUNNING_DECISION_COUNTS: [AtomicU64; 4096] = [const { AtomicU64::new(0) }; 4096];
 #[cfg(feature = "match-logs")]
-static PASSING_PATH_COUNTS: [AtomicU64; 4096] =
-    [const { AtomicU64::new(0) }; 4096];
+static PASSING_PATH_COUNTS: [AtomicU64; 4096] = [const { AtomicU64::new(0) }; 4096];
 #[cfg(feature = "match-logs")]
-static RUNNING_PATH_COUNTS: [AtomicU64; 4096] =
-    [const { AtomicU64::new(0) }; 4096];
+static RUNNING_PATH_COUNTS: [AtomicU64; 4096] = [const { AtomicU64::new(0) }; 4096];
 
 use nalgebra::Vector3;
 use std::fmt::Display;
@@ -75,14 +71,30 @@ impl UserActionCommand {
     /// Resolve only to an action state the current role actually implements.
     pub fn destination(self, group: PlayerFieldPositionGroup) -> Option<PlayerState> {
         match (group, self) {
-            (PlayerFieldPositionGroup::Defender, Self::Pass) => Some(PlayerState::Defender(DefenderState::Passing)),
-            (PlayerFieldPositionGroup::Defender, Self::Shoot) => Some(PlayerState::Defender(DefenderState::Shooting)),
-            (PlayerFieldPositionGroup::Midfielder, Self::Pass) => Some(PlayerState::Midfielder(MidfielderState::Passing)),
-            (PlayerFieldPositionGroup::Midfielder, Self::Shoot) => Some(PlayerState::Midfielder(MidfielderState::Shooting)),
-            (PlayerFieldPositionGroup::Midfielder, Self::Dribble) => Some(PlayerState::Midfielder(MidfielderState::Dribbling)),
-            (PlayerFieldPositionGroup::Forward, Self::Pass) => Some(PlayerState::Forward(ForwardState::Passing)),
-            (PlayerFieldPositionGroup::Forward, Self::Shoot) => Some(PlayerState::Forward(ForwardState::Shooting)),
-            (PlayerFieldPositionGroup::Forward, Self::Dribble) => Some(PlayerState::Forward(ForwardState::Dribbling)),
+            (PlayerFieldPositionGroup::Defender, Self::Pass) => {
+                Some(PlayerState::Defender(DefenderState::Passing))
+            }
+            (PlayerFieldPositionGroup::Defender, Self::Shoot) => {
+                Some(PlayerState::Defender(DefenderState::Shooting))
+            }
+            (PlayerFieldPositionGroup::Midfielder, Self::Pass) => {
+                Some(PlayerState::Midfielder(MidfielderState::Passing))
+            }
+            (PlayerFieldPositionGroup::Midfielder, Self::Shoot) => {
+                Some(PlayerState::Midfielder(MidfielderState::Shooting))
+            }
+            (PlayerFieldPositionGroup::Midfielder, Self::Dribble) => {
+                Some(PlayerState::Midfielder(MidfielderState::Dribbling))
+            }
+            (PlayerFieldPositionGroup::Forward, Self::Pass) => {
+                Some(PlayerState::Forward(ForwardState::Passing))
+            }
+            (PlayerFieldPositionGroup::Forward, Self::Shoot) => {
+                Some(PlayerState::Forward(ForwardState::Shooting))
+            }
+            (PlayerFieldPositionGroup::Forward, Self::Dribble) => {
+                Some(PlayerState::Forward(ForwardState::Dribbling))
+            }
             _ => None,
         }
     }
@@ -645,18 +657,11 @@ impl PlayerMatchState {
         {
             let shot_key = format!(
                 "{:.3}:{:.3}:{:.3}:{:.3}",
-                target.struck_from.x,
-                target.struck_from.y,
-                target.goal_line_y,
-                target.goal_line_z
+                target.struck_from.x, target.struck_from.y, target.goal_line_y, target.goal_line_z
             );
             println!(
                 "[FC_Sim][KeeperShotStateTrack] shot_key={} keeper_id={} keeper_state={} keeper_x={:.3} keeper_y={:.3}",
-                shot_key,
-                player.id,
-                player.state,
-                player.position.x,
-                player.position.y
+                shot_key, player.id, player.state, player.position.x, player.position.y
             );
         }
         #[cfg(feature = "match-logs")]
@@ -678,10 +683,10 @@ impl PlayerMatchState {
                 )
             };
             let requested_or_current = requested_state;
-            let passing_active = is_passing(state_before_overrides)
-                || requested_or_current.is_some_and(is_passing);
-            let running_active = is_running(state_before_overrides)
-                || requested_or_current.is_some_and(is_running);
+            let passing_active =
+                is_passing(state_before_overrides) || requested_or_current.is_some_and(is_passing);
+            let running_active =
+                is_running(state_before_overrides) || requested_or_current.is_some_and(is_running);
             // Record state entry, explicit hand-off decisions, and a bounded
             // periodic sample while a player remains in Passing/Running.
             let sample_due = player.in_state_time == 0
@@ -766,8 +771,7 @@ impl PlayerMatchState {
             ))
         {
             let slot = (player.id as usize) & (PASSING_RUNNING_DECISION_COUNTS.len() - 1);
-            let trace_index =
-                PASSING_RUNNING_DECISION_COUNTS[slot].fetch_add(1, Ordering::Relaxed);
+            let trace_index = PASSING_RUNNING_DECISION_COUNTS[slot].fetch_add(1, Ordering::Relaxed);
             if trace_index < 32 {
                 let status = if candidate_state.is_none() {
                     "HELD_OR_FILTERED"
@@ -806,8 +810,7 @@ impl PlayerMatchState {
             }
         {
             let slot = (player.id as usize) & (PASSING_RUNNING_TRACE_COUNTS.len() - 1);
-            let trace_index =
-                PASSING_RUNNING_TRACE_COUNTS[slot].fetch_add(1, Ordering::Relaxed);
+            let trace_index = PASSING_RUNNING_TRACE_COUNTS[slot].fetch_add(1, Ordering::Relaxed);
             if trace_index < 32 {
                 println!(
                     "[FC_Sim][PassingRunningTransitionDiag] player_id={} direction={} from_state={} to_state={} state_ticks={} trace_index={}",
@@ -1964,28 +1967,58 @@ mod state_id_tests {
     }
 }
 
-
 // FC_Sim regression coverage for the queued live-player action API.
 #[cfg(test)]
 mod fc_user_action_tests {
-    use super::{DefenderState, ForwardState, GoalkeeperState, MidfielderState, PlayerState, UserActionCommand};
+    use super::{
+        DefenderState, ForwardState, GoalkeeperState, MidfielderState, PlayerState,
+        UserActionCommand,
+    };
     use crate::PlayerFieldPositionGroup::{Defender, Forward, Goalkeeper, Midfielder};
 
     #[test]
     fn user_action_destinations_match_supported_role_states() {
-        assert_eq!(UserActionCommand::Pass.destination(Defender), Some(PlayerState::Defender(DefenderState::Passing)));
-        assert_eq!(UserActionCommand::Shoot.destination(Defender), Some(PlayerState::Defender(DefenderState::Shooting)));
+        assert_eq!(
+            UserActionCommand::Pass.destination(Defender),
+            Some(PlayerState::Defender(DefenderState::Passing))
+        );
+        assert_eq!(
+            UserActionCommand::Shoot.destination(Defender),
+            Some(PlayerState::Defender(DefenderState::Shooting))
+        );
         assert_eq!(UserActionCommand::Dribble.destination(Defender), None);
 
-        assert_eq!(UserActionCommand::Pass.destination(Midfielder), Some(PlayerState::Midfielder(MidfielderState::Passing)));
-        assert_eq!(UserActionCommand::Shoot.destination(Midfielder), Some(PlayerState::Midfielder(MidfielderState::Shooting)));
-        assert_eq!(UserActionCommand::Dribble.destination(Midfielder), Some(PlayerState::Midfielder(MidfielderState::Dribbling)));
+        assert_eq!(
+            UserActionCommand::Pass.destination(Midfielder),
+            Some(PlayerState::Midfielder(MidfielderState::Passing))
+        );
+        assert_eq!(
+            UserActionCommand::Shoot.destination(Midfielder),
+            Some(PlayerState::Midfielder(MidfielderState::Shooting))
+        );
+        assert_eq!(
+            UserActionCommand::Dribble.destination(Midfielder),
+            Some(PlayerState::Midfielder(MidfielderState::Dribbling))
+        );
 
-        assert_eq!(UserActionCommand::Pass.destination(Forward), Some(PlayerState::Forward(ForwardState::Passing)));
-        assert_eq!(UserActionCommand::Shoot.destination(Forward), Some(PlayerState::Forward(ForwardState::Shooting)));
-        assert_eq!(UserActionCommand::Dribble.destination(Forward), Some(PlayerState::Forward(ForwardState::Dribbling)));
+        assert_eq!(
+            UserActionCommand::Pass.destination(Forward),
+            Some(PlayerState::Forward(ForwardState::Passing))
+        );
+        assert_eq!(
+            UserActionCommand::Shoot.destination(Forward),
+            Some(PlayerState::Forward(ForwardState::Shooting))
+        );
+        assert_eq!(
+            UserActionCommand::Dribble.destination(Forward),
+            Some(PlayerState::Forward(ForwardState::Dribbling))
+        );
 
-        for command in [UserActionCommand::Pass, UserActionCommand::Shoot, UserActionCommand::Dribble] {
+        for command in [
+            UserActionCommand::Pass,
+            UserActionCommand::Shoot,
+            UserActionCommand::Dribble,
+        ] {
             assert_eq!(command.destination(Goalkeeper), None);
         }
         let _ = GoalkeeperState::ALL;
@@ -1995,39 +2028,54 @@ mod fc_user_action_tests {
 // FC_Sim regression coverage for restart taker retrieval movement.
 #[cfg(test)]
 mod fc_restart_taker_speed_tests {
-    use super::{DefenderState, ForwardState, GoalkeeperState, MidfielderState, PlayerMatchState, PlayerState};
+    use super::{
+        DefenderState, ForwardState, GoalkeeperState, MidfielderState, PlayerMatchState,
+        PlayerState,
+    };
 
     #[test]
     fn restart_taker_speed_boost_only_applies_during_fetch_and_carry() {
         assert_eq!(
             PlayerMatchState::restart_taker_speed_fraction(
-                PlayerState::Defender(DefenderState::TakeBall), false,
-            ), Some(0.90),
+                PlayerState::Defender(DefenderState::TakeBall),
+                false,
+            ),
+            Some(0.90),
         );
         assert_eq!(
             PlayerMatchState::restart_taker_speed_fraction(
-                PlayerState::Midfielder(MidfielderState::TakeBall), false,
-            ), Some(0.90),
+                PlayerState::Midfielder(MidfielderState::TakeBall),
+                false,
+            ),
+            Some(0.90),
         );
         assert_eq!(
             PlayerMatchState::restart_taker_speed_fraction(
-                PlayerState::Forward(ForwardState::TakeBall), false,
-            ), Some(0.90),
+                PlayerState::Forward(ForwardState::TakeBall),
+                false,
+            ),
+            Some(0.90),
         );
         assert_eq!(
             PlayerMatchState::restart_taker_speed_fraction(
-                PlayerState::Defender(DefenderState::Standing), true,
-            ), Some(0.68),
+                PlayerState::Defender(DefenderState::Standing),
+                true,
+            ),
+            Some(0.68),
         );
         assert_eq!(
             PlayerMatchState::restart_taker_speed_fraction(
-                PlayerState::Defender(DefenderState::Standing), false,
-            ), None,
+                PlayerState::Defender(DefenderState::Standing),
+                false,
+            ),
+            None,
         );
         assert_eq!(
             PlayerMatchState::restart_taker_speed_fraction(
-                PlayerState::Goalkeeper(GoalkeeperState::TakeBall), false,
-            ), None,
+                PlayerState::Goalkeeper(GoalkeeperState::TakeBall),
+                false,
+            ),
+            None,
         );
     }
 }

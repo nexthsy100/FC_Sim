@@ -1022,9 +1022,7 @@ impl SaveModel {
     /// place so the live match and offline average-profile experiments cannot
     /// drift apart.
     #[inline]
-    pub(crate) fn handling_distribution(
-        input: SaveHandlingInputs,
-    ) -> SaveHandlingDistribution {
+    pub(crate) fn handling_distribution(input: SaveHandlingInputs) -> SaveHandlingDistribution {
         let hold_difficulty =
             (input.shot_power_norm * 0.55 + input.reach_stretch * 0.45).clamp(0.0, 1.0);
         let hands = (1.0
@@ -1049,10 +1047,8 @@ impl SaveModel {
         let lapse_probability = input.lapse_probability.clamp(0.0, 1.0);
         let conditional_howler_probability = lapse_probability * ActionLapse::HOWLER_SHARE;
         let conditional_held_probability = (1.0 - lapse_probability) * catch_probability;
-        let conditional_safe_parry_probability =
-            (1.0 - lapse_probability) * safe_parry_probability;
-        let conditional_spill_probability = lapse_probability
-            * (1.0 - ActionLapse::HOWLER_SHARE)
+        let conditional_safe_parry_probability = (1.0 - lapse_probability) * safe_parry_probability;
+        let conditional_spill_probability = lapse_probability * (1.0 - ActionLapse::HOWLER_SHARE)
             + (1.0 - lapse_probability) * spill_probability;
         SaveHandlingDistribution {
             hold_difficulty,
@@ -1820,7 +1816,13 @@ impl Ball {
                         .unwrap_or_else(|| "unavailable".to_owned());
                     println!(
                         "[FC_Sim][KeeperBeyondReach] shot_key={} tick={} shooter_id={} keeper_id={} keeper_state={:?} keeper_dive_aim={} keeper_grounded={} gap={:.3} reach={:.3} lateral_error={:.3} ball_z={:.3} extended={} late={:.3} keeper_x={:.3} keeper_y={:.3} goal_x={:.3} goal_y={:.3} ball_x={:.3} ball_y={:.3} goal_line_y={:.3} keeper_ball_y_error={:.3} keeper_goal_line_y_error={:.3} keeper_depth={:.3}",
-                        format!("{:.3}:{:.3}:{:.3}:{:.3}", save.target.struck_from.x, save.target.struck_from.y, save.target.goal_line_y, save.target.goal_line_z),
+                        format!(
+                            "{:.3}:{:.3}:{:.3}:{:.3}",
+                            save.target.struck_from.x,
+                            save.target.struck_from.y,
+                            save.target.goal_line_y,
+                            save.target.goal_line_z
+                        ),
                         self.last_shot_struck_tick,
                         shooter_id,
                         save.keeper.id,
@@ -2093,7 +2095,11 @@ impl Ball {
             save.target.deflected,
             save_prob,
             physics_roll,
-            if physics_roll < save_prob { "CONTACT_SAVE" } else { "BEATEN" },
+            if physics_roll < save_prob {
+                "CONTACT_SAVE"
+            } else {
+                "BEATEN"
+            },
         );
         #[cfg(feature = "match-logs")]
         match_log_info!("{}", save_observation_log);
@@ -2123,7 +2129,11 @@ impl Ball {
                     save.keeper.id,
                     deflect_probability,
                     deflect_roll,
-                    if deflect_roll < deflect_probability { "DEFLECTED" } else { "NO_DEFLECTION" },
+                    if deflect_roll < deflect_probability {
+                        "DEFLECTED"
+                    } else {
+                        "NO_DEFLECTION"
+                    },
                 );
                 self.pending_save_deflection_log = Some(deflection_observation_log.clone());
                 match_log_info!("{}", deflection_observation_log);
@@ -2301,7 +2311,13 @@ impl Ball {
                 self.last_shot_shooter_id.unwrap_or(0),
                 self.last_shot_struck_tick,
                 save.keeper.id,
-                if outcome_roll < p_catch { "HELD" } else if outcome_roll < p_safe { "SAFE_PARRY" } else { "SPILL" },
+                if outcome_roll < p_catch {
+                    "HELD"
+                } else if outcome_roll < p_safe {
+                    "SAFE_PARRY"
+                } else {
+                    "SPILL"
+                },
                 shot_power_norm,
                 reach_stretch,
                 hands,
@@ -2370,7 +2386,10 @@ impl Ball {
     /// Resolve the striker for a pending physics-save credit. Live ownership
     /// can be cleared during a save/contact transition, so prefer the exact
     /// strike-time shooter identity and fall back to the previous owner.
-    fn resolve_save_credit_shooter(last_shot_shooter_id: Option<u32>, previous_owner: Option<u32>) -> Option<u32> {
+    fn resolve_save_credit_shooter(
+        last_shot_shooter_id: Option<u32>,
+        previous_owner: Option<u32>,
+    ) -> Option<u32> {
         last_shot_shooter_id.or(previous_owner)
     }
 
@@ -2383,7 +2402,8 @@ impl Ball {
     fn stage_save_credit(&mut self, save: &ShotSave<'_>) -> u64 {
         self.previous_owner = self.current_owner.or(self.previous_owner);
         self.pass_target_player_id = None;
-        let shooter_id = Self::resolve_save_credit_shooter(self.last_shot_shooter_id, self.previous_owner);
+        let shooter_id =
+            Self::resolve_save_credit_shooter(self.last_shot_shooter_id, self.previous_owner);
         if let Some(shooter_id) = shooter_id {
             self.pending_save_credit = Some((save.keeper.id, shooter_id));
             self.pending_save_on_frame = save.on_frame;
@@ -3030,7 +3050,10 @@ mod tests {
 
     #[test]
     fn physics_save_credit_falls_back_to_strike_time_shooter_identity() {
-        assert_eq!(Ball::resolve_save_credit_shooter(Some(42), Some(41)), Some(42));
+        assert_eq!(
+            Ball::resolve_save_credit_shooter(Some(42), Some(41)),
+            Some(42)
+        );
         assert_eq!(Ball::resolve_save_credit_shooter(None, Some(42)), Some(42));
         assert_eq!(Ball::resolve_save_credit_shooter(None, None), None);
     }

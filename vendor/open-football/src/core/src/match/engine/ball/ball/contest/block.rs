@@ -209,7 +209,11 @@ impl Ball {
                 blocker.map_or(0, |p| p.team_id),
                 blocker.map_or(1.0, |p| p.crowd_arousal),
                 best_chance,
-                if charged_down { "blocked" } else { "not_blocked" }
+                if charged_down {
+                    "blocked"
+                } else {
+                    "not_blocked"
+                }
             );
         }
         if !charged_down {
@@ -553,9 +557,15 @@ impl Ball {
             };
             println!(
                 "[FC_Sim][HomeAdvantageShotBlockResult] blocker_id={} blocker_team={} crowd={:.5} outcome_roll={:.5} controlled={:.5} corner={:.5} safe={:.5} loose={:.5} result={}",
-                blocker_id, blocker.map_or(0, |p| p.team_id),
-                blocker.map_or(1.0, |p| p.crowd_arousal), outcome_roll,
-                plan.p_controlled, plan.p_corner, plan.p_safe, plan.p_loose, outcome_name
+                blocker_id,
+                blocker.map_or(0, |p| p.team_id),
+                blocker.map_or(1.0, |p| p.crowd_arousal),
+                outcome_roll,
+                plan.p_controlled,
+                plan.p_corner,
+                plan.p_safe,
+                plan.p_loose,
+                outcome_name
             );
         }
 

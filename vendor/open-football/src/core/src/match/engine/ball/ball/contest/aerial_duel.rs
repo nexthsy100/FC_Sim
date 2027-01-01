@@ -170,11 +170,10 @@ impl Ball {
             return;
         }
 
-        let leap =
-            AerialReach::header_leap_for(
-                self.position.z,
-                PlayerReach::effective_jumping(challenger, minute),
-            );
+        let leap = AerialReach::header_leap_for(
+            self.position.z,
+            PlayerReach::effective_jumping(challenger, minute),
+        );
         if leap > 0.0 {
             events.add_player_event(PlayerEvent::Leap(challenger.id, leap));
         }

@@ -52,13 +52,13 @@
 //! for every caller, so the answer cannot drift.
 
 use crate::r#match::MatchPlayer;
+use crate::r#match::engine::ball::ball::{
+    AerialReach, Ball, KICKABLE_DISTANCE, LOOSE_CLAIM_DISTANCE, MAX_OWNER_TRACK_DISTANCE,
+};
 use crate::r#match::player::strategies::players::ops::effective_skill::{
     SkillBands, SkillCategory,
 };
 use crate::r#match::player::strategies::players::ops::skill_composites as sc;
-use crate::r#match::engine::ball::ball::{
-    AerialReach, Ball, KICKABLE_DISTANCE, LOOSE_CLAIM_DISTANCE, MAX_OWNER_TRACK_DISTANCE,
-};
 use nalgebra::Vector3;
 
 /// Where a committed block stands this tick — see
@@ -193,11 +193,7 @@ impl PlayerReach {
     /// [`Self::can_head`] for a position from the state-processing snapshot,
     /// where the tick exposes `BallMetadata` rather than the mutable `Ball`.
     #[inline]
-    pub fn can_head_at(
-        position: Vector3<f32>,
-        player: &MatchPlayer,
-        minute: u32,
-    ) -> bool {
+    pub fn can_head_at(position: Vector3<f32>, player: &MatchPlayer, minute: u32) -> bool {
         player.can_play_ball()
             && position.z > AerialReach::VOLLEY
             && position.z <= Self::ceiling(player, minute)

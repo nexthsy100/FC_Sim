@@ -49,10 +49,14 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             let save_model_snapshot_observed = save_model_snapshot.is_some();
             let body_save_snapshot_observed = body_save_snapshot.is_some();
             let physics_contact_save = save_model_snapshot.as_deref().is_some_and(|snapshot| {
-                snapshot.split_whitespace().any(|field| field == "result=CONTACT_SAVE")
+                snapshot
+                    .split_whitespace()
+                    .any(|field| field == "result=CONTACT_SAVE")
             });
             let physics_beaten = save_model_snapshot.as_deref().is_some_and(|snapshot| {
-                snapshot.split_whitespace().any(|field| field == "result=BEATEN")
+                snapshot
+                    .split_whitespace()
+                    .any(|field| field == "result=BEATEN")
             });
             if let Some(snapshot) = save_model_snapshot {
                 // Re-emit the exact SaveModel roll at credit delivery.
@@ -119,17 +123,30 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
             if let Some((shot_shooter_id, shot_tick)) = resolved_observation_shot_id {
                 match_log_info!(
                     "SHOT_OUTCOME_SAVE_PATH shot_id={}:{} shooter={} goalkeeper={} path={} save_model_snapshot={} body_save_snapshot={} handling_snapshot={} deflection_snapshot={} contact_snapshot={} pending_credit=true on_frame={}",
-                    shot_shooter_id, shot_tick, shooter_id, keeper_id, save_path,
-                    save_model_snapshot_observed, body_save_snapshot_observed,
-                    handling_snapshot_observed, deflection_snapshot_observed,
-                    contact_snapshot_observed, on_frame,
+                    shot_shooter_id,
+                    shot_tick,
+                    shooter_id,
+                    keeper_id,
+                    save_path,
+                    save_model_snapshot_observed,
+                    body_save_snapshot_observed,
+                    handling_snapshot_observed,
+                    deflection_snapshot_observed,
+                    contact_snapshot_observed,
+                    on_frame,
                 );
             } else {
                 match_log_info!(
                     "SHOT_OUTCOME_SAVE_PATH_UNKEYED shooter={} goalkeeper={} path={} save_model_snapshot={} body_save_snapshot={} handling_snapshot={} deflection_snapshot={} contact_snapshot={} pending_credit=true on_frame={}",
-                    shooter_id, keeper_id, save_path, save_model_snapshot_observed,
-                    body_save_snapshot_observed, handling_snapshot_observed,
-                    deflection_snapshot_observed, contact_snapshot_observed, on_frame,
+                    shooter_id,
+                    keeper_id,
+                    save_path,
+                    save_model_snapshot_observed,
+                    body_save_snapshot_observed,
+                    handling_snapshot_observed,
+                    deflection_snapshot_observed,
+                    contact_snapshot_observed,
+                    on_frame,
                 );
             }
             if let Some(contact) = contact_snapshot {
