@@ -1005,7 +1005,13 @@ func _handle_live_snapshot(snapshot: Dictionary) -> void:
 		# Create the halftime presentation first, then request the native
 		# relocation using the active live-session ID.
 		_begin_half_time_ui()
-		_advance_half_time_relocation()
+		if _live_session_id > 0:
+			_advance_half_time_relocation()
+		else:
+			# UI-only verification and defensive handling must never call the
+			# native engine with an absent live session.
+			_status_label.text = "하프타임 · 경기 세션 확인 후 선수 이동을 시작합니다."
+			print("[MatchStart] HALF_TIME_RELOCATION_DEFERRED reason=invalid_live_session_id")
 		_log_live_motion_diagnostics(snapshot)
 		return
 	_render_live_snapshot(snapshot)
