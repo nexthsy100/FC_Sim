@@ -2034,8 +2034,26 @@ mod halftime_relocation_tests {
         assert_eq!(session.context.total_match_time, after_start_clock);
         assert_eq!(session.field.ball.position, after_start_ball);
 
+        let second_half_targets: Vec<(u32, Option<crate::r#match::PlayerSide>, f32, f32)> =
+            session.field.players.iter().map(|player| (
+                player.id,
+                player.side,
+                player.start_position.x,
+                player.start_position.y,
+            )).collect();
+
         assert!(!session.advance(0), "the released session must enter the second-half state");
         assert_eq!(session.snapshot().match_phase, "SECOND_HALF");
+        for (player_id, side, target_x, target_y) in second_half_targets {
+            let player = session.field.players.iter()
+                .find(|player| player.id == player_id)
+                .expect("player remains in the match");
+            assert_eq!(player.side, side, "second-half transition must not swap ends twice");
+            assert_eq!(player.start_position.x, target_x,
+                "second-half transition must preserve the relocated x target");
+            assert_eq!(player.start_position.y, target_y,
+                "second-half transition must preserve the relocated y target");
+        }
 
         session.finished = true;
         assert_eq!(session.snapshot().match_phase, "FULL_TIME");
