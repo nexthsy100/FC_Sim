@@ -46,7 +46,6 @@ use crate::r#match::engine::ball::ball::{
     PossessionSource,
 };
 use crate::r#match::engine::environment::EnvModifiers;
-use crate::r#match::engine::flow::context::MATCH_TIME_INCREMENT_MS;
 use crate::r#match::engine::flow::context::PendingAdvantage;
 #[cfg(feature = "match-logs")]
 use crate::r#match::engine::flow::goal::GOAL_HEIGHT;
@@ -65,7 +64,6 @@ use crate::r#match::engine::psychology::lapse::lapse_diag::LapseDiag;
 use crate::r#match::engine::psychology::{
     ActionLapse, LapseFamily, NegativeEvent, PositiveEvent, PsychState,
 };
-use crate::r#match::engine::result::DeadTime;
 use crate::r#match::engine::set_pieces::{FreeKickBand, SetPieces};
 use crate::r#match::engine::zones::MatchZone;
 use crate::r#match::engine::zones::Progression;
@@ -8702,16 +8700,8 @@ impl PlayerEventDispatcher {
             }
         };
 
-        // The name goes in the book before play restarts.
-        let pause_ms = if ends_with_red {
-            RefereeProfile::SENDING_OFF_PAUSE_MS
-        } else {
-            RefereeProfile::BOOKING_PAUSE_MS
-        };
-        let until = context.current_tick() + pause_ms / MATCH_TIME_INCREMENT_MS;
-        if let Some(restart) = field.ball.awaiting_restart.as_mut() {
-            restart.hold_until(DeadTime::Booking, until);
-        }
+        // The booking is recorded immediately; it does not add a dead-time
+        // pause to the restart or delay the event's position transition.
 
         // Psychology: a yellow raises nervousness (low-temperament
         // players take a bigger hit); both yellow and red drop

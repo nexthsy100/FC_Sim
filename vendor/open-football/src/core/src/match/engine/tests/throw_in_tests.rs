@@ -19,6 +19,7 @@
 
 use super::goal_celebration_tests::squad;
 use crate::r#match::engine::ball::ball::{AwaitedRestart, ThrowIn};
+use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::engine::result::Score;
 use crate::r#match::{
     MatchContext, MatchField, MatchPlayerCollection, PlayerSide, events::EventCollection,
@@ -155,27 +156,26 @@ fn the_throw_in_taker_and_team_are_staged_immediately() {
     assert_eq!(taker.side, Some(PlayerSide::Right));
 }
 
-/// …but a restart that never happens would stall the match, so the walk is
-/// bounded. Past the patience window the taker is placed, exactly as he
-/// always was — the teleport survives as the backstop, not the behaviour.
+/// The award tick places the thrower and ball at the legal touchline
+/// location; there is no approach walk or timeout fallback.
 #[test]
-fn a_taker_is_placed_at_award_without_waiting_for_a_timeout() {
+fn a_taker_is_teleported_to_the_throw_in_on_the_award_tick() {
     let (mut field, context) = kickoff();
     let toucher = outfielder(&field, PlayerSide::Left);
     put_it_out(&mut field, &context, toucher, None);
     let awaited = field.ball.awaiting_restart.expect("armed");
     let throw_from = awaited.spot;
 
-    assert!(awaited.settled);
-    assert!(awaited.take_from.is_none());
-    assert_eq!(
-        field.ball.pending_set_piece_teleport,
-        Some((awaited.taker_id, throw_from))
-    );
-    assert!(
-        field.ball.awaiting_restart.is_some(),
-        "the short restart routine still runs after placement"
-    );
+    FootballEngine::<840, 545>::apply_pending_set_piece_teleport(&mut field);
+
+    let taker = field.get_player(awaited.taker_id).expect("thrower is on pitch");
+    assert_eq!(taker.position, throw_from);
+    assert_eq!(taker.velocity, Vector3::zeros());
+    assert_eq!(field.ball.position, throw_from);
+    assert_eq!(field.ball.velocity, Vector3::zeros());
+    assert!(field.ball.current_owner.is_none());
+    assert!(field.ball.pending_set_piece_teleport.is_none());
+    assert!(field.ball.awaiting_restart.is_some());
 }
 
 /// **The ball goes OUT, comes to rest out there, and then does not move

@@ -23,7 +23,6 @@ use crate::r#match::MatchPlayer;
 use crate::r#match::ball::events::GoalSide;
 use crate::r#match::engine::ball::ball::net::GoalNet;
 use crate::r#match::engine::goal::GoalSequence;
-use crate::r#match::engine::kickoff_shape::KickoffShape;
 use crate::r#match::engine::result::Score;
 use crate::r#match::engine::rng::MatchRng;
 use crate::r#match::squad::squad::MatchSquad;
@@ -269,349 +268,65 @@ fn after_the_change_of_ends_an_own_goal_is_still_one_and_a_goal_still_a_goal() {
 }
 
 #[test]
-fn the_restart_lands_at_the_end_of_the_dead_ball_window_not_the_start() {
+fn a_goal_restarts_immediately_on_the_same_event() {
     let (mut field, mut context) = kickoff();
     score_at_the_home_end(&mut field, &mut context);
     GoalSequence::handle_reset(&mut field, &mut context);
 
-    let restart_at = context.dead_ball_until_ms;
-    let window = restart_at - KICKOFF_MS;
+    assert_eq!(context.dead_ball_until_ms, context.total_match_time);
+    assert!(context.goal_celebration.is_none());
+    assert!(field.ball.in_net.is_none());
+    assert!(!field.ball.goal_scored);
     assert!(
-        (45_000..=75_000).contains(&window),
-        "the post-goal window must stay 45-75 s, got {window} ms"
-    );
-    assert!(
-        context.goal_celebration.is_some(),
-        "a goal must arm a celebration"
-    );
-    // The conceding side is the one defending the left-hand goal.
-    assert_eq!(
-        context.goal_celebration.as_ref().unwrap().kickoff_side,
-        PlayerSide::Left
-    );
-
-    // Half a minute in, the ball is still at the goal end and the players
-    // are still moving. This is the whole point: the old engine had already
-    // put everything back and shown nothing.
-    while context.total_match_time < restart_at - 10 {
-        context.total_match_time += 10;
-        GoalSequence::advance(&mut field, &mut context);
-        if context.total_match_time == KICKOFF_MS + 20_000 {
-            assert!(
-                field.ball.in_net.is_some(),
-                "the ball must still belong to the goal 20 s after it went in"
-            );
-        }
-    }
-
-    // …and on the tick the window closes, everything snaps to the kickoff.
-    context.total_match_time = restart_at;
-    GoalSequence::advance(&mut field, &mut context);
-    assert!(context.goal_celebration.is_none(), "the goal is over");
-    assert!(field.ball.in_net.is_none(), "the ball is out of the net");
-    assert!(
-        (field.ball.position.x - 420.0).abs() < 1.0 && (field.ball.position.y - 272.5).abs() < 1.0,
-        "the ball restarts on the centre spot, found {:?}",
+        (field.ball.position.x - 420.0).abs() < 1.0
+            && (field.ball.position.y - 272.5).abs() < 1.0,
+        "the ball must be on the centre spot immediately: {:?}",
         field.ball.position
     );
+
     let kicker = field
         .ball
         .current_owner
         .and_then(|id| field.players.iter().find(|p| p.id == id))
-        .expect("somebody is standing over the ball");
-    assert_eq!(
-        kicker.side,
-        Some(PlayerSide::Left),
-        "the side that conceded restarts"
-    );
-    let kicker_id = kicker.id;
-    let partner_id = field.ball.kickoff_partner;
-    let spot = field.ball.position;
-    for player in field.players.iter() {
-        // Everybody bar the men the kick-off set-up deliberately stands
-        // somewhere else: the taker on the centre spot, the team-mate who
-        // walks up to receive it, and any opponent who has to step out of
-        // the centre circle to make room. See `KickoffShape`.
-        let placed = player.id == kicker_id
-            || Some(player.id) == partner_id
-            || ((player.position - spot).norm() - KickoffShape::CIRCLE).abs() < 0.5;
-        if !placed {
-            assert!(
-                (player.position - player.start_position).norm() < 0.01,
-                "every player is back on his formation spot for the restart"
-            );
-        }
-        assert_eq!(player.height, 0.0, "and nobody restarts mid-leap");
+        .expect("the conceding side has an immediate kickoff taker");
+    assert_eq!(kicker.side, Some(PlayerSide::Left));
+    assert_eq!(field.ball.kickoff_taker, Some(kicker.id));
+    assert_eq!(field.ball.velocity, Vector3::zeros());
+    for player in &field.players {
+        assert_eq!(player.height, 0.0, "nobody restarts mid-leap");
     }
 }
 
-/// The netting shot is the payoff of the whole change, so the ball has to
-/// stay in the goal long enough to be one. The first version had the beaten
-/// keeper — who is standing in his own net when the ball arrives — collect it
-/// on the tick it got there, and the bulge lasted a single frame.
 #[test]
-fn the_ball_is_left_in_the_net_long_enough_to_be_worth_watching() {
-    let (mut field, mut context) = kickoff();
-    score_at_the_home_end(&mut field, &mut context);
-    GoalSequence::handle_reset(&mut field, &mut context);
-
-    let mut behind_the_line_ms = 0u64;
-    for _ in 0..600 {
-        context.total_match_time += 10;
-        GoalSequence::advance(&mut field, &mut context);
-        if field.ball.position.x < 0.0 {
-            behind_the_line_ms += 10;
-        }
-    }
-    assert!(
-        behind_the_line_ms >= 3_000,
-        "the ball must sit in the goal for a few seconds, managed {behind_the_line_ms} ms"
-    );
-}
-
-#[test]
-fn somebody_goes_and_fetches_the_ball_out_of_the_goal() {
-    let (mut field, mut context) = kickoff();
-    score_at_the_home_end(&mut field, &mut context);
-    GoalSequence::handle_reset(&mut field, &mut context);
-
-    let restart_at = context.dead_ball_until_ms;
-    let mut carried_back = false;
-    while context.total_match_time < restart_at - 10 {
-        context.total_match_time += 10;
-        GoalSequence::advance(&mut field, &mut context);
-        // Once he has it, the ball travels with him back toward the middle.
-        if field.ball.current_owner.is_some() && field.ball.position.x > 200.0 {
-            carried_back = true;
-            break;
-        }
-    }
-    assert!(
-        carried_back,
-        "the conceding side must collect the ball and bring it back for the restart"
-    );
-}
-
-#[test]
-fn the_scorer_wheels_away_and_his_team_mates_chase_him() {
-    let (mut field, mut context) = kickoff();
-    let scorer = score_at_the_home_end(&mut field, &mut context);
-    GoalSequence::handle_reset(&mut field, &mut context);
-
-    let scorer_start = field
-        .players
-        .iter()
-        .find(|p| p.id == scorer)
-        .map(|p| p.position)
-        .unwrap();
-
-    // Five seconds of celebration.
-    for _ in 0..500 {
-        context.total_match_time += 10;
-        GoalSequence::advance(&mut field, &mut context);
-    }
-
-    let scorer_now = field.players.iter().find(|p| p.id == scorer).unwrap();
-    assert!(
-        (scorer_now.position - scorer_start).norm() > 50.0,
-        "the scorer must run somewhere — he moved {:.1}u",
-        (scorer_now.position - scorer_start).norm()
-    );
-
-    // And his team-mates must be converging on him rather than standing in
-    // their formation slots.
-    let mates_nearby = field
-        .players
-        .iter()
-        .filter(|p| p.side == Some(PlayerSide::Right) && p.id != scorer)
-        .filter(|p| (p.position - scorer_now.position).norm() < 120.0)
-        .count();
-    assert!(
-        mates_nearby >= 3,
-        "the scorer must get mobbed, only {mates_nearby} team-mates came over"
-    );
-
-    // Nobody has wandered off the pitch doing it.
-    for player in field.players.iter() {
-        assert!(
-            player.position.y >= 0.0 && player.position.y <= 545.0,
-            "player {} left the pitch at y={}",
-            player.id,
-            player.position.y
-        );
-        assert!(
-            player.position.x >= -(GoalNet::DEPTH + GoalNet::GIVE_BACK)
-                && player.position.x <= 840.0 + GoalNet::DEPTH + GoalNet::GIVE_BACK,
-            "player {} left the pitch at x={}",
-            player.id,
-            player.position.x
-        );
-    }
-}
-
-/// **Nobody reacts to a goal by walking somewhere, and the man who has just
-/// been beaten least of all.**
-///
-/// The reported bug: the keeper "doesn't get upset, he just folds his arms
-/// and turns round". Half of that is the viewer's (it now poses a slump —
-/// see the `aftermath` module in `src/match`), but the other half is here:
-/// the conceding side set off for their formation spots on the very tick the
-/// ball crossed the line, so there was no reaction to draw. The beaten
-/// keeper in particular is on the floor when it happens and stays there.
-#[test]
-fn the_beaten_keeper_does_not_stroll_off_the_instant_it_goes_in() {
-    let (mut field, mut context) = kickoff();
-    score_at_the_home_end(&mut field, &mut context);
-    GoalSequence::handle_reset(&mut field, &mut context);
-
-    let keeper = field
-        .players
-        .iter()
-        .find(|p| {
-            p.side == Some(PlayerSide::Left) && p.tactical_position.current_position.is_goalkeeper()
-        })
-        .map(|p| (p.id, p.position))
-        .expect("the conceding side has a keeper");
-
-    // Three seconds. He has not gone anywhere.
-    for _ in 0..300 {
-        context.total_match_time += 10;
-        GoalSequence::advance(&mut field, &mut context);
-    }
-    let now = field.players.iter().find(|p| p.id == keeper.0).unwrap();
-    assert!(
-        (now.position - keeper.1).norm() < 1.0,
-        "the beaten keeper walked {:.1}u in the first three seconds — he is \
-         supposed to be on the floor",
-        (now.position - keeper.1).norm()
-    );
-
-    // By the restart he HAS moved: the reaction is a beat, not a freeze.
-    let restart_at = context.dead_ball_until_ms;
-    while context.total_match_time < restart_at - 10 {
-        context.total_match_time += 10;
-        GoalSequence::advance(&mut field, &mut context);
-    }
-    let later = field.players.iter().find(|p| p.id == keeper.0).unwrap();
-    assert!(
-        (later.position - keeper.1).norm() > 5.0,
-        "he never got up at all"
-    );
-}
-
-/// A trudge must not sit on the replay viewer's own walk/run threshold.
-///
-/// `Actors::MOVING` (1.1 m/s) is what decides whether a figure is drawn
-/// facing the way he is going or facing the BALL. The conceding side walks
-/// back with the ball behind them in their own net, so an eleven whose speed
-/// oscillates across that line pivots between the two on alternate frames —
-/// which is exactly the "players spinning round" in the report. Any speed a
-/// consumer thresholds on has to be clearly one side of it.
-#[test]
-fn a_trudge_is_unambiguously_a_walk() {
-    /// `crate::r#match::engine::flow::celebration` keeps this private, so
-    /// the number is restated here on purpose: this test exists to catch it
-    /// drifting back INTO the viewer's dead band, and a shared constant
-    /// would drift with it.
-    const VIEWER_WALK_RUN_THRESHOLD: f32 = 1.1;
-    // Units per tick → metres per second: 1u = 0.125 m, 1 tick = 10 ms.
-    let trudge_ms = 0.07 * 0.125 / 0.01;
-    assert!(
-        trudge_ms < VIEWER_WALK_RUN_THRESHOLD * 0.9,
-        "a trudge at {trudge_ms:.2} m/s is inside the viewer's threshold band"
-    );
-}
-
-/// The celebration shares the match RNG with every calibrated roll in the
-/// engine. One extra draw inside it would shift every subsequent decision of
-/// the match, so it must take none.
-#[test]
-fn the_celebration_does_not_touch_the_match_rng() {
+fn immediate_goal_restart_preserves_the_match_rng_stream() {
     const SEED: u64 = 0xC0FFEE;
-
     let (mut field, mut context) = kickoff();
     context.rng = MatchRng::from_seed(SEED);
     score_at_the_home_end(&mut field, &mut context);
-    // The one legitimate draw of the whole post-goal path: the length of
-    // the dead-ball window.
-    GoalSequence::handle_reset(&mut field, &mut context);
 
-    let restart_at = context.dead_ball_until_ms;
-    while context.total_match_time <= restart_at {
-        context.total_match_time += 10;
-        GoalSequence::advance(&mut field, &mut context);
-    }
+    GoalSequence::handle_reset(&mut field, &mut context);
     let after: Vec<u32> = (0..16).map(|_| context.rng.unit_f32().to_bits()).collect();
 
-    // The same stream with the celebration's ticks simply not taken.
+    // Keep the one historical draw so all later calibrated rolls remain
+    // on the same deterministic RNG stream despite removing the delay.
     let reference = MatchRng::from_seed(SEED);
     reference.range_u64(45, 75);
     let expected: Vec<u32> = (0..16).map(|_| reference.unit_f32().to_bits()).collect();
-
-    assert_eq!(
-        after, expected,
-        "the celebration consumed from the match RNG — every calibrated roll \
-         after this goal has just moved"
-    );
+    assert_eq!(after, expected);
 }
 
 #[test]
-fn a_goal_at_the_whistle_still_restarts_cleanly() {
+fn a_goal_at_the_whistle_restarts_cleanly_without_a_pending_cutscene() {
     let (mut field, mut context) = kickoff();
     score_at_the_home_end(&mut field, &mut context);
     GoalSequence::handle_reset(&mut field, &mut context);
-    assert!(context.goal_celebration.is_some());
-
-    // Half time arrives with the ball still in the net.
-    GoalSequence::finish(&mut field, &mut context);
 
     assert!(context.goal_celebration.is_none());
-    assert!(
-        field.ball.in_net.is_none(),
-        "no period may end with a goal half-processed"
-    );
+    assert!(field.ball.in_net.is_none());
     assert!((field.ball.position.x - 420.0).abs() < 1.0);
-}
 
-/// **The ball is PICKED UP out of the net; it does not snap into his hands.**
-///
-/// `GoalCelebration::move_ball` used to write the retriever's own coordinate
-/// into the ball at `CARRY_HEIGHT` on the tick he first came within
-/// `COLLECT_DISTANCE` — up to 75 cm across the grass and the whole metre of
-/// carry height, inside one frame — and he set off with it on the same tick.
-/// Measured over 3 000 recorded goal clips: 1 366 of them show it, a median
-/// 1.9 s after the ball crossed the line. That is the second half of the
-/// report *"it flies through his hands and into the goal, and then instantly
-/// flips back into the goalkeeper's hands"*; the first half was the save
-/// teleport in `Ball::try_save_shot`.
-#[test]
-fn the_ball_is_picked_out_of_the_net_rather_than_snapping_into_his_hands() {
-    let (mut field, mut context) = kickoff();
-    score_at_the_home_end(&mut field, &mut context);
-    GoalSequence::handle_reset(&mut field, &mut context);
-
-    let restart_at = context.dead_ball_until_ms;
-    let mut previous = field.ball.position;
-    let mut worst = 0.0f32;
-    let mut owned_ticks = 0u32;
-    while context.total_match_time < restart_at - 10 {
-        context.total_match_time += 10;
-        GoalSequence::advance(&mut field, &mut context);
-        // Only once somebody has it. Before that the ball is running on its
-        // own physics inside the netting, and it arrives there at the pace
-        // the shot was struck at — which is movement, not relocation.
-        if field.ball.current_owner.is_some() {
-            owned_ticks += 1;
-            worst = worst.max((field.ball.position - previous).magnitude());
-        }
-        previous = field.ball.position;
-    }
-    assert!(owned_ticks > 100, "nobody ever collected the ball");
-    // A carried ball moves at the pace of the man carrying it — `RUN` is
-    // 0.48 u/tick — and the pick-up is slower again. Anything near a unit in
-    // one tick is a relocation, not a movement.
-    assert!(
-        worst < 1.0,
-        "the ball jumped {worst:.2} units in one tick after he reached it"
-    );
+    GoalSequence::finish(&mut field, &mut context);
+    assert!(context.goal_celebration.is_none());
+    assert!(field.ball.in_net.is_none());
+    assert!((field.ball.position.x - 420.0).abs() < 1.0);
 }

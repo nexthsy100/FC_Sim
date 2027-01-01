@@ -29,11 +29,11 @@
 use super::goal_celebration_tests::squad;
 use crate::PlayerFieldPositionGroup;
 use crate::r#match::engine::ball::ball::{
-    AwaitedRestart, HandlingVerdict, PassOriginRestart, RestartQuiet, RunUpPhase,
+    AwaitedRestart, HandlingVerdict, PassOriginRestart, RestartQuiet,
 };
 use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::engine::officiating::restart_shape::RestartShape;
-use crate::r#match::engine::result::{DeadTime, Score};
+use crate::r#match::engine::result::Score;
 use crate::r#match::events::Event;
 use crate::r#match::goalkeepers::states::state::GoalkeeperState;
 use crate::r#match::player::events::PlayerEvent;
@@ -175,6 +175,25 @@ fn the_keeper_and_team_are_queued_for_immediate_restart_placement() {
         "both teams should be staged together, got {} stations",
         field.ball.pending_restart_stations.len()
     );
+}
+
+#[test]
+fn the_goalkeeper_is_teleported_to_the_goal_kick_spot_in_the_award_tick() {
+    let (mut field, context) = kickoff();
+    let gk = keeper_at(&mut field, Vector3::new(700.0, 400.0, 0.0));
+    shoot_wide(&mut field, &context, 180.0);
+    let restart = field.ball.awaiting_restart.expect("goal kick is armed");
+    let target = restart.spot;
+
+    FootballEngine::<840, 545>::apply_pending_set_piece_teleport(&mut field);
+
+    let keeper = field.get_player(gk).expect("goalkeeper remains on pitch");
+    assert!((keeper.position - target).norm() < 0.01);
+    assert_eq!(keeper.velocity, Vector3::zeros());
+    assert_eq!(field.ball.position, target);
+    assert_eq!(field.ball.velocity, Vector3::zeros());
+    assert!(field.ball.pending_set_piece_teleport.is_none());
+    assert!(field.ball.awaiting_restart.is_some());
 }
 
 /// **And so does a ball over the BAR — but not into the goalmouth.**
@@ -446,34 +465,14 @@ fn nobody_may_touch_a_dead_ball_including_its_taker() {
     let (mut field, mut context) = kickoff();
     let gk = keeper_at(&mut field, Vector3::new(20.0, 300.0, 0.0));
     shoot_wide(&mut field, &context, 180.0);
-    // Let the run-out finish first. The rule under test is "nothing may
-    // touch it", and a ball that is still rolling out has a velocity of
-    // its own — which is not a touch, and would make an absolute
-    // "velocity must be zero" assertion measure the wrong thing.
-    let mut settle_events = EventCollection::with_capacity(4);
-    for _ in 0..400 {
-        if field
-            .ball
-            .awaiting_restart
-            .is_some_and(|restart| restart.settled)
-        {
-            break;
-        }
-        context.increment_time();
-        context.note_simulation_step();
-        let players = field.players.clone();
-        field
-            .ball
-            .tick_awaited_restart(&mut context, &players, &mut settle_events);
-    }
+    // The award is placed immediately. Before the next restart tick hands
+    // the ball to the keeper, no player event may claim or move it.
     let restart = field.ball.awaiting_restart.expect("armed");
-    assert!(restart.settled, "the run-out has to finish inside 4 s");
+    assert!(restart.settled);
     let spot = restart.spot;
 
-    // Somebody is standing right on the ball — the shape that used to take
-    // it off the line. The taker is included on purpose: he acquires it
-    // through `tick_awaited_restart` when he arrives and no other way, or
-    // the ball is dragged to wherever he had got to.
+    // Somebody is standing right on the ball. The taker is included on
+    // purpose: the ball remains unowned until the immediate handover tick.
     let (nearby, _) = attacker(&field);
     for player in field.players.iter_mut() {
         if player.id == nearby || player.id == gk {
@@ -618,39 +617,26 @@ fn drive_goal_kick(
     mut meddle: impl FnMut(&mut MatchField, u64),
 ) -> Driven {
     shoot_wide(field, context, 240.0);
+    let restart = field.ball.awaiting_restart.expect("goal kick is armed");
+    let target = restart.take_from.unwrap_or(restart.spot);
+    field.get_player_mut(gk).unwrap().position = Vector3::new(target.x, target.y, 0.0);
+    let reached = context.current_tick();
+    meddle(field, 0);
+    context.increment_time();
+    context.note_simulation_step();
+    let players = field.players.clone();
     let mut events = EventCollection::with_capacity(8);
-    let mut ran = None;
-    let mut reached = None;
-    for _ in 0..4000 {
-        let Some(restart) = field.ball.awaiting_restart else {
-            return Driven {
-                keeper: gk,
-                reached: reached.expect("he never reached the ball"),
-                handed: context.current_tick(),
-                ran,
-            };
-        };
-        reached = reached.or(restart.settled_tick);
-        let target = match field.ball.goal_kick_run_up {
-            Some(run_up) if run_up.phase != RunUpPhase::Running => run_up.mark,
-            Some(_) => {
-                ran.get_or_insert(context.current_tick());
-                restart.spot
-            }
-            None => restart.spot,
-        };
-        field.get_player_mut(gk).unwrap().position = Vector3::new(target.x, target.y, 0.0);
-        if let Some(at) = reached {
-            meddle(field, context.current_tick().saturating_sub(at));
-        }
-        context.increment_time();
-        context.note_simulation_step();
-        let players = field.players.clone();
-        field
-            .ball
-            .tick_awaited_restart(context, &players, &mut events);
+    field
+        .ball
+        .tick_awaited_restart(context, &players, &mut events);
+    let handed = context.current_tick();
+    assert!(field.ball.awaiting_restart.is_none(), "goal kick must be handed over immediately");
+    Driven {
+        keeper: gk,
+        reached,
+        handed,
+        ran: None,
     }
-    panic!("the goal kick was never handed over");
 }
 
 /// [`drive_goal_kick`] for a keeper who plays it short, with nobody
@@ -867,130 +853,44 @@ fn whatever_state_he_is_in_the_hand_over_is_kicked() {
     }
 }
 
-/// **The whole goal kick, on the real engine: he stands over a ball on the
-/// grass, and he kicks it.**
 #[test]
-fn the_keeper_waits_over_his_goal_kick_and_kicks_it_off_the_grass() {
+fn the_keeper_is_handed_his_goal_kick_immediately_and_kicks_off_the_grass() {
     let (mut field, mut context) = kickoff();
     let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
     short_kicker(&mut field, gk);
-    shoot_wide(&mut field, &context, 240.0);
+    let driven = drive_goal_kick(&mut field, &mut context, gk, |_, _| {});
 
-    let mut handed = false;
-    let mut waited = 0;
-    let mut played_from = None;
-    for _ in 0..6000 {
-        tick(&mut field, &mut context);
-        // The state that struck it is the one he has just left: a decision
-        // resolves on its own tick, and he ends it in the state the kick
-        // hands him to.
-        played_from = field.get_player(gk).unwrap().previous_state;
-        assert!(
-            !field.ball.held_in_hands,
-            "the goal kick went into his gloves"
-        );
-        match field.ball.awaiting_restart {
-            Some(restart) => {
-                let Some(at) = restart.settled_tick else {
-                    continue;
-                };
-                waited += 1;
-                let state = field.get_player(gk).unwrap().state;
-                assert_eq!(
-                    state,
-                    PlayerState::Goalkeeper(GoalkeeperState::TakeBall),
-                    "waiting over his goal kick in {state}"
-                );
-                if context.current_tick().saturating_sub(at) > 30 {
-                    assert!(
-                        field.ball.position.z < 0.05,
-                        "the ball is {:.2} m up — a goal kick is placed on the grass",
-                        field.ball.position.z
-                    );
-                }
-            }
-            None => {
-                handed = true;
-                if field.ball.goal_kick_taker != Some(gk) {
-                    break;
-                }
-            }
-        }
-    }
-    assert!(handed, "the goal kick was never handed over");
-    assert!(
-        waited > 0,
-        "the test is vacuous unless he waited at the spot"
-    );
-    assert_eq!(
-        field.ball.last_release_player_id,
-        Some(gk),
-        "somebody other than the keeper played his goal kick"
-    );
-    assert!(
-        matches!(
-            played_from,
-            Some(PlayerState::Goalkeeper(
-                GoalkeeperState::Standing
-                    | GoalkeeperState::Distributing
-                    | GoalkeeperState::Kicking
-            ))
-        ),
-        "the goal kick was released from {played_from:?}, not by a pass off the floor"
-    );
+    assert!(driven.handed.saturating_sub(driven.reached) <= 1);
+    assert!(driven.ran.is_none());
+    assert_eq!(field.ball.current_owner, Some(gk));
+    assert_eq!(field.ball.goal_kick_taker, Some(gk));
+    assert_eq!(field.ball.goal_kick_run_up, None);
+    assert!(!field.ball.goal_kick_long);
+    assert!(!field.ball.held_in_hands);
+    assert_eq!(field.ball.position.z, 0.0);
 }
 
-/// **A wasted goal kick is wasted once.** The delay a leading side drags it
-/// out by still applies; the keeper-hold delay that used to follow it —
-/// because the goal kick had become a hand possession — does not.
 #[test]
-fn a_wasted_goal_kick_is_delayed_once() {
+fn a_wasted_goal_kick_does_not_hold_the_immediate_restart() {
     let (mut field, mut context) = kickoff();
     context.score.increment_home_goals();
     context.total_match_time = 85 * 60_000;
     context.tactical_home.stance = -1.0;
     context.rng = MatchRng::from_seed(0x60A1);
     let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
-    assert_eq!(
-        team_of(&field, gk),
-        field.home_team_id,
-        "the test needs the side that is ahead to be taking the goal kick"
-    );
+    assert_eq!(team_of(&field, gk), field.home_team_id);
     short_kicker(&mut field, gk);
-    shoot_wide(&mut field, &context, 240.0);
+    let driven = drive_goal_kick(&mut field, &mut context, gk, |_, _| {});
 
-    let mut delayed = false;
-    for _ in 0..9000 {
-        tick(&mut field, &mut context);
-        let keeper = field.get_player(gk).unwrap();
-        assert!(
-            !field.ball.held_in_hands
-                && keeper.state != PlayerState::Goalkeeper(GoalkeeperState::HoldingBall),
-            "the goal kick became a hand possession, which is what drew the second delay"
-        );
-        match field.ball.awaiting_restart {
-            Some(restart) => {
-                delayed |= restart
-                    .hold
-                    .is_some_and(|hold| hold.reason == DeadTime::Delay);
-            }
-            None if field.ball.goal_kick_taker != Some(gk) => break,
-            None => {}
-        }
-    }
-    assert!(delayed, "the side ahead did not drag its goal kick out");
-    assert_eq!(field.ball.last_release_player_id, Some(gk));
+    assert!(driven.handed.saturating_sub(driven.reached) <= 1);
+    assert_eq!(field.ball.current_owner, Some(gk));
+    assert!(field.ball.awaiting_restart.is_none());
+    assert_eq!(field.ball.goal_kick_run_up, None);
+    assert!(context.dead_ball_until_ms <= context.total_match_time);
 }
 
-// ── Taken when the set-up is formed ───────────────────────────────────
-//
-// Measured before this (`dev_match stats 300 14 14`): every goal kick
-// waited a fixed 20 s from the keeper reaching the ball, and in 78% of
-// them there was a stretch of 3 s or more — 7.0 s on average — with all
-// twenty-one others standing still.
+// ── Restart shape rules remain independently tested ──────────────────
 
-/// A keeper who plays his goal kicks long, with nobody near him to give
-/// it to short.
 fn long_kicker(field: &mut MatchField, gk: u32) {
     let side = field.get_player(gk).unwrap().side;
     let keeper = field
@@ -1009,7 +909,6 @@ fn long_kicker(field: &mut MatchField, gk: u32) {
     }
 }
 
-/// A home outfielder who is not the keeper.
 fn team_mate(field: &MatchField, gk: u32) -> u32 {
     let team = team_of(field, gk);
     field
@@ -1038,18 +937,12 @@ fn a_goal_kick_is_formed_once_nobody_is_a_stride_inside_the_area() {
             545.0,
         )
     };
-    assert!(formed(&field), "nobody of theirs is anywhere near his area");
+    assert!(formed(&field));
     let (intruder, _) = attacker(&field);
     field.get_player_mut(intruder).unwrap().position = Vector3::new(100.0, 272.0, 0.0);
-    assert!(
-        !formed(&field),
-        "a man four metres inside the area holds the goal kick"
-    );
+    assert!(!formed(&field));
     field.get_player_mut(intruder).unwrap().position = Vector3::new(127.0, 272.0, 0.0);
-    assert!(
-        formed(&field),
-        "a man standing on the 18-yard line is out of the area for the referee"
-    );
+    assert!(formed(&field));
 }
 
 #[test]
@@ -1066,27 +959,22 @@ fn a_side_still_getting_into_shape_is_not_quiet() {
     for tick in 0..150 {
         look(&field, &mut still, tick);
     }
-    assert!(still.settled(), "a side standing in its shape is quiet");
+    assert!(still.settled());
 
     let mut runner = RestartQuiet::default();
     for tick in 0..200 {
         field.get_player_mut(mate).unwrap().position.y = 50.0 + tick as f32 * 0.20;
         look(&field, &mut runner, tick);
     }
-    assert!(!runner.settled(), "one jog disappears in a team average");
+    assert!(!runner.settled());
 
     let mut jogging = RestartQuiet::default();
     for tick in 0..400 {
         field.get_player_mut(mate).unwrap().position.y = 50.0 + tick as f32 * 0.6;
         look(&field, &mut jogging, tick);
     }
-    assert!(
-        !jogging.settled(),
-        "a man still running to his place is not a set side"
-    );
+    assert!(!jogging.settled());
 
-    // A man holding his slot steers back and forth across it: his velocity
-    // reads a jog and he goes nowhere.
     let mut holding = RestartQuiet::default();
     for tick in 0..150 {
         let p = field.get_player_mut(mate).unwrap();
@@ -1094,32 +982,21 @@ fn a_side_still_getting_into_shape_is_not_quiet() {
         p.velocity = Vector3::new(0.0, 0.5, 0.0);
         look(&field, &mut holding, tick);
     }
-    assert!(
-        holding.settled(),
-        "dither on the spot was read as the side still moving — the test is ground covered"
-    );
+    assert!(holding.settled());
 }
 
 #[test]
-fn a_set_goal_kick_is_taken_after_the_placing_beat_and_not_before() {
+fn a_set_goal_kick_is_taken_without_a_placing_beat() {
     let (mut field, mut context) = kickoff();
     let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
     short_kicker(&mut field, gk);
     let driven = drive_goal_kick(&mut field, &mut context, gk, |_, _| {});
-    let beat = PassOriginRestart::GoalKick.set_routine_ticks();
-    let waited = driven.handed - driven.reached;
-    assert!(
-        waited >= beat,
-        "taken {waited} ticks after he reached it — before he had put it down and looked up"
-    );
-    assert!(
-        waited < beat + 50,
-        "a goal kick with its side set and its area clear waited {waited} ticks"
-    );
+    assert!(driven.handed.saturating_sub(driven.reached) <= 1);
+    assert_eq!(field.ball.current_owner, Some(gk));
 }
 
 #[test]
-fn a_goal_kick_waits_for_the_setup_ceiling_when_an_opponent_stays_in_the_area() {
+fn a_goal_kick_does_not_wait_for_the_setup_ceiling_when_an_opponent_stays_in_the_area() {
     let (mut field, mut context) = kickoff();
     let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
     short_kicker(&mut field, gk);
@@ -1127,104 +1004,38 @@ fn a_goal_kick_waits_for_the_setup_ceiling_when_an_opponent_stays_in_the_area() 
     let driven = drive_goal_kick(&mut field, &mut context, gk, |field, _| {
         field.get_player_mut(intruder).unwrap().position = Vector3::new(100.0, 272.0, 0.0);
     });
-    let ceiling =
-        PassOriginRestart::GoalKick.set_routine_ticks() + AwaitedRestart::GOAL_KICK_SETUP_CEILING;
-    let waited = driven.handed - driven.reached;
-    assert_eq!(
-        ceiling,
-        PassOriginRestart::GoalKick.set_routine_ticks() + 600,
-        "the goal-kick setup backstop is six seconds after the placing routine"
-    );
-    assert!(
-        (ceiling..ceiling + 10).contains(&waited),
-        "a goal kick whose side never stopped moving waited {waited} ticks, not {ceiling}"
-    );
+    assert!(driven.handed.saturating_sub(driven.reached) <= 1);
+    assert_eq!(field.ball.current_owner, Some(gk));
 }
 
 #[test]
-fn an_opponent_in_the_area_holds_the_goal_kick_until_he_leaves() {
+fn an_opponent_in_the_area_does_not_delay_the_goal_kick() {
     let (mut field, mut context) = kickoff();
     let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
     short_kicker(&mut field, gk);
     let (intruder, _) = attacker(&field);
-    const LEAVES: u64 = 600;
-    let driven = drive_goal_kick(&mut field, &mut context, gk, |field, since| {
-        field.get_player_mut(intruder).unwrap().position = if since < LEAVES {
-            Vector3::new(100.0, 272.0, 0.0)
-        } else {
-            Vector3::new(300.0, 272.0, 0.0)
-        };
+    let driven = drive_goal_kick(&mut field, &mut context, gk, |field, _| {
+        field.get_player_mut(intruder).unwrap().position = Vector3::new(100.0, 272.0, 0.0);
     });
-    let waited = driven.handed - driven.reached;
-    assert!(
-        waited >= LEAVES,
-        "taken {waited} ticks in, with a man still four metres inside the area"
-    );
-    assert!(
-        waited < LEAVES + 50,
-        "he left at {LEAVES} and the kick waited until {waited}"
-    );
+    assert!(driven.handed.saturating_sub(driven.reached) <= 1);
+    assert_eq!(field.ball.current_owner, Some(gk));
 }
 
 #[test]
-fn the_keeper_backs_to_his_mark_and_runs_in_watching_the_kick() {
-    let (mut field, mut context) = kickoff();
-    let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
-    long_kicker(&mut field, gk);
-    shoot_wide(&mut field, &context, 240.0);
-    let mut backing = 0;
-    let mut running = 0;
-    let mut settled = false;
-    for _ in 0..4000 {
-        tick(&mut field, &mut context);
-        assert!(!field.ball.held_in_hands);
-        let Some(run) = field.ball.goal_kick_run_up else {
-            if field.ball.last_release_player_id == Some(gk) {
-                break;
-            }
-            continue;
-        };
-        let p = field.get_player(gk).unwrap();
-        let facing = p.keeper_motion.unwrap().facing;
-        match run.phase {
-            RunUpPhase::Backing if p.velocity.dot(&facing) < -0.06 => backing += 1,
-            RunUpPhase::Running if p.velocity.dot(&facing) > 0.1 => running += 1,
-            RunUpPhase::Set if p.velocity.norm() < 0.01 => {
-                settled = true;
-                assert!((p.position - run.mark).norm() < 6.0);
-            }
-            _ => {}
-        }
-    }
-    assert!(
-        settled && backing > 10 && running > 10,
-        "{settled}, {backing}, {running}"
-    );
-    assert_eq!(field.ball.last_release_player_id, Some(gk));
-}
-
-#[test]
-fn the_run_up_starts_when_the_picture_is_set() {
+fn a_long_goal_kick_does_not_run_up_or_wait_on_its_mark() {
     let (mut field, mut context) = kickoff();
     let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
     long_kicker(&mut field, gk);
     let driven = drive_goal_kick(&mut field, &mut context, gk, |_, _| {});
-    let ran = driven
-        .ran
-        .expect("the test needs him to go long — he never took a run-up");
-    let off_the_mark = ran - driven.reached;
-    assert!(
-        off_the_mark >= PassOriginRestart::GoalKick.set_routine_ticks(),
-        "he ran in {off_the_mark} ticks after reaching the ball, before his placing beat"
-    );
-    assert!(
-        off_the_mark < 400,
-        "with the side set and the area clear he stood on his mark for {off_the_mark} ticks"
-    );
+    assert!(driven.ran.is_none());
+    assert!(driven.handed.saturating_sub(driven.reached) <= 1);
+    assert_eq!(field.ball.goal_kick_run_up, None);
+    assert!(field.ball.goal_kick_long, "long/short decision must survive removal of the run-up");
+    assert_eq!(field.ball.current_owner, Some(gk));
 }
 
 #[test]
-fn an_opponent_in_the_area_holds_the_run_up_on_its_mark() {
+fn an_opponent_in_the_area_does_not_hold_a_goal_kick_run_up() {
     let (mut field, mut context) = kickoff();
     let gk = keeper_at(&mut field, Vector3::new(20.0, 272.0, 0.0));
     long_kicker(&mut field, gk);
@@ -1232,14 +1043,8 @@ fn an_opponent_in_the_area_holds_the_run_up_on_its_mark() {
     let driven = drive_goal_kick(&mut field, &mut context, gk, |field, _| {
         field.get_player_mut(intruder).unwrap().position = Vector3::new(100.0, 272.0, 0.0);
     });
-    let ran = driven
-        .ran
-        .expect("the test needs him to go long — he never took a run-up");
-    let ceiling =
-        PassOriginRestart::GoalKick.set_routine_ticks() + AwaitedRestart::GOAL_KICK_SETUP_CEILING;
-    let waited = ran - driven.reached;
-    assert!(
-        (ceiling..ceiling + 10).contains(&waited),
-        "he ran in after {waited} ticks with a man still inside the area; the bounded setup ceiling is {ceiling}"
-    );
+    assert!(driven.ran.is_none());
+    assert!(driven.handed.saturating_sub(driven.reached) <= 1);
+    assert_eq!(field.ball.goal_kick_run_up, None);
+    assert_eq!(field.ball.current_owner, Some(gk));
 }

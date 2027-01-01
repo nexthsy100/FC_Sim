@@ -362,10 +362,10 @@ fn restarts_slow_as_the_whistle_nears_for_a_side_protecting_a_lead() {
 }
 
 #[test]
-fn a_wasted_throw_in_is_held_as_delay_and_given_back() {
+fn a_wasted_throw_in_is_still_restarted_without_a_dead_time_hold() {
     let (mut field, mut context) = kickoff();
     home_ahead_late(&mut context, 1.0);
-    home_throw_in_ready(&mut field, &context);
+    let taker = home_throw_in_ready(&mut field, &context);
 
     let players = field.players.clone();
     let mut events = EventCollection::with_capacity(4);
@@ -373,14 +373,16 @@ fn a_wasted_throw_in_is_held_as_delay_and_given_back() {
         .ball
         .tick_awaited_restart(&mut context, &players, &mut events);
 
-    let restart = field.ball.awaiting_restart.expect("not taken yet");
-    let now = context.current_tick();
-    assert_eq!(
-        field.ball.playing_time(now + 1),
-        PlayingTime::Dead(DeadTime::Delay)
+    assert!(
+        field.ball.awaiting_restart.is_none(),
+        "time-wasting policy must not hold the restart"
     );
-    assert!(restart.is_held(now + 1));
-    assert!(context.referee.add_back(DeadTime::Delay) > 0.0);
+    assert_eq!(field.ball.current_owner, Some(taker));
+    assert_eq!(
+        field.ball.playing_time(context.current_tick() + 1),
+        PlayingTime::Dead(DeadTime::Restart),
+        "the legal throw-in remains dead only until the throw is actually taken"
+    );
 }
 
 #[test]

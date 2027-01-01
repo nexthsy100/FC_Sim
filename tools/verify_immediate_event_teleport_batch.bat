@@ -1,0 +1,159 @@
+@echo off
+setlocal EnableExtensions EnableDelayedExpansion
+chcp 65001 >nul
+cd /d "%~dp0.."
+if errorlevel 1 (
+    echo [FAIL] STAGE=REPO_ROOT EXIT_CODE=2
+    exit /b 2
+)
+
+for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
+if not defined STAMP set "STAMP=manual"
+if not exist "Log" mkdir "Log"
+set "LOG=%CD%\Log\verify_immediate_event_teleport_%STAMP%.txt"
+set "SAMPLE_LOG=%CD%\Log\immediate_event_samples_%STAMP%.txt"
+set "CORE=vendor\open-football\src\core\Cargo.toml"
+set "FAILED=0"
+> "%SAMPLE_LOG%" echo test^|seed_offset^|samples^|metrics
+set "FC_SIM_EVENT_TEST_RESULTS_FILE=%SAMPLE_LOG%"
+set "ROUND_TOTAL=20"
+set "RUN_COUNT=0"
+
+> "%LOG%" echo ============================================================
+>>"%LOG%" echo FC_Sim Immediate Event Teleport Regression Batch
+>>"%LOG%" echo DATE=%DATE% %TIME%
+>>"%LOG%" echo REPO=%CD%
+>>"%LOG%" echo SAMPLE_LOG=%SAMPLE_LOG%
+>>"%LOG%" echo BRANCH:
+git branch --show-current >>"%LOG%" 2>&1
+>>"%LOG%" echo HEAD:
+git rev-parse HEAD >>"%LOG%" 2>&1
+>>"%LOG%" echo WORKTREE:
+git status --short >>"%LOG%" 2>&1
+
+for /f %%B in ('git branch --show-current') do set "BRANCH=%%B"
+if not "!BRANCH!"=="balance/match-balance" (
+    echo [FAIL] STAGE=BRANCH_CHECK EXPECTED=balance/match-balance ACTUAL=!BRANCH!
+    >>"%LOG%" echo RESULT=FAIL_BRANCH_CHECK
+    exit /b 3
+)
+
+echo [1/5] Verify Rust toolchain and formatting
+where cargo >>"%LOG%" 2>&1
+where rustfmt >>"%LOG%" 2>&1
+rustc -Vv >>"%LOG%" 2>&1
+cargo -V >>"%LOG%" 2>&1
+rustfmt --version >>"%LOG%" 2>&1
+if errorlevel 1 goto :fail
+
+rustfmt --check --edition 2024 ^
+ "vendor\open-football\src\core\src\match\engine\ball\ball\restarts\restart.rs" ^
+ "vendor\open-football\src\core\src\match\engine\engine\resolve\set_piece.rs" ^
+ "vendor\open-football\src\core\src\match\engine\flow\arena\goal.rs" ^
+ "vendor\open-football\src\core\src\match\engine\officiating\injury_stoppage.rs" ^
+ "vendor\open-football\src\core\src\match\engine\player\events\players.rs" ^
+ "vendor\open-football\src\core\src\match\engine\substitution\substitutions.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\goal_celebration_tests.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\goal_kick_tests.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\injury_tests.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\offside_restart_tests.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\restart_law_tests.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\restart_shape_tests.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\substitution_break_tests.rs" ^
+ "vendor\open-football\src\core\src\match\engine\tests\throw_in_tests.rs" >>"%LOG%" 2>&1
+set "FMT_EXIT=!ERRORLEVEL!"
+>>"%LOG%" echo RUSTFMT_CHECK_EXIT_CODE=!FMT_EXIT!
+if not "!FMT_EXIT!"=="0" goto :fail
+
+echo [2/5] Run 20 cumulative rounds of every affected regression module
+for /L %%R in (1,1,20) do (
+    call :RUN_ROUND %%R
+    if errorlevel 1 goto :fail
+)
+
+echo [3/5] Aggregate fresh-seed statistical samples across all 20 rounds
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$rows = Get-Content -LiteralPath '%SAMPLE_LOG%' | ConvertFrom-Csv -Delimiter '|'; if ($rows.Count -ne 100) { throw ('Expected 100 statistical sample records, got ' + $rows.Count) }; foreach ($g in ($rows | Group-Object test)) { $total = ($g.Group | Measure-Object -Property samples -Sum).Sum; $metrics = @{}; foreach ($row in $g.Group) { foreach ($part in ($row.metrics -split ';')) { $pair = $part -split '=', 2; if ($pair.Count -eq 2) { $n = 0.0; if ([double]::TryParse($pair[1], [ref]$n)) { if (!$metrics.ContainsKey($pair[0])) { $metrics[$pair[0]] = 0.0 }; $metrics[$pair[0]] += $n } } } }; $summary = ($metrics.GetEnumerator() | Sort-Object Name | ForEach-Object { '{0}={1}' -f $_.Name, $_.Value }) -join ';'; 'CUMULATIVE test={0} runs={1} samples={2} metrics={3}' -f $g.Name, $g.Count, $total, $summary }" >>"%LOG%" 2>&1
+if errorlevel 1 goto :fail
+type "%SAMPLE_LOG%" >>"%LOG%" 2>&1
+>>"%LOG%" echo TOTAL_MODULE_RUNS=!RUN_COUNT!
+>>"%LOG%" echo EXPECTED_MODULE_RUNS=220
+if not "!RUN_COUNT!"=="220" goto :fail
+
+echo [4/5] Verify all event teleport regression runs
+>>"%LOG%" echo STATISTICAL_SEED_ROUNDS=20
+>>"%LOG%" echo STATISTICAL_SEED_STEP=100000
+
+echo [5/5] Rebuild Windows Release DLL, verify hashes, and load it in Godot 4.7.2
+call tools\verify_native_release_freshness.bat >>"%LOG%" 2>&1
+set "NATIVE_EXIT=!ERRORLEVEL!"
+>>"%LOG%" echo NATIVE_RELEASE_AND_GODOT_472_EXIT_CODE=!NATIVE_EXIT!
+if not "!NATIVE_EXIT!"=="0" goto :fail
+
+>>"%LOG%" echo RESULT=IMMEDIATE_EVENT_TELEPORT_BATCH_PASS
+>>"%LOG%" echo EXIT_CODE=0
+echo [PASS] 20 rounds x 11 regression modules, formatting, Release DLL and Godot 4.7.2 runtime.
+echo LOG=%LOG%
+exit /b 0
+
+:RUN_ROUND
+set "ROUND=%~1"
+set /a SEED_OFFSET=(ROUND-1)*100000
+set "FC_SIM_EVENT_TEST_SEED_OFFSET=!SEED_OFFSET!"
+echo [ROUND !ROUND!/!ROUND_TOTAL!] START SEED_OFFSET=!SEED_OFFSET!
+>>"%LOG%" echo.
+>>"%LOG%" echo ================= ROUND !ROUND!/!ROUND_TOTAL! SEED_OFFSET=!SEED_OFFSET! =================
+call :TEST_MODULE goal_celebration_tests
+if errorlevel 1 exit /b 1
+call :TEST_MODULE goal_kick_tests
+if errorlevel 1 exit /b 1
+call :TEST_MODULE injury_tests
+if errorlevel 1 exit /b 1
+call :TEST_MODULE offside_restart_tests
+if errorlevel 1 exit /b 1
+call :TEST_MODULE restart_law_tests
+if errorlevel 1 exit /b 1
+call :TEST_MODULE restart_shape_tests
+if errorlevel 1 exit /b 1
+call :TEST_MODULE substitution_break_tests
+if errorlevel 1 exit /b 1
+call :TEST_MODULE throw_in_tests
+if errorlevel 1 exit /b 1
+call :TEST_MODULE corner_setup_tests
+if errorlevel 1 exit /b 1
+call :TEST_MODULE dead_ball_kick_tests
+if errorlevel 1 exit /b 1
+call :TEST_MODULE halftime_relocation_tests
+if errorlevel 1 exit /b 1
+echo [ROUND !ROUND!/!ROUND_TOTAL!] PASS
+>>"%LOG%" echo ROUND_!ROUND!_RESULT=PASS
+exit /b 0
+
+:TEST_MODULE
+set "MODULE=%~1"
+set /a RUN_COUNT+=1
+set "RUN_ID=000!RUN_COUNT!"
+set "RUN_ID=!RUN_ID:~-3!"
+echo [!RUN_ID!/220] [START] ROUND=!ROUND! MODULE=!MODULE!
+>>"%LOG%" echo [!RUN_ID!/220] [START] ROUND=!ROUND! MODULE=!MODULE!
+cargo test --manifest-path "%CORE%" --features match-logs --lib "!MODULE!::" -- --test-threads=8 >>"%LOG%" 2>&1
+set "TEST_EXIT=!ERRORLEVEL!"
+>>"%LOG%" echo [!RUN_ID!/220] MODULE_!MODULE!_EXIT_CODE=!TEST_EXIT!
+if not "!TEST_EXIT!"=="0" (
+    echo [!RUN_ID!/220] [FAIL] ROUND=!ROUND! MODULE=!MODULE! EXIT_CODE=!TEST_EXIT!
+    set "FAILED=1"
+    exit /b 1
+)
+echo [!RUN_ID!/220] [PASS] ROUND=!ROUND! MODULE=!MODULE!
+exit /b 0
+
+:fail
+set "RC=!ERRORLEVEL!"
+if "!RC!"=="0" set "RC=1"
+>>"%LOG%" echo RESULT=IMMEDIATE_EVENT_TELEPORT_BATCH_FAIL
+>>"%LOG%" echo FAILED_FLAG=!FAILED!
+>>"%LOG%" echo RUN_COUNT=!RUN_COUNT!
+>>"%LOG%" echo EXIT_CODE=!RC!
+echo [FAIL] Immediate event teleport batch stopped. No full match simulation was run.
+echo LOG=%LOG%
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 60"
+exit /b !RC!

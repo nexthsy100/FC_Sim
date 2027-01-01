@@ -11,10 +11,11 @@ use crate::r#match::engine::ball::ball::{
     AwaitedRestart, PassOriginRestart, PlayerReach, RestartQuiet,
 };
 use crate::r#match::engine::flow::arena::formation_variant::FormationLine;
+use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::engine::flow::result::SubstitutionReason;
 use crate::r#match::engine::player::events::players::FoulSeverity;
 use crate::r#match::engine::player::injury::{InjuryCause, InjuryGrade, InjuryRisk, MatchInjury};
-use crate::r#match::engine::result::{DeadTime, PlayingTime, Score};
+use crate::r#match::engine::result::Score;
 use crate::r#match::engine::substitutions::Substitutions;
 use crate::r#match::player::state::PlayerState;
 use crate::r#match::player::strategies::players::ops::effective_skill::{
@@ -130,19 +131,25 @@ fn a_serious_injury_in_open_play_stops_it_for_a_drop_ball() {
     let restart = field.ball.awaiting_restart.expect("play has stopped");
     assert_eq!(restart.origin, PassOriginRestart::DropBall);
     assert_eq!(field.get_player(restart.taker_id).unwrap().team_id, 1);
-    let now = context.current_tick();
-    assert_eq!(
-        field.ball.playing_time(now),
-        PlayingTime::Dead(DeadTime::Treatment)
-    );
-    assert_eq!(context.tally.injury_count(), 1);
+    assert!(restart.hold.is_none(), "treatment must not hold the restart");
+    let taker_id = restart.taker_id;
+    let target = restart.spot;
 
-    // The treatment is dead time the referee gives back.
-    for _ in 0..1_000 {
-        context.note_tick(field.ball.playing_time(context.current_tick()));
-        context.total_match_time += 10;
-    }
-    assert!(context.period_stoppage_time_ms > 8_000);
+    FootballEngine::<840, 545>::apply_pending_set_piece_teleport(&mut field);
+    let taker = field.get_player(taker_id).unwrap();
+    assert!((taker.position - target).norm() < 0.01);
+    assert_eq!(taker.velocity, Vector3::zeros());
+    assert_eq!(field.ball.position, target);
+
+    let players = field.players.clone();
+    let mut events = crate::r#match::events::EventCollection::with_capacity(4);
+    field
+        .ball
+        .tick_awaited_restart(&mut context, &players, &mut events);
+    assert!(field.ball.awaiting_restart.is_none());
+    assert_eq!(field.ball.current_owner, Some(taker_id));
+    assert!(context.dead_ball_until_ms <= context.total_match_time);
+    assert_eq!(context.tally.injury_count(), 1);
 }
 
 #[test]

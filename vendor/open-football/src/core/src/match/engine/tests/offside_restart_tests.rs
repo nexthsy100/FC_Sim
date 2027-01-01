@@ -17,6 +17,7 @@
 
 use super::goal_celebration_tests::squad;
 use crate::r#match::engine::ball::ball::{AwaitedRestart, OffsideSnapshot, PassOriginRestart};
+use crate::r#match::engine::engine::FootballEngine;
 use crate::r#match::engine::result::Score;
 use crate::r#match::{
     MatchContext, MatchField, MatchPlayerCollection, PlayerSide, events::EventCollection,
@@ -146,7 +147,7 @@ fn the_free_kick_is_where_the_offence_was_and_the_ball_does_not_travel_to_it() {
 /// He walks now, on the same `AwaitedRestart` the throw-in uses, and the
 /// teleport survives only as the patience timeout.
 #[test]
-fn the_taker_walks_to_the_offside_free_kick() {
+fn the_taker_is_teleported_to_the_offside_free_kick_on_the_award_tick() {
     let (mut field, mut context) = kickoff();
     a_through_ball_about_to_be_flagged(&mut field, &context);
 
@@ -158,35 +159,27 @@ fn the_taker_walks_to_the_offside_free_kick() {
         .ball
         .awaiting_restart
         .expect("the offside must set an awaited restart up");
-    let taker_start = players
-        .iter()
-        .find(|p| p.id == waiting.taker_id)
-        .map(|p| p.position)
-        .expect("the taker is on the pitch");
-    assert!(
-        (taker_start - waiting.spot).magnitude() > AwaitedRestart::REACH,
-        "the fixture must place the taker far enough away for a teleport to be visible"
-    );
-    assert!(
-        field.ball.pending_set_piece_teleport.is_none(),
-        "the taker was teleported onto the spot instead of walking to it"
-    );
-    assert!(
-        field.ball.current_owner.is_none(),
-        "the ball is out of play until he gets there"
-    );
+    let target = waiting.spot;
+    let taker_id = waiting.taker_id;
 
-    // …and it stays that way while he is on his way. He is not moved by
-    // this test, so the ball has to sit there until the patience bound.
-    for _ in 0..40 {
-        context.total_match_time += 10;
-        field.ball.update_light(&mut context, &players, &mut events);
-        assert!(
-            field.ball.pending_set_piece_teleport.is_none(),
-            "the taker was teleported while the ball was still waiting"
-        );
-        assert!(field.ball.current_owner.is_none());
-    }
+    // This is the same mutable-player staging pass the live tick performs
+    // immediately after event dispatch.
+    FootballEngine::<840, 545>::apply_pending_set_piece_teleport(&mut field);
+
+    let taker = field.players.iter().find(|p| p.id == taker_id).unwrap();
+    assert!(
+        (taker.position - target).norm() < 0.01,
+        "the offside taker must be on the legal restart spot in the award tick"
+    );
+    assert_eq!(taker.velocity, Vector3::zeros());
+    assert_eq!(field.ball.position, target);
+    assert_eq!(field.ball.velocity, Vector3::zeros());
+    assert!(field.ball.current_owner.is_none());
+
+    let staged = field.ball.awaiting_restart.expect("restart remains armed");
+    assert!(staged.take_from.is_none());
+    assert!(staged.settled);
+    assert!(!staged.carrying);
 }
 
 /// Two Left attackers when a team-mate plays the ball from 400: one onside
