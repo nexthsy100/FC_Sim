@@ -5,8 +5,20 @@ if errorlevel 1 (
     echo [FAIL] STAGE=REPO_ROOT EXIT_CODE=1 CAUSE=Cannot enter repository root
     exit /b 1
 )
-if not exist "Log" mkdir "Log"
-set "LOG=%CD%\Log\halftime_transition_ui.txt"
+set "RUN_LOG_DIR=%~1"
+if not defined RUN_LOG_DIR (
+    for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
+    if not defined STAMP set "STAMP=manual"
+    if not exist "Log" mkdir "Log"
+    set "RUN_LOG_DIR=%CD%\Log\%STAMP%"
+    if exist "!RUN_LOG_DIR!" set "RUN_LOG_DIR=%CD%\Log\%STAMP%_!RANDOM!"
+)
+if not exist "!RUN_LOG_DIR!" mkdir "!RUN_LOG_DIR!"
+if not exist "!RUN_LOG_DIR!" (
+    echo [FAIL] STAGE=CREATE_LOG_DIRECTORY EXIT_CODE=5 CAUSE=Cannot create timestamped Log folder
+    exit /b 5
+)
+set "LOG=!RUN_LOG_DIR!\halftime_transition_ui.txt"
 set "GODOT_EXE=%GODOT_EXE%"
 if not defined GODOT_EXE if exist "D:\godot\Godot_v472.exe" set "GODOT_EXE=D:\godot\Godot_v472.exe"
 if not defined GODOT_EXE if exist "D:\Godot_v472.exe" set "GODOT_EXE=D:\Godot_v472.exe"
@@ -46,6 +58,7 @@ if errorlevel 1 (
 echo [100%%] HALFTIME_UI_TRANSITION_OK
 echo [INFO] 팝업 표시, 선수 이동 중 시작 버튼 비활성, 중복 팝업 방지를 확인했습니다.
 echo LOG=%LOG%
+echo LOG_DIRECTORY=!RUN_LOG_DIR!
 exit /b 0
 
 :fail
