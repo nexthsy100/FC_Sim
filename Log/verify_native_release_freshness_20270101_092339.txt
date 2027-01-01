@@ -1,0 +1,50 @@
+============================================================
+FC_Sim Native Release DLL Freshness Verification
+DATE=2027-01-01  9:23:39.25
+ROOT=D:\FC\FC_Sim
+============================================================
+122a701ad339557bc5571d611a010cff78760b35
+?? Log/verify_native_release_freshness_20270101_092339.txt
+[0%] FC_Sim native Windows RELEASE build starting...
+[10%] Verifying committed Open Football diagnostics source...
+[20%] Compiling native extension in RELEASE mode...
+[85%] Verifying and copying the RELEASE DLL...
+[95%] Generating Godot GDExtension configuration...
+[100%] PASS: Release DLL and GDExtension config created.
+[INFO] RELEASE_DLL=D:\FC\FC_Sim\native\..\dll\fc_sim_native.dll
+[INFO] GDEXTENSION=D:\FC\FC_Sim\native\..\dll\fc_sim_native.gdextension
+[INFO] LOG=D:\FC\FC_Sim\native\..\Log\native_build_windows.txt
+BUILT_DLL=D:\FC\FC_Sim\native\target\release\fc_sim_native.dll
+PROJECT_DLL=D:\FC\FC_Sim\dll\fc_sim_native.dll
+BUILT_SHA256=0C86F2EA99250CF60F1B1CC6A0513B3D31A26BEB677C988D4BFAECC4A0BB22E4
+PROJECT_SHA256=0C86F2EA99250CF60F1B1CC6A0513B3D31A26BEB677C988D4BFAECC4A0BB22E4
+[0%] FC_SIM_NATIVE_DLL_RUNTIME_VERIFICATION
+ROOT=D:\FC\FC_Sim
+LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20270101_092825.txt
+[10%] CHECK_GODOT
+GODOT=D:\godot\Godot_v472.exe
+[20%] CHECK_NATIVE_FILES
+[45%] RUN_ISOLATED_GODOT_NATIVE_PROBE
+COMMAND="D:\godot\Godot_v472.exe" --headless --path "D:\FC\FC_Sim" --script res://scripts/systems/native_extension_smoke.gd
+[INFO] Runs only the native extension probe; does not load the main scene or simulate a match.
+[80%] VERIFY_NATIVE_LOAD_MARKER
+[90%] VERIFY_EXPECTED_BUILD_IDENTITY
+[100%] PASS: Expected Release DLL loaded and runtime probe completed.
+EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261230_SAVE_PATH_DIAGNOSTICS_13
+STAGE=COMPLETE
+EXIT_CODE=0
+LOG=D:\FC\FC_Sim\Log\verify_native_dll_runtime_20270101_092825.txt
+----- NATIVE LOAD RESULT -----
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261230_SAVE_PATH_DIAGNOSTICS_13 integration=GDExtension loaded; Open Football core linked
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20261230_SAVE_PATH_DIAGNOSTICS_13 integration=GDExtension loaded; Open Football core linked
+[FC_SIM_NATIVE_SMOKE] PASS
+----- END RESULT -----
+
+SOURCE_COMMIT:
+122a701ad339557bc5571d611a010cff78760b35
+BUILT_SHA256=0C86F2EA99250CF60F1B1CC6A0513B3D31A26BEB677C988D4BFAECC4A0BB22E4
+PROJECT_SHA256=0C86F2EA99250CF60F1B1CC6A0513B3D31A26BEB677C988D4BFAECC4A0BB22E4
+DLL_HASH_MATCH=PASS
+GODOT_NATIVE_RUNTIME=PASS
+OVERALL_RESULT=PASS
+EXIT_CODE=0
