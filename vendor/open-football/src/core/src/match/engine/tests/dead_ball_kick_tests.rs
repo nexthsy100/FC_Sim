@@ -303,9 +303,9 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
     let outcome = 'kick: {
         for t in 0..4_000 + PassOriginRestart::Penalty.set_routine_ticks() as u32 {
             tick(&mut field, &mut context);
-            if context.score.home_team.get() > home_goals {
-                break 'kick Outcome::Goal;
-            }
+            // Observe the live keeper state before a goal can terminate the
+            // loop: goal/restart processing may replace the keeper action in
+            // the same tick that the ball crosses the goal line.
             if struck_z.is_none() {
                 struck_z = field
                     .ball
@@ -332,6 +332,9 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
             }
             if crossed.is_none() && field.ball.position.x >= KEEPER_PLANE {
                 crossed = Some(field.ball.position.y);
+            }
+            if context.score.home_team.get() > home_goals {
+                break 'kick Outcome::Goal;
             }
             if touched_at.is_none() && field.ball.last_touch_player_id == Some(keeper) {
                 touched_at = Some(t);
