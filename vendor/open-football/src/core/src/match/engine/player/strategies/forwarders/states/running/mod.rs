@@ -539,6 +539,16 @@ impl ForwardRunningState {
                         ForwardCensus::note_pass_site(ctx, FwdRequest::PassAfterHold);
                         return Some(StateChangeResult::with_forward_state(ForwardState::Passing));
                     }
+                    // The ordinary STALL exit runs at the bottom of this tree,
+                    // but wide_and_pass can divert into Dribbling before it and
+                    // later return to Running with the same possession hash.
+                    // Bound a repeatedly declined shot here so that a long
+                    // dribble-state cycle cannot preserve this Hold indefinitely.
+                    if Self::shot_hold_patience_expired(Self::on_the_ball(ctx)) {
+                        #[cfg(feature = "match-logs")]
+                        ForwardCensus::note_pass_site(ctx, FwdRequest::PassOther);
+                        return Some(StateChangeResult::with_forward_state(ForwardState::Passing));
+                    }
                     // Stay in Running — keep dribbling toward goal.
                     // Don't return None unconditionally: fall through
                     // to PRIO 0.6 / 0.8 below so close-range or
@@ -862,6 +872,10 @@ impl ForwardRunningState {
     /// got it, whatever state he was in then.
     fn on_the_ball(ctx: &StateProcessingContext) -> u32 {
         ctx.tick_context.ball.ownership_duration
+    }
+
+    fn shot_hold_patience_expired(ownership_ticks: u32) -> bool {
+        ownership_ticks > Self::HOLD_PATIENCE
     }
 
     fn just_received(ctx: &StateProcessingContext) -> bool {
@@ -1609,5 +1623,17 @@ impl ForwardRunningState {
             })
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(t, _)| t)
+    }
+}
+
+
+#[cfg(test)]
+mod shot_hold_patience_tests {
+    use super::ForwardRunningState;
+
+    #[test]
+    fn a_declined_shot_is_released_after_six_seconds_on_the_ball() {
+        assert!(!ForwardRunningState::shot_hold_patience_expired(600));
+        assert!(ForwardRunningState::shot_hold_patience_expired(601));
     }
 }
