@@ -300,9 +300,32 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
     let mut dive: Option<f32> = None;
     let mut touched_at: Option<u32> = None;
     let mut keeper_at_plane: Option<(f32, bool, bool, f32)> = None;
+    // Keep a durable observation of every committed keeper action. The
+    // engine can complete a goal and reset the keeper inside game_tick(),
+    // before this test regains control; reading only the post-tick state
+    // then loses an action that was genuinely planned and launched.
+    let mut keeper_action_seen: Option<(bool, f32)> = None;
     let outcome = 'kick: {
         for t in 0..4_000 + PassOriginRestart::Penalty.set_routine_ticks() as u32 {
+            if let Some(action) = field
+                .get_player(keeper)
+                .and_then(|k| k.keeper_motion.and_then(|motion| motion.action))
+            {
+                keeper_action_seen = Some((
+                    keeper_action_seen.is_some_and(|(launched, _)| launched) || action.launched,
+                    action.target.y,
+                ));
+            }
             tick(&mut field, &mut context);
+            if let Some(action) = field
+                .get_player(keeper)
+                .and_then(|k| k.keeper_motion.and_then(|motion| motion.action))
+            {
+                keeper_action_seen = Some((
+                    keeper_action_seen.is_some_and(|(launched, _)| launched) || action.launched,
+                    action.target.y,
+                ));
+            }
             // Observe the live keeper state before a goal can terminate the
             // loop: goal/restart processing may replace the keeper action in
             // the same tick that the ball crosses the goal line.
@@ -322,12 +345,16 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
                 && let Some(k) = field.get_player(keeper)
                 && field.ball.position.x >= k.position.x
             {
-                let action = k.keeper_motion.and_then(|motion| motion.action);
+                let action = k
+                    .keeper_motion
+                    .and_then(|motion| motion.action)
+                    .map(|action| (action.launched, action.target.y))
+                    .or(keeper_action_seen);
                 keeper_at_plane = Some((
                     k.position.y,
                     action.is_some(),
-                    action.is_some_and(|action| action.launched),
-                    action.map_or(k.position.y, |action| action.target.y),
+                    action.is_some_and(|(launched, _)| launched),
+                    action.map_or(k.position.y, |(_, target_y)| target_y),
                 ));
             }
             if crossed.is_none() && field.ball.position.x >= KEEPER_PLANE {
@@ -368,17 +395,13 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
         keeper_action_launched,
         keeper_action_target_y,
     ) = keeper_at_plane.unwrap_or_else(|| {
-        field
-            .get_player(keeper)
-            .map_or((goal_y, false, false, goal_y), |k| {
-                let action = k.keeper_motion.and_then(|motion| motion.action);
-                (
-                    k.position.y,
-                    action.is_some(),
-                    action.is_some_and(|action| action.launched),
-                    action.map_or(k.position.y, |action| action.target.y),
-                )
-            })
+        let keeper_y = field.get_player(keeper).map_or(goal_y, |k| k.position.y);
+        (
+            keeper_y,
+            keeper_action_seen.is_some(),
+            keeper_action_seen.is_some_and(|(launched, _)| launched),
+            keeper_action_seen.map_or(keeper_y, |(_, target_y)| target_y),
+        )
     });
     Kick {
         outcome,
