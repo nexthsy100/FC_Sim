@@ -1289,6 +1289,11 @@ func _log_live_motion_diagnostics(snapshot: Dictionary) -> void:
 	# detailed speed line remains limited to once per wall second.
 	var native_meters_per_unit := 0.125
 	var now_ms := Time.get_ticks_msec()
+	var match_phase := _get_match_phase(snapshot)
+	if match_phase != "FIRST_HALF" and match_phase != "SECOND_HALF":
+		_reset_motion_diagnostics_for_non_play_phase()
+		_motion_diag_last_wall_ms = 0
+		return
 	_detect_full_pitch_freeze(snapshot, now_ms)
 	if _motion_diag_last_wall_ms > 0 and now_ms - _motion_diag_last_wall_ms < 1000:
 		return
