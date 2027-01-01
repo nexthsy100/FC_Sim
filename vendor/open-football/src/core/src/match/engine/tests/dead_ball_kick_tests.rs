@@ -27,6 +27,7 @@ use std::env::var;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::ops::Range;
+use std::sync::{Arc, Mutex};
 use std::thread;
 
 const WIDTH: f32 = 840.0;
@@ -56,6 +57,9 @@ struct Kick {
     /// to: -1, 0 (central), +1.
     ball_side: i32,
     dive_side: Option<i32>,
+    keeper_y_at_keeper_plane: f32,
+    keeper_action_launched: bool,
+    keeper_action_target_y: f32,
 }
 
 fn keeper_of(field: &MatchField, team_id: u32) -> u32 {
@@ -187,6 +191,58 @@ fn record_batch_result(test: &str, samples: u64, metrics: &str) {
     }
 }
 
+
+/// Records a real completed engine sample. The mutex serializes both the
+/// count and file write, so parallel penalty workers cannot reorder or
+/// duplicate progress rows. The BAT polls this file without enabling
+/// `--nocapture`, keeping match diagnostics out of the console.
+struct SampleProgress {
+    test: &'static str,
+    total: u64,
+    completed: Mutex<u64>,
+    file: Option<Mutex<std::fs::File>>,
+}
+
+impl SampleProgress {
+    fn new(test: &'static str, total: u64) -> Self {
+        let file = var("FC_SIM_EVENT_TEST_PROGRESS_FILE")
+            .ok()
+            .and_then(|path| {
+                OpenOptions::new()
+                    .create(true)
+                    .truncate(true)
+                    .write(true)
+                    .open(path)
+                    .ok()
+            })
+            .map(Mutex::new);
+        if let Some(file) = &file {
+            let mut file = file.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let _ = writeln!(file, "{test}|0|{total}");
+            let _ = file.flush();
+        }
+        Self {
+            test,
+            total,
+            completed: Mutex::new(0),
+            file,
+        }
+    }
+
+    fn complete(&self) {
+        let mut completed = self
+            .completed
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        *completed += 1;
+        if let Some(file) = &self.file {
+            let mut file = file.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let _ = writeln!(file, "{}|{}|{}", self.test, *completed, self.total);
+            let _ = file.flush();
+        }
+    }
+}
+
 fn pitch(level: f32, seed: u64) -> (MatchField, MatchContext) {
     let home = levelled(1, 100, level);
     let away = levelled(2, 300, level);
@@ -240,6 +296,7 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
     let mut crossed: Option<f32> = None;
     let mut dive: Option<f32> = None;
     let mut touched_at: Option<u32> = None;
+    let mut keeper_at_plane: Option<(f32, bool, f32)> = None;
     let outcome = 'kick: {
         for t in 0..4_000 + PassOriginRestart::Penalty.set_routine_ticks() as u32 {
             tick(&mut field, &mut context);
@@ -257,6 +314,17 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
             }
             if struck_z.is_none() {
                 continue;
+            }
+            if keeper_at_plane.is_none()
+                && let Some(k) = field.get_player(keeper)
+                && field.ball.position.x >= k.position.x
+            {
+                let action = k.keeper_motion.and_then(|motion| motion.action);
+                keeper_at_plane = Some((
+                    k.position.y,
+                    action.is_some_and(|action| action.launched),
+                    action.map_or(k.position.y, |action| action.target.y),
+                ));
             }
             if crossed.is_none() && field.ball.position.x >= KEEPER_PLANE {
                 crossed = Some(field.ball.position.y);
@@ -287,6 +355,17 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
         Outcome::Unresolved
     };
     let offset = crossed.map_or(0.0, |y| y - goal_y);
+    let (keeper_y_at_keeper_plane, keeper_action_launched, keeper_action_target_y) =
+        keeper_at_plane.unwrap_or_else(|| {
+            field.get_player(keeper).map_or((goal_y, false, goal_y), |k| {
+                let action = k.keeper_motion.and_then(|motion| motion.action);
+                (
+                    k.position.y,
+                    action.is_some_and(|action| action.launched),
+                    action.map_or(k.position.y, |action| action.target.y),
+                )
+            })
+        });
     Kick {
         outcome,
         on_frame: crossed.is_some()
@@ -294,6 +373,9 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
             && struck_z.is_some_and(|z| z < CROSSBAR),
         ball_side: side_of(offset),
         dive_side: dive.map(|d| side_of(d - goal_y)),
+        keeper_y_at_keeper_plane,
+        keeper_action_launched,
+        keeper_action_target_y,
     }
 }
 
@@ -314,20 +396,31 @@ struct Census {
     central_scored: u32,
     /// Kicks the keeper stayed in the middle for, wherever the ball went.
     stayed: u32,
+    /// Samples where the keeper's dive action had launched by his plane.
+    keeper_action_launched: u32,
+    /// Samples where his lateral position changed by more than half a unit.
+    keeper_moved: u32,
+    keeper_y_shift_total: f32,
 }
 
 impl Census {
     /// Every kick is its own match, so they are played four at a time.
-    fn of(level: f32, seeds: Range<u64>) -> Self {
+    fn of(level: f32, seeds: Range<u64>, test: &'static str) -> Self {
         let seeds: Vec<u64> = seeds.collect();
+        let progress = Arc::new(SampleProgress::new(test, seeds.len() as u64));
         let kicks: Vec<Kick> = thread::scope(|scope| {
             let workers: Vec<_> = seeds
                 .chunks(seeds.len().div_ceil(4))
                 .map(|chunk| {
+                    let progress = Arc::clone(&progress);
                     scope.spawn(move || {
                         chunk
                             .iter()
-                            .map(|seed| take_penalty(level, 0x9E4A_0000 + seed))
+                            .map(|seed| {
+                                let kick = take_penalty(level, 0x9E4A_0000 + seed);
+                                progress.complete();
+                                kick
+                            })
                             .collect::<Vec<_>>()
                     })
                 })
@@ -342,6 +435,10 @@ impl Census {
             let scored = kick.outcome == Outcome::Goal;
             c.kicks += 1;
             c.stayed += (kick.dive_side == Some(0)) as u32;
+            c.keeper_action_launched += kick.keeper_action_launched as u32;
+            let y_shift = (kick.keeper_y_at_keeper_plane - HEIGHT * 0.5).abs();
+            c.keeper_moved += (y_shift > 0.5) as u32;
+            c.keeper_y_shift_total += y_shift;
             match kick.outcome {
                 Outcome::Goal => c.goals += 1,
                 Outcome::Saved => c.saved += 1,
@@ -381,6 +478,7 @@ fn nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick() {
     // From the kickoff shape nobody is in the area at the award. The
     // restart staging pass snaps the taker and all legal stations before
     // the penalty is handed over.
+    let progress = SampleProgress::new("nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick", 1);
     let (mut field, mut context) = pitch(14.0, 0x9E4A_0006);
     assert_eq!(
         award(&mut field, &mut context, PENALTY_FOUL),
@@ -412,17 +510,20 @@ fn nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick() {
         RestartShape::formed(origin, &field.players, taker, spot, WIDTH, HEIGHT),
         "taker {taker_id} at {spot:?}, inside: {inside:?}"
     );
+    progress.complete();
 }
 
 #[test]
 fn penalties_go_in_about_four_times_in_five() {
-    let c = Census::of(14.0, 0..80);
+    let c = Census::of(14.0, 0..80, "penalties_go_in_about_four_times_in_five");
     record_batch_result(
         "penalties_go_in_about_four_times_in_five",
         c.kicks as u64,
         &format!(
-            "goals={};saved={};missed={};unresolved={};on_frame={}",
-            c.goals, c.saved, c.missed, c.unresolved, c.on_frame
+            "goals={};saved={};missed={};unresolved={};on_frame={};keeper_action_launched={};keeper_moved={};keeper_y_shift_total={:.2};right_way_saved={}",
+            c.goals, c.saved, c.missed, c.unresolved, c.on_frame,
+            c.keeper_action_launched, c.keeper_moved, c.keeper_y_shift_total,
+            c.right_way - c.scored_right_way
         ),
     );
     assert_eq!(c.unresolved, 0, "{c:#?}");
@@ -445,7 +546,7 @@ fn penalty_census() {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(14.0);
-    let c = Census::of(level, 0..300);
+    let c = Census::of(level, 0..300, "penalty_census");
     println!("{c:#?}");
     println!(
         "conversion {:.1}%  saved {:.1}%  missed {:.1}%  on frame {:.1}%  stayed central {:.1}%",
@@ -545,8 +646,10 @@ struct FreeKickCensus {
 }
 
 impl FreeKickCensus {
-    fn of(level: f32, seeds: Range<u64>) -> Self {
+    fn of(level: f32, seeds: Range<u64>, test: &'static str) -> Self {
         let mut c = Self::default();
+        let total = seeds.clone().count() as u64;
+        let progress = SampleProgress::new(test, total);
         for seed in seeds {
             c.kicks += 1;
             match take_free_kick(level, 0x9E4A_0000 + seed) {
@@ -557,6 +660,7 @@ impl FreeKickCensus {
                 FreeKick::Goal => c.goals += 1,
                 FreeKick::Unresolved => c.unresolved += 1,
             }
+            progress.complete();
         }
         c
     }
@@ -577,7 +681,7 @@ fn free_kick_census() {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(14.0);
-    let c = FreeKickCensus::of(level, 0..2_000);
+    let c = FreeKickCensus::of(level, 0..2_000, "free_kick_census");
     println!(
         "level {level}: {} kicks, shot {:.1}%  |  of shots: blocked {:.1}%  saved {:.1}%  missed {:.1}%  goal {:.1}%  |  unresolved {}",
         c.kicks,
@@ -592,7 +696,7 @@ fn free_kick_census() {
 
 #[test]
 fn a_free_kick_is_struck_or_played_and_never_carried() {
-    let c = FreeKickCensus::of(14.0, 0..30);
+    let c = FreeKickCensus::of(14.0, 0..30, "a_free_kick_is_struck_or_played_and_never_carried");
     record_batch_result(
         "a_free_kick_is_struck_or_played_and_never_carried",
         c.kicks as u64,
@@ -617,6 +721,7 @@ fn the_wall_stands_off_a_free_kick_until_it_is_kicked() {
         award(&mut field, &mut context, FREE_KICK_FOUL),
         PassOriginRestart::DirectFreeKick
     );
+    let progress = SampleProgress::new("the_wall_stands_off_a_free_kick_until_it_is_kicked", 1);
     let spot = Vector3::new(WIDTH - FREE_KICK_FOUL, HEIGHT * 0.5, 0.0);
     let mut handed = false;
     for _ in 0..4_000 + PassOriginRestart::DirectFreeKick.set_routine_ticks() {
@@ -639,6 +744,7 @@ fn the_wall_stands_off_a_free_kick_until_it_is_kicked() {
         .map(|p| p.id)
         .collect();
     assert!(inside.is_empty(), "inside 9.15 m at the kick: {inside:?}");
+    progress.complete();
 }
 
 /// What became of a corner in the six seconds after it was kicked.
@@ -824,16 +930,11 @@ struct CornerCensus {
 }
 
 impl CornerCensus {
-    fn of(level: f32, seeds: Range<u64>) -> Self {
+    fn of(level: f32, seeds: Range<u64>, test: &'static str) -> Self {
         let mut c = Self::default();
         let total = seeds.clone().count() as u64;
-        // Optional progress file used by the local regression BAT. Keep this
-        // out of stdout so normal Rust test output remains quiet.
-        let progress_file = var("FC_CORNER_PROGRESS_FILE").ok();
-        if let Some(path) = progress_file.as_deref() {
-            let _ = std::fs::write(path, format!("completed=0 total={total}"));
-        }
-        for (index, seed) in seeds.enumerate() {
+        let progress = SampleProgress::new(test, total);
+        for seed in seeds {
             let corner = take_corner(level, 0x9E4A_0000 + seed);
             c.corners += 1;
             c.kicked += corner.kicked as u32;
@@ -856,12 +957,7 @@ impl CornerCensus {
                 c.by_routine[slot].0 += 1;
                 c.by_routine[slot].1 += corner.shot as u32;
             }
-            let completed = index as u64 + 1;
-            if completed % 25 == 0 || completed == total {
-                if let Some(path) = progress_file.as_deref() {
-                    let _ = std::fs::write(path, format!("completed={completed} total={total}"));
-                }
-            }
+            progress.complete();
         }
         c
     }
@@ -878,7 +974,7 @@ fn corner_census() {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(14.0);
-    let c = CornerCensus::of(level, 0..1_000);
+    let c = CornerCensus::of(level, 0..1_000, "corner_census");
     println!(
         "level {level}: {} corners, kicked {:.1}%, lofted {:.1}%  |  first contact: attacker {:.1}%  defender {:.1}%  keeper {:.1}%  |  shot {:.1}%  blocked {:.1}%  saved {:.1}%  goal {:.1}%",
         c.corners,
@@ -905,9 +1001,12 @@ fn corner_census() {
 
 #[test]
 fn corner_first_contact_timing_diagnostic() {
-    let samples: Vec<CornerPhase> = (0..24)
-        .map(|seed| take_corner(14.0, 0x9E4A_0000 + seed))
-        .collect();
+    let progress = SampleProgress::new("corner_first_contact_timing_diagnostic", 24);
+    let mut samples = Vec::with_capacity(24);
+    for seed in 0..24 {
+        samples.push(take_corner(14.0, 0x9E4A_0000 + seed));
+        progress.complete();
+    }
     let attacker = samples.iter().filter(|p| p.attacker_first).count();
     let defender = samples.iter().filter(|p| p.defender_first).count();
     let keeper = samples.iter().filter(|p| p.keeper_first).count();
@@ -996,7 +1095,7 @@ fn corner_first_contact_timing_diagnostic() {
 
 #[test]
 fn a_corner_is_kicked_by_its_taker_and_delivered_into_the_box() {
-    let c = CornerCensus::of(14.0, 0..24);
+    let c = CornerCensus::of(14.0, 0..24, "a_corner_is_kicked_by_its_taker_and_delivered_into_the_box");
     record_batch_result(
         "a_corner_is_kicked_by_its_taker_and_delivered_into_the_box",
         c.corners as u64,
@@ -1014,7 +1113,7 @@ fn a_corner_is_kicked_by_its_taker_and_delivered_into_the_box() {
 fn corners_bring_shots_without_the_keeper_owning_the_box() {
     // Keep each regression round to 30 corners; five fresh-seed rounds
     // accumulate 150 corners before applying the statistical thresholds.
-    let c = CornerCensus::of(14.0, 0..30);
+    let c = CornerCensus::of(14.0, 0..30, "corners_bring_shots_without_the_keeper_owning_the_box");
     record_batch_result(
         "corners_bring_shots_without_the_keeper_owning_the_box",
         c.corners as u64,
