@@ -1002,9 +1002,8 @@ func _start_second_half_from_ui() -> void:
 
 func _handle_live_snapshot(snapshot: Dictionary) -> void:
 	if bool(snapshot.get("half_time_waiting", false)) and not _half_time_waiting_ui:
-		# _begin_half_time_ui performs the relocation immediately and renders
-		# its authoritative post-snap snapshot. Do not overwrite it with the
-		# stale pre-relocation half-time snapshot passed into this handler.
+		# Create the halftime presentation first, then request the native
+		# relocation using the active live-session ID.
 		_begin_half_time_ui()
 		_advance_half_time_relocation()
 		_log_live_motion_diagnostics(snapshot)
