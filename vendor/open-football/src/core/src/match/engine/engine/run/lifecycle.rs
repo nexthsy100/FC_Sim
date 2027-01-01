@@ -1998,6 +1998,7 @@ mod halftime_relocation_tests {
     #[test]
     fn second_half_is_blocked_until_all_players_arrive_and_only_starts_once() {
         let mut session = halftime_session();
+        assert_eq!(session.snapshot().match_phase, "FIRST_HALF");
         assert!(
             !session.start_second_half(),
             "cannot start while players are still moving"
