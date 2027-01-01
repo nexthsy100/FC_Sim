@@ -6124,6 +6124,6 @@ mod shot_outcome_log_capture_policy_tests {
     fn live_match_shot_logs_remain_enabled_without_capture_flag() {
         let quiet_schedule = false;
         let capture_requested = false;
-        assert!(!quiet_schedule || capture_requested);
+        assert!(super::should_emit_shot_outcome_log(quiet_schedule, capture_requested));
     }
 }
