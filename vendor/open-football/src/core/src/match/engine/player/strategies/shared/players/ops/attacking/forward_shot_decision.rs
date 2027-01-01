@@ -460,8 +460,6 @@ pub mod helper_diag {
                 r.corridor, r.poise, r.pressure, r.selection, r.range_ease, r.spread,
                 r.xg, r.bar_shape, r.bar_level, r.bar_population, r.bar_unfloored,
                 r.threshold_floor
-                r.xg, r.bar_shape, r.bar_level, r.bar_population, r.bar_unfloored,
-                r.threshold_floor
             )).collect()
         }
 
