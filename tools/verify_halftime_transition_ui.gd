@@ -52,6 +52,39 @@ func _run() -> void:
 		quit(1)
 		return
 
-	print("HALFTIME_UI_TRANSITION_OK dialog_visible=true start_button_disabled=true duplicate_guard=true")
+	# The four lifecycle phases must remain distinct in the native snapshot contract.
+	for phase in ["FIRST_HALF", "HALF_TIME", "SECOND_HALF", "FULL_TIME"]:
+		var resolved_phase := str(screen.call("_get_match_phase", {"match_phase": phase}))
+		if resolved_phase != phase:
+			push_error("[HALFTIME_UI_TEST] Match phase changed: expected=%s actual=%s" % [phase, resolved_phase])
+			quit(1)
+			return
+
+	# Halftime and fulltime are not active-play windows. They must clear any
+	# pending stall timers so relocation/final presentation cannot emit a
+	# MatchBallStallCandidate or player-freeze candidate.
+	for phase in ["HALF_TIME", "FULL_TIME"]:
+		screen.set("_motion_diag_ball_stall_since_ms", 123)
+		screen.set("_motion_diag_ball_stall_logged", true)
+		screen.set("_motion_diag_full_freeze_since_ms", 456)
+		screen.set("_motion_diag_full_freeze_logged", true)
+		screen.set("_motion_diag_user_stall_since_ms", 789)
+		screen.set("_motion_diag_user_stall_logged", true)
+		screen.call("_detect_full_pitch_freeze", {
+			"match_phase": phase,
+			"players": [],
+			"ball": {"x": 420.0, "y": 272.5}
+		}, Time.get_ticks_msec())
+		if int(screen.get("_motion_diag_ball_stall_since_ms")) != 0 \\
+			or bool(screen.get("_motion_diag_ball_stall_logged")) \\
+			or int(screen.get("_motion_diag_full_freeze_since_ms")) != 0 \\
+			or bool(screen.get("_motion_diag_full_freeze_logged")) \\
+			or int(screen.get("_motion_diag_user_stall_since_ms")) != 0 \\
+			or bool(screen.get("_motion_diag_user_stall_logged")):
+			push_error("[HALFTIME_UI_TEST] Stall diagnostics were not reset for phase=%s" % phase)
+			quit(1)
+			return
+
+	print("HALFTIME_UI_TRANSITION_OK dialog_visible=true start_button_disabled=true duplicate_guard=true lifecycle_phases=4 halftime_fulltime_stall_suppression=true")
 	screen.queue_free()
 	quit(0)
