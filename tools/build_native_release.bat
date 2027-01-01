@@ -45,7 +45,7 @@ set "STAGE=VERIFY_NATIVE_SOURCE_IDENTITY_AND_GOAL_KICK_DIAGNOSTICS"
 findstr /L /C:"%EXPECTED_BUILD%" "%PROJECT%\native\src\lib.rs" >nul
 if errorlevel 1 (
   set "EXIT_CODE=1"
-  set "CAUSE=Native source build identity does not match the current EPL 2025-26 shot calibration revision"
+  set "CAUSE=Native source build identity does not match the FC Sim shot-volume and hold-patience revision"
   goto :failed
 )
 findstr /L /C:"[GoalKickPhaseDiag]" "%PROJECT%\vendor\open-football\src\core\src\match\engine\ball\ball\restarts\restart.rs" >nul
