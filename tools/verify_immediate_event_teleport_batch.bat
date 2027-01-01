@@ -99,6 +99,27 @@ if not "!RUN_COUNT!"=="!EXPECTED_MODULE_RUNS!" goto :fail
 echo [4/5] Verify all event teleport regression runs
 >>"%LOG%" echo STATISTICAL_SEED_ROUNDS=!ROUND_TOTAL!
 >>"%LOG%" echo STATISTICAL_SEED_STEP=100000
+for /L %%R in (1,1,!ROUND_TOTAL!) do (
+    findstr /l /x /c:"ROUND_%%R_RESULT=PASS" "%LOG%" >nul
+    if errorlevel 1 (
+        >>"%LOG%" echo [FAIL] ROUND_RESULT_MISSING=%%R
+        set "FAILED=1"
+        goto :fail
+    )
+    if "!ROUND_TOTAL!"=="1" (
+        set "EXPECTED_OFFSET=0"
+    ) else (
+        set /a EXPECTED_OFFSET=%%R*100000
+    )
+    findstr /l /c:"[ROUND %%R/!ROUND_TOTAL!] START SEED_OFFSET=!EXPECTED_OFFSET!" "%LOG%" >nul
+    if errorlevel 1 (
+        >>"%LOG%" echo [FAIL] ROUND_SEED_OFFSET_MISMATCH ROUND=%%R EXPECTED=!EXPECTED_OFFSET!
+        set "FAILED=1"
+        goto :fail
+    )
+)
+>>"%LOG%" echo ROUND_RESULT_AND_SEED_OFFSET_CHECK=PASS
+
 
 echo [5/5] Rebuild Windows Release DLL, verify hashes, and load it in Godot 4.7.2
 call tools\verify_native_release_freshness.bat >>"%LOG%" 2>&1
