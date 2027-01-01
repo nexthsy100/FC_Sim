@@ -307,9 +307,10 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
     let mut keeper_action_seen: Option<(bool, f32)> = None;
     let outcome = 'kick: {
         for t in 0..4_000 + PassOriginRestart::Penalty.set_routine_ticks() as u32 {
-            if let Some(action) = field
-                .get_player(keeper)
-                .and_then(|k| k.keeper_motion.and_then(|motion| motion.action))
+            if struck_z.is_some()
+                && let Some(action) = field
+                    .get_player(keeper)
+                    .and_then(|k| k.keeper_motion.and_then(|motion| motion.action))
             {
                 keeper_action_seen = Some((
                     keeper_action_seen.is_some_and(|(launched, _)| launched) || action.launched,
@@ -317,15 +318,6 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
                 ));
             }
             tick(&mut field, &mut context);
-            if let Some(action) = field
-                .get_player(keeper)
-                .and_then(|k| k.keeper_motion.and_then(|motion| motion.action))
-            {
-                keeper_action_seen = Some((
-                    keeper_action_seen.is_some_and(|(launched, _)| launched) || action.launched,
-                    action.target.y,
-                ));
-            }
             // Observe the live keeper state before a goal can terminate the
             // loop: goal/restart processing may replace the keeper action in
             // the same tick that the ball crosses the goal line.
@@ -337,6 +329,16 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
             }
             if dive.is_none() {
                 dive = field.get_player(keeper).and_then(|k| k.dive_aim);
+            }
+            if struck_z.is_some()
+                && let Some(action) = field
+                    .get_player(keeper)
+                    .and_then(|k| k.keeper_motion.and_then(|motion| motion.action))
+            {
+                keeper_action_seen = Some((
+                    keeper_action_seen.is_some_and(|(launched, _)| launched) || action.launched,
+                    action.target.y,
+                ));
             }
             if struck_z.is_none() {
                 continue;
