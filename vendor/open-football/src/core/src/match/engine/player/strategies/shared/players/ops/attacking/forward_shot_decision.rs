@@ -6565,11 +6565,13 @@ impl ShotBarPopulation {
 ///
 /// 0.820 rather than 0.840 because the 200-match realism batch read 2.305
 /// goals at 0.840, on the band's floor.
-// EPL 2025-26 target: 12.505 shots per team per match.
-// Existing measured curve: 0.840 -> 13.2 and 0.880 -> 11.5 shots/team.
-// Linear interpolation gives 0.856; slider precision rounds to 0.855.
-// This changes shot selection volume only; execution calibration is separate.
-const SHOT_BAR_BASE: f32 = 0.855;
+// FC_Sim 30-match baseline (2027-01-02): 3.8 actual shots per match.
+// Re-scoring the 1,287 captured unique opportunities at 0.650 approves
+// 164 opportunities versus 98 at 0.855 (12.7% versus 7.6%). The additional
+// approvals remain concentrated in the 7.5-23 m bands; only 3 of 760
+// opportunities beyond 23 m clear the bar. This changes selection volume,
+// not shot execution, xG, goalkeeper or accuracy calibration.
+const SHOT_BAR_BASE: f32 = 0.650;
 const SHOT_BAR_MIN: f32 = 0.500;
 const SHOT_BAR_MAX: f32 = 1.200;
 
@@ -8456,8 +8458,8 @@ mod fc_sim_shot_bar_config_tests {
     }
 
     #[test]
-    fn default_fc_sim_bar_uses_epl_2025_26_volume_calibration() {
-        assert!((SHOT_BAR_BASE - 0.855).abs() < 1e-6);
+    fn default_fc_sim_bar_uses_fc_sim_30_match_opportunity_calibration() {
+        assert!((SHOT_BAR_BASE - 0.650).abs() < 1e-6);
     }
 
     #[test]
