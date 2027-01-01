@@ -75,12 +75,15 @@ func _run() -> void:
 			"players": [],
 			"ball": {"x": 420.0, "y": 272.5}
 		}, Time.get_ticks_msec())
-		if int(screen.get("_motion_diag_ball_stall_since_ms")) != 0 \
-			or bool(screen.get("_motion_diag_ball_stall_logged")) \
-			or int(screen.get("_motion_diag_full_freeze_since_ms")) != 0 \
-			or bool(screen.get("_motion_diag_full_freeze_logged")) \
-			or int(screen.get("_motion_diag_user_stall_since_ms")) != 0 \
-			or bool(screen.get("_motion_diag_user_stall_logged")):
+		var diagnostics_were_not_reset := (
+			int(screen.get("_motion_diag_ball_stall_since_ms")) != 0
+			or bool(screen.get("_motion_diag_ball_stall_logged"))
+			or int(screen.get("_motion_diag_full_freeze_since_ms")) != 0
+			or bool(screen.get("_motion_diag_full_freeze_logged"))
+			or int(screen.get("_motion_diag_user_stall_since_ms")) != 0
+			or bool(screen.get("_motion_diag_user_stall_logged"))
+		)
+		if diagnostics_were_not_reset:
 			push_error("[HALFTIME_UI_TEST] Stall diagnostics were not reset for phase=%s" % phase)
 			quit(1)
 			return
