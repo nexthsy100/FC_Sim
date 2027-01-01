@@ -4,7 +4,9 @@ chcp 65001 >nul
 title FC_Sim Native Windows Release Build
 set "PROJECT=%~dp0.."
 set "NATIVE=%~dp0"
-set "LOG=%PROJECT%\Log\native_build_windows.txt"
+set "LOG_DIR=%~1"
+if not defined LOG_DIR set "LOG_DIR=%PROJECT%\Log"
+set "LOG=%LOG_DIR%\native_build_windows.txt"
 set "DLL_DIR=%PROJECT%\dll"
 set "STAGE=INITIALIZE"
 set "EXIT_CODE=1"
@@ -14,10 +16,15 @@ cd /d "%NATIVE%" || (
  set "CAUSE=Could not enter the native directory."
  goto :failed
 )
-if not exist "%PROJECT%\Log" mkdir "%PROJECT%\Log"
-rem Preserve the previous build log before starting a fresh fixed-name log.
+if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
+if not exist "%LOG_DIR%" (
+ set "STAGE=CREATE_LOG_DIRECTORY"
+ set "CAUSE=Could not create log directory: %LOG_DIR%"
+ goto :failed
+)
+rem Preserve the previous build log within the selected run directory.
 if exist "%LOG%" (
- set "PREVIOUS_LOG=%PROJECT%\Log\native_build_windows_previous_%RANDOM%_%RANDOM%.txt"
+ set "PREVIOUS_LOG=%LOG_DIR%\native_build_windows_previous_%RANDOM%_%RANDOM%.txt"
  copy /y "%LOG%" "!PREVIOUS_LOG!" >nul
  if errorlevel 1 (
   set "STAGE=PRESERVE_PREVIOUS_BUILD_LOG"
