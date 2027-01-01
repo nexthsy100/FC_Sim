@@ -22,12 +22,14 @@ if errorlevel 1 goto :fail
 rustfmt --check --edition 2024 "%KEEPER%" "%TEST%" >> "%LOG%" 2>&1
 if errorlevel 1 goto :fail
 
->> "%LOG%" echo [4/4] Run goalkeeper format-scope verification
-call Log\verify_keeper_format_scope.bat
-if errorlevel 1 goto :fail
+>> "%LOG%" echo [4/4] Run all 12 goalkeeper regression modules
+call Log\verify_keeper_regression.bat
+set "REGRESSION_EXIT=%ERRORLEVEL%"
+>> "%LOG%" echo REGRESSION_SCRIPT_EXIT_CODE=%REGRESSION_EXIT%
+if not "%REGRESSION_EXIT%"=="0" goto :fail
 
->> "%LOG%" echo RESULT=SCOPED_FORMAT_PASS
-echo RESULT=SCOPED_FORMAT_PASS
+>> "%LOG%" echo RESULT=SCOPED_FORMAT_AND_REGRESSION_PASS
+echo RESULT=SCOPED_FORMAT_AND_REGRESSION_PASS
 echo LOG=%LOG%
 exit /b 0
 
