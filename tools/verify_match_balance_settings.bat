@@ -32,8 +32,8 @@ echo LOG=%LOG%
 set "STAGE=CHECK_BRANCH"
 echo [10%%] CHECK_BRANCH
 for /f %%B in ('git branch --show-current 2^>nul') do set "CURRENT_BRANCH=%%B"
-if not "%CURRENT_BRANCH%"=="upgrade/open-football-2.0.0" (
- set "CAUSE=Expected upgrade/open-football-2.0.0; found %CURRENT_BRANCH%."
+if not "%CURRENT_BRANCH%"=="main" (
+ set "CAUSE=Expected main; found %CURRENT_BRANCH%."
  goto :failed
 )
 
