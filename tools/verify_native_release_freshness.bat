@@ -6,6 +6,7 @@ title FC_Sim Native Release Freshness Verification
 set "ROOT=%~dp0.."
 for %%I in ("%ROOT%") do set "ROOT=%%~fI"
 set "LOG_DIR=%ROOT%\Log"
+set "RUN_LOG_DIR=%~1"
 set "STAGE=INITIALIZE"
 set "EXIT_CODE=1"
 set "CAUSE="
@@ -16,9 +17,19 @@ cd /d "%ROOT%" || (
  goto :failed
 )
 if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
-for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
-if not defined STAMP set "STAMP=%RANDOM%_%RANDOM%"
-set "LOG=%LOG_DIR%\verify_native_release_freshness_%STAMP%.txt"
+if not defined RUN_LOG_DIR (
+ for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
+ if not defined STAMP set "STAMP=%RANDOM%_%RANDOM%"
+ set "RUN_LOG_DIR=%LOG_DIR%\%STAMP%"
+ if exist "%RUN_LOG_DIR%" set "RUN_LOG_DIR=%LOG_DIR%\%STAMP%_%RANDOM%"
+)
+if not exist "%RUN_LOG_DIR%" mkdir "%RUN_LOG_DIR%"
+if not exist "%RUN_LOG_DIR%" (
+ set "STAGE=CREATE_LOG_DIRECTORY"
+ set "CAUSE=Could not create log directory: %RUN_LOG_DIR%"
+ goto :failed
+)
+set "LOG=%RUN_LOG_DIR%\verify_native_release_freshness.txt"
 
 > "%LOG%" echo ============================================================
 >>"%LOG%" echo FC_Sim Native Release DLL Freshness Verification
@@ -37,10 +48,10 @@ git status --short >> "%LOG%" 2>&1
 
 echo [2/5] Build and copy the latest Windows RELEASE DLL
 set "STAGE=WINDOWS_RELEASE_BUILD"
-call "%ROOT%\native\build_windows.bat" >> "%LOG%" 2>&1
+call "%ROOT%\native\build_windows.bat" "%RUN_LOG_DIR%" >> "%LOG%" 2>&1
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
- set "CAUSE=native\build_windows.bat failed. See the build output in this log and Log\native_build_windows.txt."
+ set "CAUSE=native\build_windows.bat failed. See the build output in this log and %RUN_LOG_DIR%\native_build_windows.txt."
  goto :failed
 )
 
@@ -77,7 +88,7 @@ if /I not "%BUILT_SHA%"=="%PROJECT_SHA%" (
 
 echo [4/5] Verify Godot 4.7.2 loads the expected native build
 set "STAGE=GODOT_NATIVE_RUNTIME"
-call "%ROOT%\tools\verify_native_dll_runtime.bat" >> "%LOG%" 2>&1
+call "%ROOT%\tools\verify_native_dll_runtime.bat" "%RUN_LOG_DIR%" >> "%LOG%" 2>&1
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
  set "CAUSE=Godot 4.7.2 native DLL runtime verification failed. See the runtime section in this log."
@@ -97,6 +108,7 @@ git rev-parse HEAD >> "%LOG%" 2>&1
 
 echo.
 echo [PASS] Native Release DLL rebuilt, hash matched, and loaded by Godot 4.7.2.
+echo [INFO] LOG_DIRECTORY=%RUN_LOG_DIR%
 echo [INFO] LOG=%LOG%
 exit /b 0
 
