@@ -25,6 +25,9 @@ if not defined ROUND_TOTAL set "ROUND_TOTAL=1"
 if not "!ROUND_TOTAL!"=="1" if not "!ROUND_TOTAL!"=="5" (
     echo [FAIL] STAGE=ROUND_ARGUMENT EXPECTED=1_OR_5 ACTUAL=!ROUND_TOTAL!
     set "FAILED=1"
+    >>"%LOG%" echo RESULT=FAIL_ROUND_ARGUMENT
+    >>"%LOG%" echo FAILED_FLAG=!FAILED!
+    >>"%LOG%" echo EXIT_CODE=4
     exit /b 4
 )
 set /a EXPECTED_MODULE_RUNS=ROUND_TOTAL*10
