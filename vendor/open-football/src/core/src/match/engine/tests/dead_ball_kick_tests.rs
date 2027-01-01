@@ -1025,5 +1025,5 @@ fn corners_bring_shots_without_the_keeper_owning_the_box() {
     );
     // The statistical acceptance limits are applied to the combined
     // five-round census by verify_immediate_event_teleport_batch.bat.
-    // A single 100-corner round is recorded, not independently judged.
+    // A single 30-corner round is recorded, not independently judged.
 }
