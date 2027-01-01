@@ -1,0 +1,152 @@
+============================================================
+FC_Sim Immediate Event Teleport Regression Batch
+DATE=2027-01-01 16:30:23.54
+REPO=D:\FC\FC_Sim
+SAMPLE_LOG=D:\FC\FC_Sim\Log\immediate_event_samples_20270101_163023.txt
+BRANCH:
+main
+HEAD:
+5ca2942c217f34579125ec6502f356a252474bd3
+WORKTREE:
+ D Log/dead_ball_test_inventory.txt
+ D Log/fix_format_batch_01_20270101_101759.txt
+ D Log/fix_keeper_format_scope.txt
+ D Log/fix_keeper_format_scope_20270101_093650.txt
+ D Log/fix_keeper_format_scope_20270101_093939.txt
+ D Log/fix_keeper_format_scope_20270101_100029.txt
+ D Log/immediate_event_compile_errors.txt
+ D Log/immediate_event_progress_20270101_160455_case_001.txt
+ D Log/immediate_event_progress_20270101_160455_case_001_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_case_001_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_case_002.txt
+ D Log/immediate_event_progress_20270101_160455_case_002_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_case_002_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_case_003.txt
+ D Log/immediate_event_progress_20270101_160455_case_003_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_case_003_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_case_004.txt
+ D Log/immediate_event_progress_20270101_160455_case_004_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_case_004_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_case_005.txt
+ D Log/immediate_event_progress_20270101_160455_case_005_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_case_005_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_case_006.txt
+ D Log/immediate_event_progress_20270101_160455_case_006_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_case_006_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_case_007.txt
+ D Log/immediate_event_progress_20270101_160455_case_007_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_case_007_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_module_001_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_module_001_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_module_002_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_module_002_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_module_003_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_module_003_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_module_004_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_module_004_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_module_005_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_module_005_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_module_006_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_module_006_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_module_007_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_module_007_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_module_008_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_module_008_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_module_009_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_module_009_stdout.txt
+ D Log/immediate_event_progress_20270101_160455_module_010_stderr.txt
+ D Log/immediate_event_progress_20270101_160455_module_010_stdout.txt
+ D Log/immediate_event_samples_20270101_134601.txt
+ D Log/immediate_event_samples_20270101_134643.txt
+ D Log/immediate_event_samples_20270101_134723.txt
+ D Log/immediate_event_samples_20270101_134754.txt
+ D Log/immediate_event_samples_20270101_135845.txt
+ D Log/immediate_event_samples_20270101_135924.txt
+ D Log/immediate_event_samples_20270101_140919.txt
+ D Log/immediate_event_samples_20270101_141632.txt
+ D Log/immediate_event_samples_20270101_151355.txt
+ D Log/immediate_event_samples_20270101_151441.txt
+ D Log/immediate_event_samples_20270101_151520.txt
+ D Log/immediate_event_samples_20270101_153109.txt
+ D Log/immediate_event_samples_20270101_160154.txt
+ D Log/immediate_event_samples_20270101_160251.txt
+ D Log/immediate_event_samples_20270101_160346.txt
+ D Log/immediate_event_samples_20270101_160455.txt
+ D Log/native_build_windows.txt
+ D Log/native_build_windows_previous_14271_22125.txt
+ D Log/native_build_windows_previous_17198_3530.txt
+ D Log/native_build_windows_previous_19860_22227.txt
+ D Log/verify_immediate_event_teleport_20270101_134601.txt
+ D Log/verify_immediate_event_teleport_20270101_134643.txt
+ D Log/verify_immediate_event_teleport_20270101_134723.txt
+ D Log/verify_immediate_event_teleport_20270101_134754.txt
+ D Log/verify_immediate_event_teleport_20270101_135845.txt
+ D Log/verify_immediate_event_teleport_20270101_135924.txt
+ D Log/verify_immediate_event_teleport_20270101_140919.txt
+ D Log/verify_immediate_event_teleport_20270101_141632.txt
+ D Log/verify_immediate_event_teleport_20270101_151355.txt
+ D Log/verify_immediate_event_teleport_20270101_151441.txt
+ D Log/verify_immediate_event_teleport_20270101_151520.txt
+ D Log/verify_immediate_event_teleport_20270101_153109.txt
+ D Log/verify_immediate_event_teleport_20270101_160154.txt
+ D Log/verify_immediate_event_teleport_20270101_160251.txt
+ D Log/verify_immediate_event_teleport_20270101_160346.txt
+ D Log/verify_immediate_event_teleport_20270101_160455.txt
+ D Log/verify_keeper_format_scope_1-01-0-0_090211.txt
+ D Log/verify_keeper_format_scope_1-01-0-0_090257.txt
+ D Log/verify_keeper_format_scope_1-01-0-0_090414.txt
+ D Log/verify_keeper_format_scope_20270101_093651.txt
+ D Log/verify_keeper_format_scope_20270101_093940.txt
+ D Log/verify_keeper_format_scope_20270101_100031.txt
+ D Log/verify_keeper_regression_20270101_083036.txt
+ D Log/verify_keeper_regression_20270101_084701.txt
+ D Log/verify_keeper_regression_20270101_090733.txt
+ D Log/verify_keeper_regression_20270101_093957.txt
+ D Log/verify_keeper_regression_20270101_100052.txt
+ D Log/verify_native_dll_runtime_20270101_092825.txt
+ D Log/verify_native_dll_runtime_20270101_095013.txt
+ D Log/verify_native_dll_runtime_20270101_101023.txt
+ D Log/verify_native_dll_runtime_20270101_161822.txt
+ D Log/verify_native_release_freshness_20270101_092339.txt
+ D Log/verify_native_release_freshness_20270101_094549.txt
+ D Log/verify_native_release_freshness_20270101_100554.txt
+ D Log/verify_native_release_freshness_20270101_161420.txt
+ D Log/verify_rust_environment_20270101_084143.txt
+?? Log/immediate_event_samples_20270101_163023.txt
+?? Log/verify_immediate_event_teleport_20270101_163023.txt
+C:\Users\nexthsyHOME\.cargo\bin\cargo.exe
+C:\Users\nexthsyHOME\.cargo\bin\rustfmt.exe
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-pc-windows-msvc
+release: 1.100.1
+LLVM version: 23.1.5
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+RUSTFMT_CHECK_EXIT_CODE=0
+
+================= ROUND 1/1 SEED_OFFSET=0 =================
+[001/10] [START] ROUND=1 MODULE=goal_celebration_tests
+
+running 6 tests
+test r#match::engine::tests::goal_celebration_tests::a_defender_who_turns_it_into_his_own_net_scores_an_own_goal ... ok
+test r#match::engine::tests::goal_celebration_tests::a_goal_at_the_whistle_restarts_cleanly_without_a_pending_cutscene ... ok
+test r#match::engine::tests::goal_celebration_tests::a_goal_leaves_the_ball_in_the_net_not_on_the_line ... ok
+test r#match::engine::tests::goal_celebration_tests::a_goal_restarts_immediately_on_the_same_event ... ok
+test r#match::engine::tests::goal_celebration_tests::immediate_goal_restart_preserves_the_match_rng_stream ... ok
+test r#match::engine::tests::goal_celebration_tests::after_the_change_of_ends_an_own_goal_is_still_one_and_a_goal_still_a_goal ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 7452 filtered out; finished in 1.27s
+
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 36s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+[MODULE goal_celebration_tests] [FAIL] CARGO_EXIT_CODE=
+[001/10] MODULE_goal_celebration_tests_EXIT_CODE=0
+[001/10] [FAIL] ROUND=1 MODULE=goal_celebration_tests RUNNER_RESULT_MISSING
+RESULT=IMMEDIATE_EVENT_TELEPORT_BATCH_FAIL
+FAILED_FLAG=0
+RUN_COUNT=1
+EXIT_CODE=1

@@ -1,8 +1,0 @@
-42:error: unused import: `RefereeProfile`
-51:error: unused import: `Bench`
-57:error: unused import: `AwaitedRestart`
-63:error: methods `tick_run_out` and `replace_dead_ball` are never used
-78:error: field `settled_at` is never read
-87:error: multiple associated items are never used
-132:error: function `tick` is never used
-138:error: could not compile `core` (lib test) due to 7 previous errors

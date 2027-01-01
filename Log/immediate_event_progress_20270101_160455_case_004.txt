@@ -1,2 +1,0 @@
-the_wall_stands_off_a_free_kick_until_it_is_kicked|0|1
-the_wall_stands_off_a_free_kick_until_it_is_kicked|1|1
