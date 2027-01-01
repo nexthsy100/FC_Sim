@@ -54,9 +54,7 @@ use crate::r#match::engine::goal::GOAL_WIDTH as GOAL_MOUTH_HALF_WIDTH;
 use crate::r#match::engine::officiating::management::{
     CounterAttackThreat, Dissent, ProfessionalFoul,
 };
-use crate::r#match::engine::officiating::referee::{
-    ContactLocation, FoulCallContext,
-};
+use crate::r#match::engine::officiating::referee::{ContactLocation, FoulCallContext};
 use crate::r#match::engine::officiating::restart_shape::RestartShape;
 use crate::r#match::engine::player::injury::{InjuryCause, InjuryGrade, InjuryRisk, MatchInjury};
 #[cfg(feature = "match-logs")]
