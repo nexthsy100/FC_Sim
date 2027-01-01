@@ -967,6 +967,7 @@ struct LiveMatchEntry {
     fixture_id: String,
     seed: u64,
     finish_logged: bool,
+    last_logged_phase: String,
     balance: LiveMatchBalance,
     balance_update_pending: bool,
     balance_revision: u64,
@@ -1007,6 +1008,7 @@ fn live_snapshot_json(
         "seed": seed,
         "native_thread_id": format!("{:?}", std::thread::current().id()),
         "status": snapshot.status,
+        "match_phase": snapshot.match_phase,
         "match_clock_ms": snapshot.match_clock_ms, "period": snapshot.period,
         "home_score": snapshot.home_score, "away_score": snapshot.away_score,
         "field_width": snapshot.field_width, "field_height": snapshot.field_height,
@@ -1457,6 +1459,7 @@ impl OpenFootballRuntime {
             let entry = LiveMatchEntry {
                 session, physical_players, match_date: date, home_player_ids, away_player_ids, career_player_metadata,
                 fixture_id: fixture_id.clone(), seed: live_seed, finish_logged: false,
+                last_logged_phase: "FIRST_HALF".to_string(),
                 balance,
                 balance_update_pending: false, balance_revision: 0,
                 last_event_count,
@@ -1553,6 +1556,24 @@ impl OpenFootballRuntime {
             session.session.capture_last_ball_owner();
             let advance_elapsed_ms = advance_started.elapsed().as_millis();
             let snapshot = session.session.snapshot();
+            if snapshot.match_phase != session.last_logged_phase {
+                match snapshot.match_phase.as_str() {
+                    "HALF_TIME" => {
+                        fc_print!("[FC_SIM_LOG_PHASE] phase=FIRST_HALF_END fixture_id={} session_id={} match_clock_ms={} score={}-{}",
+                            session.fixture_id, session_id, snapshot.match_clock_ms,
+                            snapshot.home_score, snapshot.away_score);
+                        fc_print!("[FC_SIM_LOG_PHASE] phase=HALF_TIME_RELOCATION fixture_id={} session_id={} movement_complete={}",
+                            session.fixture_id, session_id, snapshot.half_time_movement_complete);
+                    }
+                    "FULL_TIME" => {
+                        fc_print!("[FC_SIM_LOG_PHASE] phase=FULL_TIME_END fixture_id={} session_id={} match_clock_ms={} score={}-{}",
+                            session.fixture_id, session_id, snapshot.match_clock_ms,
+                            snapshot.home_score, snapshot.away_score);
+                    }
+                    _ => {}
+                }
+                session.last_logged_phase = snapshot.match_phase.clone();
+            }
             if session.balance_update_pending {
                 let applied = (
                     ShotBarPopulation::fc_sim_live_shot_bar_base(),
@@ -1630,6 +1651,13 @@ impl OpenFootballRuntime {
             }
             entry.session.capture_last_ball_owner();
             let snapshot = entry.session.snapshot();
+            if snapshot.match_phase != entry.last_logged_phase {
+                if snapshot.match_phase == "SECOND_HALF" {
+                    fc_print!("[FC_SIM_LOG_PHASE] phase=SECOND_HALF_START fixture_id={} session_id={} match_clock_ms={}",
+                        entry.fixture_id, session_id, snapshot.match_clock_ms);
+                }
+                entry.last_logged_phase = snapshot.match_phase.clone();
+            }
             let (events, next_event_count) = entry.session.match_events_since(entry.last_event_count);
             entry.last_event_count = next_event_count;
             Ok(live_snapshot_json(session_id as u64, &entry.fixture_id, entry.seed, snapshot, events))
