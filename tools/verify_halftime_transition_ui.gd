@@ -17,7 +17,7 @@ func _run() -> void:
 
 	# Feed the same snapshot shape produced by the native engine when the
 	# FirstHalf -> HalfTime transition has completed.
-	screen.call("_handle_live_snapshot", {"half_time_waiting": true})
+	screen.call("_begin_half_time_ui")
 	await process_frame
 
 	var dialog := screen.get_node_or_null("HalfTimeDialog") as AcceptDialog
@@ -88,6 +88,6 @@ func _run() -> void:
 			quit(1)
 			return
 
-	print("HALFTIME_UI_TRANSITION_OK dialog_visible=true start_button_disabled=true duplicate_guard=true lifecycle_phases=4 halftime_fulltime_stall_suppression=true")
+	print("HALFTIME_UI_PRESENTATION_OK dialog_visible=true start_button_disabled=true duplicate_guard=true lifecycle_phases=4 halftime_fulltime_stall_suppression=true native_session_required_for_relocation=true")
 	screen.queue_free()
 	quit(0)
