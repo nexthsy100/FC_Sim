@@ -4105,7 +4105,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
             "samples": opportunity_summary[4],
             "dropped_opportunities": helper_diag::HelperDiag::opportunity_capture_dropped()
         },
-        "caller_labels": helper_diag::HelperDiag::CALLER_LABELS,
+        "caller_labels": helper_diag::CALLER_LABELS,
         "caller_outcomes_shoot_pass_hold": helper_diag::HelperDiag::caller_outcome_snapshot(),
         "opportunities": opportunity_records
     });
