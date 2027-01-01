@@ -86,7 +86,8 @@ rustfmt --check --edition 2024 ^
  "vendor\open-football\src\core\src\match\engine\tests\restart_law_tests.rs" ^
  "vendor\open-football\src\core\src\match\engine\tests\restart_shape_tests.rs" ^
  "vendor\open-football\src\core\src\match\engine\tests\substitution_break_tests.rs" ^
- "vendor\open-football\src\core\src\match\engine\tests\throw_in_tests.rs" >>"%LOG%" 2>&1
+ "vendor\open-football\src\core\src\match\engine\tests\throw_in_tests.rs" ^
+ "vendor\open-football\src\core\src\match\engine\engine\run\lifecycle.rs" >>"%LOG%" 2>&1
 set "FMT_EXIT=!ERRORLEVEL!"
 >>"%LOG%" echo RUSTFMT_CHECK_EXIT_CODE=!FMT_EXIT!
 if not "!FMT_EXIT!"=="0" goto :fail
