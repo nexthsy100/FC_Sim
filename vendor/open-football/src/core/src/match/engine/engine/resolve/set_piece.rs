@@ -162,7 +162,24 @@ impl<const W: usize, const H: usize> FootballEngine<W, H> {
         // other restarts use their awarded spot. Apply this after the shape
         // planner so the taker is the final authority at the ball.
         if let Some(mut restart) = field.ball.awaiting_restart {
-            let target = restart.take_from.take().unwrap_or(restart.spot);
+            let awarded_spot = restart.spot;
+            let legal_take_from = restart.take_from.take();
+            let target = legal_take_from.unwrap_or(awarded_spot);
+            #[cfg(feature = "match-logs")]
+            println!(
+                "[FC_Sim][RESTART_POSITION] event=BALL_SNAPPED origin={:?} taker_id={} ball_from=({:.2},{:.2},{:.2}) awarded_spot=({:.2},{:.2},{:.2}) legal_take_from={:?} target=({:.2},{:.2},0.00)",
+                restart.origin,
+                restart.taker_id,
+                field.ball.position.x,
+                field.ball.position.y,
+                field.ball.position.z,
+                awarded_spot.x,
+                awarded_spot.y,
+                awarded_spot.z,
+                legal_take_from.map(|spot| (spot.x, spot.y, spot.z)),
+                target.x,
+                target.y,
+            );
             restart.spot = target;
             restart.settled = true;
             restart.carrying = false;
