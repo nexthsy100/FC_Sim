@@ -80,7 +80,7 @@ if not "!EXIT_CODE!"=="0" (
 )
 
 echo [32%%] STAGE=CORE_SHOT_QUALITY_CALIBRATION_TESTS
-set "STAGE=CORE_EPL_SHOT_CALIBRATION_TESTS"
+set "STAGE=CORE_SHOT_QUALITY_CALIBRATION_TESTS"
 cargo test --locked --manifest-path "%CORE%" --lib epl_numeric_calibration_tests >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
 if not "!EXIT_CODE!"=="0" (
@@ -94,7 +94,25 @@ if not "!EXIT_CODE!"=="0" (
   goto :failed
 )
 
-echo [35%%] STAGE=CORE_MATCH_BALANCE_TESTS
+echo [34%%] STAGE=CORE_SHOT_DECISION_MATH_REGRESSION_TESTS
+set "STAGE=CORE_SHOT_DECISION_MATH_REGRESSION_TESTS"
+cargo test --locked --manifest-path "%CORE%" --lib fc_sim_shot_volume_calibration_tests >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=FC_Sim shot-decision math regression tests failed."
+  goto :failed
+)
+
+echo [37%%] STAGE=CORE_FORWARD_SHOT_HOLD_PATIENCE_TESTS
+set "STAGE=CORE_FORWARD_SHOT_HOLD_PATIENCE_TESTS"
+cargo test --locked --manifest-path "%CORE%" --lib shot_hold_patience_tests >> "%LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "CAUSE=Forward shot-hold patience regression test failed."
+  goto :failed
+)
+
+echo [40%%] STAGE=CORE_MATCH_BALANCE_TESTS
 set "STAGE=CORE_MATCH_BALANCE_TESTS"
 cargo test --locked --manifest-path "%CORE%" --lib fc_sim_live_balance >> "%LOG%" 2>&1
 set "EXIT_CODE=!ERRORLEVEL!"
