@@ -6,6 +6,9 @@ var fixture_count: int = DEFAULT_FIXTURE_COUNT
 const SCHEDULE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
 const OUTPUT_PATH := "res://Log/shot_outcome_simulation_30_results.json"
 var output_path := OUTPUT_PATH
+const RUN_LOG_PATH := "res://Log/shot_outcome_simulation_30_run.txt"
+var run_log_path := RUN_LOG_PATH
+var run_log: FileAccess
 var fixture_offset := 0
 var parse_only := false
 
@@ -19,9 +22,21 @@ func _initialize() -> void:
 			fixture_offset = maxi(0, int(user_args[index + 1]))
 		elif user_args[index] == "--fixture-count":
 			fixture_count = clampi(int(user_args[index + 1]), 1, 90)
+		elif user_args[index] == "--run-log":
+			run_log_path = str(user_args[index + 1])
 	call_deferred("_run")
 
+func _log_line(message: String) -> void:
+	print(message)
+	if run_log != null:
+		run_log.store_line(message)
+		run_log.flush()
+
 func _write_failure(reason: String, code: int) -> void:
+	_log_line("[FC_SIM_30_MATCH_SIM] FAIL reason=" + reason)
+	if run_log != null:
+		run_log.close()
+		run_log = null
 	var file := FileAccess.open(output_path, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify({"status": "FAILED", "reason": reason}, "\t") + "\n")
@@ -31,6 +46,11 @@ func _write_failure(reason: String, code: int) -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://Log"))
+	run_log = FileAccess.open(run_log_path, FileAccess.WRITE)
+	if run_log == null:
+		_write_failure("cannot_write_run_log path=" + run_log_path, 14)
+		return
+	_log_line("[FC_SIM_30_MATCH_SIM] RUN_BEGIN fixture_count=" + str(fixture_count) + " fixture_offset=" + str(fixture_offset))
 	var load_status: int = GDExtensionManager.load_extension("res://dll/fc_sim_native.gdextension")
 	if not ClassDB.class_exists("OpenFootballRuntime"):
 		_write_failure("native_extension_load_failed status=" + str(load_status), 2)
@@ -66,8 +86,9 @@ func _run() -> void:
 		if not runtime.has_method("simulate_fixture_batch_match_data"):
 			_write_failure("native_batch_api_missing", 13)
 			return
-		print("[FC_SIM_30_MATCH_SIM] PARSE_ONLY_PASS build=", identity,
-			" balance_keys=", match_balance.size(), " batch_api=AVAILABLE simulation=NOT_RUN")
+		_log_line("[FC_SIM_30_MATCH_SIM] PARSE_ONLY_PASS build=" + identity + " balance_keys=" + str(match_balance.size()) + " batch_api=AVAILABLE simulation=NOT_RUN")
+		run_log.close()
+		run_log = null
 		quit(0)
 		return
 
@@ -108,10 +129,8 @@ func _run() -> void:
 		return
 
 	for fixture in fixtures:
-		print("[FC_SIM_30_MATCH_SIM] START fixture=", fixture["fixture_id"],
-			" home=", fixture["home_club_id"], " away=", fixture["away_club_id"],
-			" date=", fixture["date"])
-	print("[FC_SIM_30_MATCH_SIM] INPUT roster=data/k_league_2027/runtime_players.json player_state_payload={} selection=OpenFootball_native_roster")
+		_log_line("[FC_SIM_30_MATCH_SIM] START fixture=" + str(fixture["fixture_id"]) + " home=" + str(fixture["home_club_id"]) + " away=" + str(fixture["away_club_id"]) + " date=" + str(fixture["date"]))
+	_log_line("[FC_SIM_30_MATCH_SIM] INPUT roster=data/k_league_2027/runtime_players.json player_state_payload={} selection=OpenFootball_native_roster")
 	# Empty state means use the committed, frozen runtime player attributes and native GK attributes.
 	# Do not enable the match-stub Cargo feature: native/Cargo.toml enables match-logs only.
 	if match_balance.size() != 7:
@@ -121,8 +140,7 @@ func _run() -> void:
 		"__match_balance": match_balance,
 		"__match_balance_scope": "OUTCOME_BATCH"
 	}
-	print("[FC_SIM_30_MATCH_SIM] MATCH_BALANCE_SNAPSHOT values=", JSON.stringify(match_balance),
-		" source=GAME_SETTINGS scope=OUTCOME_BATCH")
+	_log_line("[FC_SIM_30_MATCH_SIM] MATCH_BALANCE_SNAPSHOT values=" + JSON.stringify(match_balance) + " source=GAME_SETTINGS scope=OUTCOME_BATCH")
 	var raw_result := str(runtime.call(
 		"simulate_fixture_batch_match_data",
 		JSON.stringify(fixtures),
@@ -219,6 +237,16 @@ func _run() -> void:
 			"away_score": int(match_data.get("away_score", 0)),
 			"duration_ms": int(match_data.get("duration_ms", 0)),
 			"player_count": player_stats.size() if player_stats is Array else 0,
+			"home_shots_total": int(match_data.get("home_shots_total", 0)),
+			"away_shots_total": int(match_data.get("away_shots_total", 0)),
+			"home_shots_on_target": int(match_data.get("home_shots_on_target", 0)),
+			"away_shots_on_target": int(match_data.get("away_shots_on_target", 0)),
+			"home_xg": float(match_data.get("home_xg", 0.0)),
+			"away_xg": float(match_data.get("away_xg", 0.0)),
+			"home_passes_into_box": int(match_data.get("home_passes_into_box", 0)),
+			"away_passes_into_box": int(match_data.get("away_passes_into_box", 0)),
+			"shot_event_count": int(match_data.get("shot_event_count", 0)),
+			"attack_census": match_data.get("attack_census", {}),
 			"shots_from_player_stats": match_shots,
 			"shots_on_target_from_player_stats": match_shots_on_target,
 			"saves_from_player_stats": match_saves,
@@ -228,11 +256,7 @@ func _run() -> void:
 			"player_stat_rows_with_shot_or_goal_or_save": player_stat_rows,
 			"goals": match_goals
 		})
-		print("[FC_SIM_30_MATCH_SIM] COMPLETE fixture=", fixture_id,
-			" score=", match_data.get("home_score", 0), "-", match_data.get("away_score", 0),
-			" players=", player_stats.size() if player_stats is Array else 0,
-			" shots=", match_shots, " saves=", match_saves,
-			" shots_faced=", match_shots_faced, " blocks=", match_blocks)
+		_log_line("[FC_SIM_30_MATCH_SIM] COMPLETE fixture=" + fixture_id + " score=" + str(match_data.get("home_score", 0)) + "-" + str(match_data.get("away_score", 0)) + " players=" + str(player_stats.size() if player_stats is Array else 0) + " shots=" + str(match_shots) + " sot=" + str(match_shots_on_target) + " saves=" + str(match_saves) + " shots_faced=" + str(match_shots_faced) + " blocks=" + str(match_blocks) + " passes_into_box=" + str(int(match_data.get("home_passes_into_box", 0)) + int(match_data.get("away_passes_into_box", 0))))
 
 	if successful != fixture_count:
 		_write_failure("successful_matches=" + str(successful), 10)
@@ -245,6 +269,8 @@ func _run() -> void:
 		"team_source": "data/k_league_2027/runtime_teams.json",
 		"goalkeeper_skills_source": "runtime_players.source_attributes.goalkeeping",
 		"player_state_policy": "empty_state_uses_frozen_runtime_attributes",
+		"match_balance_scope": "OUTCOME_BATCH",
+		"match_balance_values": match_balance,
 		"fixture_count": fixture_count,
 		"fixture_offset": fixture_offset,
 		"successful_matches": successful,
@@ -263,7 +289,8 @@ func _run() -> void:
 		return
 	output_file.store_string(JSON.stringify(output, "\t") + "\n")
 	output_file.close()
-	print("[FC_SIM_30_MATCH_SIM] PASS offset=", fixture_offset, " matches=", successful,
-		" goals=", total_goals, " player_stat_shots=", total_shots,
-		" player_stat_saves=", total_saves, " output=", output_path)
+	_log_line("[FC_SIM_30_MATCH_SIM] PASS offset=" + str(fixture_offset) + " matches=" + str(successful) + " goals=" + str(total_goals) + " player_stat_shots=" + str(total_shots) + " player_stat_saves=" + str(total_saves) + " output=" + output_path)
+	_log_line("[FC_SIM_30_MATCH_SIM] RUN_LOG=" + run_log_path)
+	run_log.close()
+	run_log = null
 	quit(0)
