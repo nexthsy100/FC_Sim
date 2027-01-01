@@ -968,6 +968,7 @@ struct LiveMatchEntry {
     seed: u64,
     finish_logged: bool,
     last_logged_phase: String,
+    halftime_movement_logged: bool,
     balance: LiveMatchBalance,
     balance_update_pending: bool,
     balance_revision: u64,
@@ -1460,12 +1461,15 @@ impl OpenFootballRuntime {
                 session, physical_players, match_date: date, home_player_ids, away_player_ids, career_player_metadata,
                 fixture_id: fixture_id.clone(), seed: live_seed, finish_logged: false,
                 last_logged_phase: "FIRST_HALF".to_string(),
+                halftime_movement_logged: false,
                 balance,
                 balance_update_pending: false, balance_revision: 0,
                 last_event_count,
             };
             LIVE_MATCH_SESSIONS.with(|sessions| { sessions.borrow_mut().insert(session_id, entry); });
-            Ok(live_snapshot_json(session_id, &fixture_id, live_seed, snapshot, events))
+            fc_print!("[FC_SIM_LOG_PHASE] phase=FIRST_HALF_START fixture_id={} session_id={} match_clock_ms={}",
+                fixture_id, session_id, snapshot.match_clock_ms);
+            Ok(live_snapshot_json(session_id as u64, &fixture_id, live_seed, snapshot, events))
         })();
         let response = match result {
             Ok(payload) => payload,
@@ -1628,6 +1632,11 @@ impl OpenFootballRuntime {
             let entry = sessions.get_mut(&(session_id as u64))
                 .ok_or_else(|| String::from("Unknown live match session ID"))?;
             let complete = entry.session.advance_half_time_movement((tick_budget as usize).min(10_000));
+            if complete && !entry.halftime_movement_logged {
+                entry.halftime_movement_logged = true;
+                fc_print!("[FC_SIM_LOG_PHASE] phase=HALF_TIME_RELOCATION_COMPLETE fixture_id={} session_id={}",
+                    entry.fixture_id, session_id);
+            }
             let mut snapshot = entry.session.snapshot();
             snapshot.half_time_movement_complete = complete;
             let (events, next_event_count) = entry.session.match_events_since(entry.last_event_count);
