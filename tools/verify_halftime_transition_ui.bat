@@ -21,7 +21,6 @@ if not exist "!RUN_LOG_DIR!" (
 set "LOG=!RUN_LOG_DIR!\halftime_transition_ui.txt"
 set "GODOT_EXE=%GODOT_EXE%"
 if not defined GODOT_EXE if exist "D:\godot\Godot_v472.exe" set "GODOT_EXE=D:\godot\Godot_v472.exe"
-if not defined GODOT_EXE if exist "D:\Godot_v472.exe" set "GODOT_EXE=D:\Godot_v472.exe"
 if not defined GODOT_EXE for %%G in (godot.exe) do set "GODOT_EXE=%%~$PATH:G"
 > "%LOG%" echo [FC_Sim] Half-time engine-to-popup UI transition verification
 >> "%LOG%" echo [INFO] No match simulation is run; a synthetic halftime snapshot is passed to the real screen handler.
