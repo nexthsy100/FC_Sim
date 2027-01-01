@@ -50,7 +50,7 @@
 //! | 0.66 u/tick (8.3 m/s) | the measured mean for a non-shot | **47 m** |
 //! | 3.0 u/tick (37 m/s) | a shot going wide | **230 m** |
 //!
-//! Both leave the stadium, and both blow [`AwaitedRestart::CEILING`]. The
+//! Both leave the stadium, and both exceed the restart ceiling. The
 //! perimeter is not a safety net bolted onto the physics — it *is* the
 //! mechanism that makes a run-out bounded, and the ball reaches it in
 //! well under half a second, which is why the whole change costs almost
@@ -65,14 +65,10 @@
 //! and leaves the vertical alone — the ball finishes falling, bounces
 //! out on the spot, and settles.
 //!
-//! [`AwaitedRestart::CEILING`]: crate::r#match::engine::ball::ball::AwaitedRestart
+//! 
 
-#[cfg(feature = "match-logs")]
-use crate::r#match::engine::ball::ball::frame_trace::FrameTrace;
-use crate::r#match::engine::ball::ball::{AwaitedRestart, Ball};
+use crate::r#match::engine::ball::ball::Ball;
 use crate::r#match::engine::goal::GOAL_WIDTH;
-#[cfg(feature = "match-logs")]
-use crate::mid_run_diag::RestartCensus;
 use nalgebra::Vector3;
 use std::env::var;
 use std::sync::OnceLock;
@@ -343,146 +339,6 @@ impl Ball {
         }
         let from = self.position - self.velocity;
         Some(from + self.velocity * travel)
-    }
-
-    /// One tick of a ball that has been put out of play and is still
-    /// travelling.
-    ///
-    /// The physics is the ordinary physics — `update_velocity` then
-    /// `apply_movement`, the same pair `Ball::update` runs for a live ball
-    /// — because a ball rolling across the run-off is doing nothing
-    /// special. What is special is only that nobody may touch it and that
-    /// the pitch clamp has stood down, and both of those are decided by
-    /// `awaiting_restart` being set rather than by anything here.
-    ///
-    /// Returns true once the ball has come to rest, at which point the
-    /// restart's `spot` is final and the caller may start measuring the
-    /// taker against it.
-    pub(crate) fn tick_run_out(&mut self, await_state: &mut AwaitedRestart, now: u64) -> bool {
-        self.update_velocity();
-        self.apply_movement();
-        let perimeter = RunOff::contain(
-            &mut self.position,
-            &mut self.velocity,
-            &mut self.spin,
-            self.field_width,
-            self.field_height,
-        );
-
-        // **Into the stand.** The boards are a metre high and it went over
-        // them, so it is in the crowd and nobody on the pitch is fetching
-        // it. A fresh ball goes on the spot — which is what a ball into
-        // the crowd gets in a real match, and the only alternative here is
-        // the wall of infinite height that stopped a skied shot dead four
-        // metres up. See [`RunOff::BOARD_HEIGHT`].
-        if perimeter == Perimeter::Crowd {
-            self.replace_dead_ball(await_state);
-            #[cfg(feature = "match-logs")]
-            RestartCensus::note_run_out_replaced(true);
-            return true;
-        }
-        let boards = perimeter == Perimeter::Boards;
-
-        // The spot follows the ball. `tick_awaited_restart` pins the ball
-        // to it once this returns true, so the two have to agree on the
-        // tick they change hands or the ball jumps by one tick of travel
-        // at the moment it stops — which is the artefact in miniature.
-        await_state.spot.x = self.position.x;
-        await_state.spot.y = self.position.y;
-
-        let horizontal =
-            (self.velocity.x * self.velocity.x + self.velocity.y * self.velocity.y).sqrt();
-        // 0.012 m/tick is `update_velocity`'s own "this is a roll, not a
-        // bounce" threshold — a ball still bouncing has not come to rest,
-        // however slowly it is moving across the ground.
-        let grounded = self.position.z <= 0.1 && self.velocity.z.abs() < 0.012;
-        let elapsed = now.saturating_sub(await_state.awarded_tick);
-        // A ball still in the air is held to the longer bound — see
-        // [`RunOff::FLIGHT_CEILING`]. Gravity terminates that axis on its
-        // own; the short ceiling exists for a ball trickling across grass,
-        // and applying it to a skied one would pin it in mid-flight.
-        let ceiling = if self.position.z > 0.1 {
-            RunOff::FLIGHT_CEILING
-        } else {
-            RunOff::TRAVEL_CEILING
-        };
-        let expired = elapsed >= ceiling;
-        if !expired && !(horizontal < RunOff::STOPPED && grounded) {
-            return false;
-        }
-
-        // **…and behind the goal.** It has stopped somewhere there is no
-        // walking to: the frame and its netting are between the taker and
-        // the ball from every direction he can come at it from. Same
-        // answer as the crowd, and for the same reason — the alternative
-        // is a keeper walking through his own net and carrying the ball
-        // back out through it at chest height.
-        if !RunOff::retrievable(self.position, self.field_width, self.field_height) {
-            self.replace_dead_ball(await_state);
-            #[cfg(feature = "match-logs")]
-            RestartCensus::note_run_out_replaced(false);
-            return true;
-        }
-
-        await_state.settled = true;
-        await_state.spot.z = 0.0;
-        self.velocity = Vector3::zeros();
-        self.spin = Vector3::zeros();
-        let _ = boards;
-        #[cfg(feature = "match-logs")]
-        {
-            // Two different numbers, and the difference is the point. How
-            // far OUTSIDE the pitch it finished is whether the ball left
-            // at all; how far it finished from the spot the restart is
-            // taken from is what the taker then has to carry, and a ball
-            // that ran a long way down the byline has a short first and a
-            // long second.
-            let outside = RunOff::outside_by(await_state.spot, self.field_width, self.field_height);
-            let carry = await_state
-                .take_from
-                .map(|legal| (await_state.spot - legal).magnitude())
-                .unwrap_or(0.0);
-            RestartCensus::note_run_out_settled(outside, elapsed, boards, expired, carry);
-        }
-        true
-    }
-
-    /// **A new ball, on the spot.**
-    ///
-    /// The one the game was being played with has gone somewhere nobody
-    /// is going to go and get it — into the stand, or behind the goal
-    /// where the netting is in the way — and in a real match that is not
-    /// a problem anyone solves by walking: the fourth official or a ball
-    /// boy puts another one down and play restarts. The engine has one
-    /// ball, so the swap is a relocation, and it is a *deliberate* one:
-    /// it happens the moment the old ball dies, four metres or more
-    /// outside the pitch with the camera on the players, and it replaces
-    /// a fetch that had the taker walking through his own goal.
-    ///
-    /// Both legs collapse into one. There is nothing to carry, so
-    /// `take_from` is dropped and the taker walks to the ball where it
-    /// now lies — which is exactly where the restart is taken from.
-    fn replace_dead_ball(&mut self, await_state: &mut AwaitedRestart) {
-        let spot = await_state.take_from.take().unwrap_or(await_state.spot);
-        await_state.spot = Vector3::new(spot.x, spot.y, 0.0);
-        await_state.settled = true;
-        // The height goes with it. `tick_awaited_restart` lowers a ball
-        // onto its spot at 10 cm a tick so a live one is never dropped out
-        // of the air — but this ball is not the one that was in the air,
-        // and sinking the replacement through two metres of nothing is the
-        // artefact that dressing it up would create.
-        self.position = await_state.spot;
-        self.velocity = Vector3::zeros();
-        self.spin = Vector3::zeros();
-        // Named in the trace so the tally does not read the swap as a
-        // relocation nobody owns — `FrameTrace::tally` exempts a tick that
-        // carries a note, and this one is exactly the kind it exists to
-        // tell apart from a bug.
-        #[cfg(feature = "match-logs")]
-        FrameTrace::note(format!(
-            "run-out: nobody can fetch it — fresh ball on ({:.1}, {:.1})",
-            await_state.spot.x, await_state.spot.y
-        ));
     }
 }
 
