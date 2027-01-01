@@ -365,15 +365,17 @@ fn take_penalty(level: f32, seed: u64) -> Kick {
         keeper_action_launched,
         keeper_action_target_y,
     ) = keeper_at_plane.unwrap_or_else(|| {
-        field.get_player(keeper).map_or((goal_y, false, false, goal_y), |k| {
-            let action = k.keeper_motion.and_then(|motion| motion.action);
-            (
-                k.position.y,
-                action.is_some(),
-                action.is_some_and(|action| action.launched),
-                action.map_or(k.position.y, |action| action.target.y),
-            )
-        })
+        field
+            .get_player(keeper)
+            .map_or((goal_y, false, false, goal_y), |k| {
+                let action = k.keeper_motion.and_then(|motion| motion.action);
+                (
+                    k.position.y,
+                    action.is_some(),
+                    action.is_some_and(|action| action.launched),
+                    action.map_or(k.position.y, |action| action.target.y),
+                )
+            })
     });
     Kick {
         outcome,
@@ -534,17 +536,17 @@ fn nobody_but_the_taker_and_the_keeper_is_in_the_area_at_the_kick() {
 
 #[test]
 fn penalties_go_in_about_four_times_in_five() {
-    let c = Census::of(
-        14.0,
-        0..80,
-        "penalties_go_in_about_four_times_in_five",
-    );
+    let c = Census::of(14.0, 0..80, "penalties_go_in_about_four_times_in_five");
     record_batch_result(
         "penalties_go_in_about_four_times_in_five",
         c.kicks as u64,
         &format!(
             "goals={};saved={};missed={};unresolved={};on_frame={};keeper_action_planned={};keeper_action_launched={};keeper_moved={};keeper_y_shift_total={:.2};keeper_target_error_total={:.2};right_way_saved={}",
-            c.goals, c.saved, c.missed, c.unresolved, c.on_frame,
+            c.goals,
+            c.saved,
+            c.missed,
+            c.unresolved,
+            c.on_frame,
             c.keeper_action_planned,
             c.keeper_action_launched,
             c.keeper_moved,
@@ -1048,9 +1050,7 @@ fn corner_first_contact_timing_diagnostic() {
     record_batch_result(
         "corner_first_contact_timing_diagnostic",
         samples.len() as u64,
-        &format!(
-            "attacker={attacker};defender={defender};keeper={keeper};no_contact={no_contact}"
-        ),
+        &format!("attacker={attacker};defender={defender};keeper={keeper};no_contact={no_contact}"),
     );
     let delays: Vec<u32> = samples
         .iter()
