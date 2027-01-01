@@ -545,7 +545,10 @@ fn penalties_go_in_about_four_times_in_five() {
         &format!(
             "goals={};saved={};missed={};unresolved={};on_frame={};keeper_action_planned={};keeper_action_launched={};keeper_moved={};keeper_y_shift_total={:.2};keeper_target_error_total={:.2};right_way_saved={}",
             c.goals, c.saved, c.missed, c.unresolved, c.on_frame,
-            c.keeper_action_planned, c.keeper_action_launched, c.keeper_moved, c.keeper_y_shift_total,
+            c.keeper_action_planned,
+            c.keeper_action_launched,
+            c.keeper_moved,
+            c.keeper_y_shift_total,
             c.keeper_target_error_total, c.right_way - c.scored_right_way
         ),
     );
