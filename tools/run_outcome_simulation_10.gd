@@ -7,9 +7,11 @@ const SCHEDULE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
 const OUTPUT_PATH := "res://Log/shot_outcome_simulation_30_results.json"
 var output_path := OUTPUT_PATH
 var fixture_offset := 0
+var parse_only := false
 
 func _initialize() -> void:
 	var user_args := OS.get_cmdline_user_args()
+	parse_only = user_args.has("--parse-only")
 	for index in range(user_args.size() - 1):
 		if user_args[index] == "--output":
 			output_path = str(user_args[index + 1])
@@ -43,6 +45,30 @@ func _run() -> void:
 		_write_failure("unexpected_native_build expected=" + EXPECTED_BUILD + " actual=" + identity, 4)
 		return
 	print("[FC_SIM_NATIVE_LOAD] status=LOADED build=", identity)
+
+	if parse_only:
+		if not has_node("/root/MatchBalanceSettings"):
+			_write_failure("match_balance_settings_autoload_missing", 12)
+			return
+		var match_balance: Dictionary = MatchBalanceSettings.get_native_payload()
+		var required_balance_keys := [
+			"shot_bar_base", "shot_settle_ms", "box_approach", "box_strike",
+			"evasion_offset", "evasion_edge", "marking_read_span"
+		]
+		for key in required_balance_keys:
+			if not match_balance.has(key):
+				_write_failure("game_settings_match_balance_missing_key=" + str(key), 12)
+				return
+		if match_balance.size() != required_balance_keys.size():
+			_write_failure("game_settings_match_balance_unexpected_keys=" + str(match_balance.keys()), 12)
+			return
+		if not runtime.has_method("simulate_fixture_batch_match_data"):
+			_write_failure("native_batch_api_missing", 13)
+			return
+		print("[FC_SIM_30_MATCH_SIM] PARSE_ONLY_PASS build=", identity,
+			" balance_keys=", match_balance.size(), " batch_api=AVAILABLE simulation=NOT_RUN")
+		quit(0)
+		return
 
 	var schedule_text := FileAccess.get_file_as_string(SCHEDULE_PATH)
 	var schedule_doc: Variant = JSON.parse_string(schedule_text)
