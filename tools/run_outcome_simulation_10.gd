@@ -277,7 +277,7 @@ func _run() -> void:
 			"player_stat_rows_with_shot_or_goal_or_save": player_stat_rows,
 			"goals": match_goals
 		})
-		_log_line("[FC_SIM_30_MATCH_SIM] COMPLETE fixture=" + fixture_id + " score=" + str(match_data.get("home_score", 0)) + "-" + str(match_data.get("away_score", 0)) + " players=" + str(player_stats.size() if player_stats is Array else 0) + " shots=" + str(match_shots) + " sot=" + str(match_shots_on_target) + " saves=" + str(match_saves) + " shots_faced=" + str(match_shots_faced) + " blocks=" + str(match_blocks) + " passes_into_box=" + str(int(match_data.get("home_passes_into_box", 0)) + int(match_data.get("away_passes_into_box", 0))))
+		_log_line("[FC_SIM_30_MATCH_SIM] COMPLETE fixture=" + fixture_id + " score=" + str(match_data.get("home_score", 0)) + "-" + str(match_data.get("away_score", 0)) + " players=" + str(player_stats.size() if player_stats is Array else 0) + " shots=" + str(match_shots) + " sot=" + str(match_shots_on_target) + " saves=" + str(match_saves) + " shots_faced=" + str(match_shots_faced) + " blocks=" + str(match_blocks) + " passes_into_box=" + str(int(match_data.get("home_passes_into_box", 0)) + int(match_data.get("away_passes_into_box", 0))) + " shot_opportunities=" + str(opportunity_summary.get("unique_opportunities", 0)) + " shot_holds=" + str(opportunity_summary.get("hold_outcomes", 0)) + " capture_dropped=" + str(opportunity_summary.get("dropped_opportunities", 0)))
 
 	if successful != fixture_count:
 		_write_failure("successful_matches=" + str(successful), 10)
