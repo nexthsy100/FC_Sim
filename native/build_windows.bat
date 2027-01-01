@@ -5,7 +5,12 @@ title FC_Sim Native Windows Release Build
 set "PROJECT=%~dp0.."
 set "NATIVE=%~dp0"
 set "LOG_DIR=%~1"
-if not defined LOG_DIR set "LOG_DIR=%PROJECT%\Log"
+if not defined LOG_DIR (
+ for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
+ if not defined STAMP set "STAMP=%RANDOM%_%RANDOM%"
+ set "LOG_DIR=%PROJECT%\Log\%STAMP%"
+ if exist "%LOG_DIR%" set "LOG_DIR=%PROJECT%\Log\%STAMP%_%RANDOM%"
+)
 set "LOG=%LOG_DIR%\native_build_windows.txt"
 set "DLL_DIR=%PROJECT%\dll"
 set "STAGE=INITIALIZE"
