@@ -13,6 +13,7 @@ set "DLL=%ROOT%\dll\fc_sim_native.dll"
 set "GDEXT=%ROOT%\dll\fc_sim_native.gdextension"
 set "PROBE=%ROOT%\scripts\systems\native_extension_smoke.gd"
 set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261230_SAVE_PATH_DIAGNOSTICS_13"
+set "RUN_LOG_DIR=%~1"
 
 cd /d "%ROOT%" || (
  set "STAGE=ENTER_PROJECT"
@@ -21,13 +22,23 @@ cd /d "%ROOT%" || (
 )
 
 if not exist "Log" mkdir "Log"
-for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
-if not defined STAMP set "STAMP=latest"
-set "LOG=%ROOT%\Log\verify_native_dll_runtime_%STAMP%.txt"
-if exist "%LOG%" set "LOG=%ROOT%\Log\verify_native_dll_runtime_%STAMP%_%RANDOM%_%RANDOM%.txt"
+if not defined RUN_LOG_DIR (
+ for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%I"
+ if not defined STAMP set "STAMP=latest"
+ set "RUN_LOG_DIR=%ROOT%\Log\%STAMP%"
+ if exist "%RUN_LOG_DIR%" set "RUN_LOG_DIR=%ROOT%\Log\%STAMP%_%RANDOM%"
+)
+if not exist "%RUN_LOG_DIR%" mkdir "%RUN_LOG_DIR%"
+if not exist "%RUN_LOG_DIR%" (
+ set "STAGE=CREATE_LOG_DIRECTORY"
+ set "CAUSE=Could not create log directory: %RUN_LOG_DIR%"
+ goto :failed
+)
+set "LOG=%RUN_LOG_DIR%\verify_native_dll_runtime.txt"
 
 echo [0%%] FC_SIM_NATIVE_DLL_RUNTIME_VERIFICATION
 echo ROOT=%ROOT%
+echo LOG_DIRECTORY=%RUN_LOG_DIR%
 echo LOG=%LOG%
 
 set "STAGE=CHECK_GODOT"
