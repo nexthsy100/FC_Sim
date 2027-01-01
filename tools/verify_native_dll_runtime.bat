@@ -12,7 +12,7 @@ set "GODOT="
 set "DLL=%ROOT%\dll\fc_sim_native.dll"
 set "GDEXT=%ROOT%\dll\fc_sim_native.gdextension"
 set "PROBE=%ROOT%\scripts\systems\native_extension_smoke.gd"
-set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20261230_SAVE_PATH_DIAGNOSTICS_13"
+set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20270101_HALFTIME_DOUBLE_SWAP_FIX_01"
 set "RUN_LOG_DIR=%~1"
 
 cd /d "%ROOT%" || (
