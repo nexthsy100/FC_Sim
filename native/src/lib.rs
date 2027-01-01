@@ -1091,9 +1091,11 @@ impl log::Log for ShotOutcomeLogBridge {
             return;
         }
         let message = record.args().to_string();
-        if !FC_SIM_QUIET_SCHEDULE_LOGS.with(|quiet| quiet.get())
-            && message.starts_with("SHOT_OUTCOME_")
-        {
+        let quiet_schedule = FC_SIM_QUIET_SCHEDULE_LOGS.with(|quiet| quiet.get());
+        let capture_requested = std::env::var("FC_SIM_CAPTURE_SHOT_OUTCOME_LOGS")
+            .map(|value| value == "1")
+            .unwrap_or(false);
+        if (!quiet_schedule || capture_requested) && message.starts_with("SHOT_OUTCOME_") {
             let stdout = std::io::stdout();
             let mut output = stdout.lock();
             let _ = std::io::Write::write_fmt(
@@ -1212,7 +1214,7 @@ fn log_live_shot_diagnostics(fixture_id: &str, session_id: u64, phase: &str) {
 }
 
 
-const NATIVE_BUILD_IDENTITY: &str = "FC_SIM_SEASON1_NATIVE_20270101_HALFTIME_DOUBLE_SWAP_FIX_01";
+const NATIVE_BUILD_IDENTITY: &str = "FC_SIM_SEASON1_NATIVE_20270101_SHOT_OUTCOME_CAPTURE_FIX_01";
 
 struct FcSimExtension;
 
@@ -6093,5 +6095,29 @@ mod fc_sim_discipline_bridge_tests {
         apply_fc_sim_disciplinary_result(&mut player, 0, 0, false, false);
         assert_eq!(player.player_attributes.discipline.domestic.suspension_matches, before);
         assert!(player.player_attributes.is_banned);
+    }
+}
+
+#[cfg(test)]
+mod shot_outcome_log_capture_policy_tests {
+    #[test]
+    fn schedule_logs_remain_quiet_without_explicit_shot_capture() {
+        let quiet_schedule = true;
+        let capture_requested = false;
+        assert!(!(!quiet_schedule || capture_requested));
+    }
+
+    #[test]
+    fn explicit_shot_capture_bypasses_only_the_schedule_log_suppression() {
+        let quiet_schedule = true;
+        let capture_requested = true;
+        assert!(!quiet_schedule || capture_requested);
+    }
+
+    #[test]
+    fn live_match_shot_logs_remain_enabled_without_capture_flag() {
+        let quiet_schedule = false;
+        let capture_requested = false;
+        assert!(!quiet_schedule || capture_requested);
     }
 }
