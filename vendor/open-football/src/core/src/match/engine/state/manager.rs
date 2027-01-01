@@ -73,7 +73,14 @@ impl StateManager {
     }
 
     pub fn handle_state_finish(context: &mut MatchContext, field: &mut MatchField) {
-        if context.state.match_state.need_swap_squads() {
+        // LiveMatchSession::begin_half_time_relocation already swaps ends
+        // before the halftime UI relocates players. Swapping again while
+        // leaving HalfTime would restore first-half targets on the first
+        // second-half tick and visibly move players back across the pitch.
+        // Other period boundaries still swap here as before.
+        if context.state.match_state.need_swap_squads()
+            && context.state.match_state != MatchState::HalfTime
+        {
             field.swap_squads();
             context.players.change_ends();
             context.tactics = TeamsTactics::from_field(field);
