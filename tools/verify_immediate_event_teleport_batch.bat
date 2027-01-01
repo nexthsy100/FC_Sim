@@ -111,9 +111,9 @@ set "ROUND=%~1"
 rem Round 1 is the initial smoke round (seed offset 0). The subsequent
 rem five-round run starts at 100000 so it does not repeat that first sample.
 if "!ROUND_TOTAL!"=="5" (
-    set /a SEED_OFFSET=ROUND*100000
+    set /a SEED_OFFSET=%~1*100000
 ) else (
-    set /a SEED_OFFSET=(ROUND-1)*100000
+    set /a SEED_OFFSET=(%~1-1)*100000
 )
 set "FC_SIM_EVENT_TEST_SEED_OFFSET=!SEED_OFFSET!"
 echo [ROUND !ROUND!/!ROUND_TOTAL!] START SEED_OFFSET=!SEED_OFFSET!
