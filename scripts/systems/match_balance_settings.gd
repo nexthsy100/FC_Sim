@@ -17,6 +17,8 @@ const LEAGUE_REFERENCE_TARGETS := {
 	"goals_per_team_per_match": 1.375,
 	"goals_per_shot": 0.109956
 }
+# FC_Sim-specific first correction from the 30-match opportunity sample; this is not
+# a claim that the EPL reference shot-volume target has already been reached.
 const DEFAULTS := {
 	"shot_bar_base": 0.650,
 	"shot_settle_ms": 900000.0,
