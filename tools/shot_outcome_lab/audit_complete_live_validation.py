@@ -355,12 +355,15 @@ def self_test() -> None:
     for i, fixture in enumerate(fixtures):
         source = f"match-{i}.log"
         shot_id = f"{100+i}:{1000+i}"
-        result = "SAVE" if i == 0 else "OFF_TARGET"
+        result = "SAVE" if i == 0 else ("OUT_OF_PLAY" if i == 1 else "OFF_TARGET")
         events = [{"event": "INPUT", "shot_id": shot_id}]
+        if result == "OUT_OF_PLAY":
+            events.append({"event": "FATE", "shot_id": shot_id, "outcome": "out_of_play"})
         readiness = {"has_save_model_event": i == 0, "has_handling_event": i == 0}
         row = {
             "source_file": source, "fixture_id": fixture, "shot_id": shot_id,
-            "actual_result": result, "observed_events": ["INPUT"],
+            "actual_result": result,
+            "observed_events": ["INPUT", "FATE"] if result == "OUT_OF_PLAY" else ["INPUT"],
             "raw_events": events,
         }
         inp = {
