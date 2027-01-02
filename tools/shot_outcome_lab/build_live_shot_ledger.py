@@ -189,6 +189,13 @@ def keeper_contact_observed_after_handling(events: list[dict]) -> bool:
 
 def shot_is_on_target(shot: dict) -> bool:
     events = shot.get("raw_events", [])
+    # A terminal outfield block overrides an earlier keeper "BEATEN" /
+    # on-frame observation. That observation describes an intermediate
+    # trajectory, not a completed save or shot on target.
+    if shot.get("actual_result") == "BLOCK" or any(
+        event.get("event") == "BLOCK" for event in events
+    ):
+        return False
     credits = [event for event in events if event.get("event") == "CREDIT"]
     if credits:
         return any(event.get("outcome") in {"GOAL", "SAVE"} for event in credits)
@@ -565,6 +572,26 @@ def self_test() -> None:
     assert classify([{"event": "INPUT"}, {"event": "KEEPER_CONTACT", "result": "SCOOP"}, {"event": "FATE", "outcome": "keeper"}]) == "GOALKEEPER_CONTROL"
     assert classify(by_shot["13:130"]) == "BLOCK"
     assert classify([{"event": "MISS"}, {"event": "BLOCK"}]) == "BLOCK"
+    # Regression: an early SaveModel BEATEN/on-frame snapshot followed by
+    # keeper contact MISS and a terminal outfield BLOCK is not a save/SOT.
+    blocked_after_keeper_snapshot = {
+        "shooter_id": "4139838067", "goalkeeper_id": "2570560395",
+        "actual_result": "BLOCK", "observed_events": ["INPUT", "SAVE", "BLOCK"],
+        "raw_events": [
+            {"event": "INPUT"},
+            {"event": "SAVE", "result": "BEATEN", "on_frame": "true"},
+            {"event": "KEEPER_CONTACT", "result": "MISS"},
+            {"event": "BLOCK", "result": "BLOCK"},
+            {"event": "FATE", "outcome": "claimed_attack"},
+        ],
+        "keeper_action": None,
+    }
+    assert not shot_is_on_target(blocked_after_keeper_snapshot)
+    blocked_stats = build_player_outcome_statistics([blocked_after_keeper_snapshot])
+    assert blocked_stats["4139838067"]["shots_total"] == 1
+    assert blocked_stats["4139838067"].get("shots_on_target", 0) == 0
+    assert blocked_stats["2570560395"].get("shots_faced", 0) == 0
+    assert blocked_stats["4139838067"]["shots_blocked"] == 1
     assert classify([{"event": "BLOCK"}, {"event": "FATE", "outcome": "goal"}]) == "GOAL"
     assert classify([{"event": "INPUT"}, {"event": "FATE", "outcome": "claimed_defence"}]) == "DEFENCE_CLAIM"
     assert classify([
