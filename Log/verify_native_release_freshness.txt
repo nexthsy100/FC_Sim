@@ -1,9 +1,9 @@
 ============================================================
 FC_Sim Native Release DLL Freshness Verification
-DATE=2027-01-02 20:13:58.49
+DATE=2027-01-02 20:29:45.62
 ROOT=D:\FC\FC_Sim
 ============================================================
-55dafd847a53592a07b2d008613d485d1c6089ea
+562a81a2491e2757e1a1250060516bb2cbe97218
  M Log/verify_native_release_freshness.txt
 [0%] FC_Sim native Windows RELEASE build starting...
 [10%] Verifying committed Open Football diagnostics source...
@@ -28,11 +28,13 @@ GODOT=D:\godot\Godot_v472.exe
 [45%] RUN_ISOLATED_GODOT_NATIVE_PROBE
 COMMAND="D:\godot\Godot_v472.exe" --headless --path "D:\FC\FC_Sim" --script res://scripts/systems/native_extension_smoke.gd
 [INFO] Runs only the native extension probe; does not load the main scene or simulate a match.
+[80%] VERIFY_NATIVE_LOAD_MARKER
+[90%] VERIFY_EXPECTED_BUILD_IDENTITY
 
 [FAIL] FC_SIM_NATIVE_DLL_RUNTIME_VERIFICATION
-STAGE=RUN_ISOLATED_GODOT_NATIVE_PROBE
+STAGE=VERIFY_EXPECTED_BUILD_IDENTITY
 EXIT_CODE=4
-CAUSE=Godot native extension smoke probe exited with a non-zero code. Review the captured runtime log.
+CAUSE=An unexpected native DLL build was loaded. Expected: FC_SIM_SEASON1_NATIVE_20270102_HOLD_OUTLET_RELEASE_01.
 ----- LOG TAIL -----
 WorkerThreadPool: 8 threads, 2 max low-priority.
 Initialize godot-rust (API v4.6.stable.official, runtime v4.7.2.stable.official, safeguards balanced)
@@ -78,10 +80,8 @@ Loaded system CA certificates
 [SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
 [SeasonSchedule] loaded fixtures=546 schema=1
 [FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
-ERROR: [FC_SIM_NATIVE_SMOKE] status=WRONG_BUILD expected=FC_SIM_SEASON1_NATIVE_20270102_HOLD_OUTLET_RELEASE_01 actual=FC_SIM_SEASON1_NATIVE_20270102_SHOT_URGE_AUDIT_01
-   at: push_error (core/variant/variant_utility.cpp:1023)
-   GDScript backtrace (most recent call first):
-       [0] _run_probe (res://scripts/systems/native_extension_smoke.gd:24)
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20270102_SHOT_URGE_AUDIT_01 integration=GDExtension loaded; Open Football core linked
+[FC_SIM_NATIVE_SMOKE] PASS
 XR: Clearing primary interface
 XR: Removed interface "Native mobile"
 XR: Removed interface "OpenXR"
