@@ -485,7 +485,7 @@ mod fc_sim_shot_volume_calibration_tests {
     }
 
     #[test]
-    fn configured_epl_shot_bar_maps_to_calibrated_threshold_level() {
+    fn fc_sim_configured_epl_shot_bar_maps_to_calibrated_threshold_level() {
         let level = ShotDecisionMath::bar_level(0.855);
         assert!((level - 0.6498).abs() < 0.0001,
             "the configured 0.855 bar must map to the replay-calibrated 0.65 level");
