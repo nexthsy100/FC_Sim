@@ -1,0 +1,46 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 1 test
+[FC_Sim][HomeAdvantageSkillRefresh] player_id=100 team_id=1 minute=60 crowd=1.00000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshPriced] player_id=100 team_id=1 minute=60 live_crowd=1.00000 bands_crowd=1.00000 condition=9000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshDone] player_id=100 team_id=1 minute=60 current_crowd=1.00000 cache_key_match_after=true
+[FC_Sim][HomeAdvantageSkillRefresh] player_id=101 team_id=1 minute=60 crowd=1.00000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshPriced] player_id=101 team_id=1 minute=60 live_crowd=1.00000 bands_crowd=1.00000 condition=9000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshDone] player_id=101 team_id=1 minute=60 current_crowd=1.00000 cache_key_match_after=true
+[FC_Sim][HomeAdvantageSkillRefresh] player_id=102 team_id=1 minute=60 crowd=1.00000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshPriced] player_id=102 team_id=1 minute=60 live_crowd=1.00000 bands_crowd=1.00000 condition=9000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshDone] player_id=102 team_id=1 minute=60 current_crowd=1.00000 cache_key_match_after=true
+[FC_Sim][HomeAdvantageSkillRefresh] player_id=103 team_id=1 minute=60 crowd=1.00000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshPriced] player_id=103 team_id=1 minute=60 live_crowd=1.00000 bands_crowd=1.00000 condition=9000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshDone] player_id=103 team_id=1 minute=60 current_crowd=1.00000 cache_key_match_after=true
+[FC_Sim][HomeAdvantageSkillRefresh] player_id=104 team_id=1 minute=60 crowd=1.00000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshPriced] player_id=104 team_id=1 minute=60 live_crowd=1.00000 bands_crowd=1.00000 condition=9000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshDone] player_id=104 team_id=1 minute=60 current_crowd=1.00000 cache_key_match_after=true
+[FC_Sim][HomeAdvantageSkillRefresh] player_id=105 team_id=1 minute=60 crowd=1.00000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshPriced] player_id=105 team_id=1 minute=60 live_crowd=1.00000 bands_crowd=1.00000 condition=10000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshDone] player_id=105 team_id=1 minute=60 current_crowd=1.00000 cache_key_match_after=true
+[FC_Sim][RunningPathDiag] player_id=105 t_ms=3600000 state=Midfielder(Running) requested_state=Some(Midfielder(Jockeying)) state_ticks=0 handler_velocity_present=true handler_velocity=(-0.026,0.000) applied_velocity=(0.000,0.000) player_pos=(420.00,272.00) ball_pos=(426.00,272.00) ball_owner=Some(305) waypoint_index=0 waypoint_count=4 trace_index=1
+[FC_Sim][HomeAdvantageSkillRefresh] player_id=106 team_id=1 minute=60 crowd=1.00000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshPriced] player_id=106 team_id=1 minute=60 live_crowd=1.00000 bands_crowd=1.00000 condition=9000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshDone] player_id=106 team_id=1 minute=60 current_crowd=1.00000 cache_key_match_after=true
+[FC_Sim][HomeAdvantageSkillRefresh] player_id=107 team_id=1 minute=60 crowd=1.00000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshPriced] player_id=107 team_id=1 minute=60 live_crowd=1.00000 bands_crowd=1.00000 condition=9000 cache_current_before=false
+[FC_Sim][HomeAdvantageSkillRefreshDone] player_id=107 team_id=1 minute=60 current_crowd=1.00000 cache_key_match_after=true
+[FC_Sim][RunningPathDiag] player_id=305 t_ms=3600000 state=Midfielder(Running) requested_state=None state_ticks=0 handler_velocity_present=true handler_velocity=(-0.033,-0.172) applied_velocity=(0.000,0.000) player_pos=(426.00,272.00) ball_pos=(426.00,272.00) ball_owner=Some(305) waypoint_index=0 waypoint_count=4 trace_index=1
+
+thread 'r#match::engine::tests::counter_press_tests::a_tackled_carrier_presses_the_new_owner_and_the_pressure_counts' (12868) panicked at src\core\src\match\engine\tests\counter_press_tests.rs:109:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test r#match::engine::tests::counter_press_tests::a_tackled_carrier_presses_the_new_owner_and_the_pressure_counts ... FAILED
+
+failures:
+
+failures:
+    r#match::engine::tests::counter_press_tests::a_tackled_carrier_presses_the_new_owner_and_the_pressure_counts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7460 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p core --lib`
