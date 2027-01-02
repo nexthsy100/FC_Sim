@@ -180,6 +180,7 @@ fn observed_category(record: &Value) -> Option<&'static str> {
         "SAVE" => Some("SAVE"),
         "BLOCK" => Some("BLOCK"),
         "OFF_TARGET" => Some("OFF_TARGET"),
+        "OUT_OF_PLAY" => Some("OUT_OF_PLAY"),
         "GOALKEEPER_ERROR" => Some("GOALKEEPER_ERROR"),
         "GOALKEEPER_CONTROL_UNCLASSIFIED" => Some("GOALKEEPER_CONTROL_UNCLASSIFIED"),
         "OUT_OF_PLAY_UNCLASSIFIED" => Some("OUT_OF_PLAY_UNCLASSIFIED"),
@@ -440,6 +441,25 @@ fn self_test() -> Result<(), String> {
     {
         return Err("explicit defending-player possession must remain a distinct observed-only result".to_string());
     }
+    let explicit_out_of_play = evaluate_record(&json!({
+        "fixture_id": "fixture-out-of-play",
+        "shot_id": "43:180",
+        "shooter_id": "43",
+        "goalkeeper_id": "90",
+        "observed_outcome": {"actual_result": "OUT_OF_PLAY"},
+        "readiness": {
+            "ready_for_save_model_audit": false,
+            "has_save_model_event": false,
+            "missing_save_model_fields": ["reach_ratio", "physics_roll"]
+        }
+    }))?;
+    if explicit_out_of_play.get("status").and_then(Value::as_str) != Some("OBSERVED_ONLY")
+        || explicit_out_of_play.get("observed_category").and_then(Value::as_str)
+            != Some("OUT_OF_PLAY")
+    {
+        return Err("explicit out-of-play fate must remain a distinct observed-only result".to_string());
+    }
+
     let no_save_attempt = evaluate_record(&json!({
         "fixture_id": "fixture-no-save",
         "shot_id": "12:300",

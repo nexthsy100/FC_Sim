@@ -1,6 +1,6 @@
 extends SceneTree
 
-const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20270102_HOLD_OUTLET_RELEASE_01"
+const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20270102_SHOT_URGE_AUDIT_01"
 const DEFAULT_FIXTURE_COUNT := 30
 var fixture_count: int = DEFAULT_FIXTURE_COUNT
 const SCHEDULE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
@@ -174,6 +174,9 @@ func _run() -> void:
 		var shot_diagnostics: Variant = match_data.get("shot_decision_diagnostics", {})
 		if not shot_diagnostics is Dictionary or int(shot_diagnostics.get("schema_version", 0)) != 1:
 			_write_failure("shot_decision_diagnostics_missing_or_invalid fixture=" + str(row.get("fixture_id", "")), 15)
+			return
+		if abs(float(shot_diagnostics.get("urge_response_exponent", -1.0)) - 0.70) > 0.0001:
+			_write_failure("shot_urge_response_exponent_mismatch fixture=" + str(row.get("fixture_id", "")) + " value=" + str(shot_diagnostics.get("urge_response_exponent", "missing")), 15)
 			return
 		var opportunity_rows: Variant = shot_diagnostics.get("opportunities", [])
 		var opportunity_summary: Variant = shot_diagnostics.get("summary", {})

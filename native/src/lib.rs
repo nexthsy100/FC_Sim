@@ -1240,7 +1240,7 @@ fn log_live_shot_diagnostics(fixture_id: &str, session_id: u64, phase: &str) {
 }
 
 
-const NATIVE_BUILD_IDENTITY: &str = "FC_SIM_SEASON1_NATIVE_20270102_HOLD_OUTLET_RELEASE_01";
+const NATIVE_BUILD_IDENTITY: &str = "FC_SIM_SEASON1_NATIVE_20270102_SHOT_URGE_AUDIT_01";
 
 struct FcSimExtension;
 
@@ -4119,6 +4119,7 @@ fn run_match_data(home: MatchSquad, away: MatchSquad, date: NaiveDate, fixture_i
         .count() as u64;
     let shot_decision_diagnostics = serde_json::json!({
         "schema_version": 1,
+        "urge_response_exponent": open_football_core::shot_decision_math::ShotDecisionMath::URGE_RESPONSE_EXPONENT,
         "summary": {
             "unique_opportunities": opportunity_summary[0],
             "better_placed": opportunity_summary[1],

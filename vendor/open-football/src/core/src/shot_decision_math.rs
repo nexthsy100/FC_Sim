@@ -96,9 +96,9 @@ impl ShotDecisionMath {
     const DESIRE_NEAR: f32 = 0.08;
     const DESIRE_FAR: f32 = 0.70;
     const POINT_BLANK_SPAN: f32 = 100.0;
-    /// Slightly softens the appetite penalty from imperfect opportunities without
-    /// changing the shot threshold or the relative ranking of players.
-    const URGE_RESPONSE_EXPONENT: f32 = 0.93;
+    /// Gives hesitant opportunities a stronger response while preserving the
+    /// fixed, player-independent shot threshold and player ranking.
+    pub const URGE_RESPONSE_EXPONENT: f32 = 0.70;
 
     #[inline]
     pub fn poise(stretched: f32, physical_balance: f32, first_time: f32) -> f32 {
@@ -492,6 +492,8 @@ mod fc_sim_shot_volume_calibration_tests {
         let high_lift = high / 0.90;
         assert!(low_lift > high_lift,
             "the change should help hesitant opportunities more than already-clear chances");
+        assert!(low_lift < 1.45,
+            "the response must remain bounded for very low-urge opportunities");
         assert!(high_lift < 1.04,
             "strong chances should receive only a small adjustment");
     }
