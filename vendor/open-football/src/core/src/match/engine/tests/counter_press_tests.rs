@@ -103,7 +103,12 @@ fn a_tackled_carrier_presses_the_new_owner_and_the_pressure_counts() {
     );
     assert!(field.get_player(carrier).unwrap().lost_ball.is_none());
 
-    // The new owner plays it on with him still at his shoulder.
+    // The new owner plays it on with him still at his shoulder. Isolate this
+    // pass from any pressure cooldown armed by the two decision ticks above:
+    // this assertion measures the pass-time pressure producer itself.
+    let now = context.current_tick();
+    field.get_player_mut(carrier).unwrap().last_pressure_tick =
+        now.saturating_sub(PlayerEventDispatcher::PRESSURE_COOLDOWN_TICKS);
     let from = field.get_player(tackler).unwrap().position;
     PlayerEventDispatcher::credit_pressures_on_pass(tackler, from, 2, &mut field, &context);
     assert_eq!(field.get_player(carrier).unwrap().statistics.pressures, 1);
