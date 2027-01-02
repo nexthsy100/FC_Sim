@@ -704,6 +704,26 @@ mod fm_position_mapping_tests {
         assert_eq!(career_row["shirt_number"], 99);
         assert_eq!(career_row["position_group"], "MF");
         assert!(!career_row["position_slot"].as_str().unwrap_or("").is_empty());
+
+        let substitutes = preview["substitutes"].as_array()
+            .expect("preview must expose the native substitute bench");
+        assert_eq!(substitutes.len(), squad.substitutes.len(),
+            "preview substitute count must match Open Football's selected bench");
+        let all_ids: std::collections::HashSet<u64> = starters.iter()
+            .chain(substitutes.iter())
+            .map(|row| row["native_id"].as_u64().expect("preview native ID"))
+            .collect();
+        assert_eq!(all_ids.len(), starters.len() + substitutes.len(),
+            "preview must not duplicate a player between starters and substitutes");
+        for substitute in substitutes {
+            let native_id = substitute["native_id"].as_u64().expect("substitute native ID");
+            let source_number = player_doc["players"].as_array().unwrap().iter()
+                .find(|row| row["native_id"].as_u64() == Some(native_id))
+                .and_then(|row| row["shirt_number"].as_u64())
+                .unwrap_or(0);
+            assert_eq!(substitute["shirt_number"].as_u64(), Some(source_number),
+                "substitute shirt number must be preserved for native_id={native_id}");
+        }
     }
 
     #[test]
@@ -3320,7 +3340,7 @@ fn lineup_team_preview(
     let career_name = career_player.and_then(|value| value.get("name"))
         .and_then(|value| value.as_str()).unwrap_or("커리어 선수");
     let rows = player_doc.get("players").and_then(|value| value.as_array());
-    let starters: Vec<serde_json::Value> = squad.main_squad.iter().map(|player| {
+    let preview_player = |player: &open_football_core::r#match::MatchPlayer| {
         let native_id = u64::from(player.id);
         let is_career_player = career_native_id == native_id && career_native_id > 0;
         let source = rows.and_then(|items| items.iter().find(|row| {
@@ -3349,13 +3369,16 @@ fn lineup_team_preview(
             "position_slot": format!("{:?}", position),
             "is_career_player": is_career_player
         })
-    }).collect();
+    };
+    let starters: Vec<serde_json::Value> = squad.main_squad.iter().map(preview_player).collect();
+    let substitutes: Vec<serde_json::Value> = squad.substitutes.iter().map(preview_player).collect();
     serde_json::json!({
         "club_id": club_id,
         "team_id": team_id,
         "club_name": squad.team_name.clone(),
         "formation": squad.tactics.tactic_type.display_name(),
-        "starters": starters
+        "starters": starters,
+        "substitutes": substitutes
     })
 }
 
