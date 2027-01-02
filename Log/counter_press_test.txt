@@ -1,4 +1,5 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+   Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 17s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
 
 running 1 test
@@ -29,7 +30,7 @@ running 1 test
 [FC_Sim][HomeAdvantageSkillRefreshDone] player_id=107 team_id=1 minute=60 current_crowd=1.00000 cache_key_match_after=true
 [FC_Sim][RunningPathDiag] player_id=305 t_ms=3600000 state=Midfielder(Running) requested_state=None state_ticks=0 handler_velocity_present=true handler_velocity=(-0.033,-0.172) applied_velocity=(0.000,0.000) player_pos=(426.00,272.00) ball_pos=(426.00,272.00) ball_owner=Some(305) waypoint_index=0 waypoint_count=4 trace_index=1
 
-thread 'r#match::engine::tests::counter_press_tests::a_tackled_carrier_presses_the_new_owner_and_the_pressure_counts' (12868) panicked at src\core\src\match\engine\tests\counter_press_tests.rs:109:5:
+thread 'r#match::engine::tests::counter_press_tests::a_tackled_carrier_presses_the_new_owner_and_the_pressure_counts' (19372) panicked at src\core\src\match\engine\tests\counter_press_tests.rs:114:5:
 assertion `left == right` failed
   left: 0
  right: 1
