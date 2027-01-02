@@ -32,7 +32,7 @@ Completed load for: 'res://addons/godot_mcp_chatgpt/runtime/runtime_bridge.gd' r
 Loaded system CA certificates
 [TestDatabase] 2027 K리그 DB loaded: teams=28 (K1=14, K2=14), players=679
 [TestDatabase] LEAGUE_ASSIGNMENT_OK confirmed_k1=14 complement_k2=14
-[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20270102_SHOT_URGE_BOUNDED_01 integration=GDExtension loaded; Open Football core linked
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20270102_SHOT_VOLUME_EPL_CAL_01 integration=GDExtension loaded; Open Football core linked
 [CareerProfile] PROFILE_LOADED name=koko club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
 [PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
 [PlayerCareerStats] loaded matches=188 schema=1
@@ -42,7 +42,7 @@ Loaded system CA certificates
 [SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
 [SeasonSchedule] loaded fixtures=546 schema=1
 [FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
-[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20270102_SHOT_URGE_BOUNDED_01 integration=GDExtension loaded; Open Football core linked
+[FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20270102_SHOT_VOLUME_EPL_CAL_01 integration=GDExtension loaded; Open Football core linked
 [FC_SIM_NATIVE_SMOKE] PASS
 XR: Clearing primary interface
 XR: Removed interface "Native mobile"
