@@ -318,8 +318,18 @@ func _cache_preview_shirt_numbers(preview: Dictionary) -> void:
 						_player_shirt_numbers[player_id] = shirt_number
 					if not player_name.is_empty():
 						_player_names[player_id] = player_name
+	var starter_count := 0
+	var substitute_count := 0
+	for team_key in ["home", "away"]:
+		var team: Variant = preview.get(team_key, {})
+		if team is Dictionary:
+			var starters: Variant = team.get("starters", [])
+			var substitutes: Variant = team.get("substitutes", [])
+			starter_count += starters.size() if starters is Array else 0
+			substitute_count += substitutes.size() if substitutes is Array else 0
 	print("[MatchStart] LIVE_PLAYER_METADATA_CACHED shirt_numbers=", _player_shirt_numbers.size(),
-		" names=", _player_names.size())
+		" names=", _player_names.size(), " starters=", starter_count,
+		" substitutes=", substitute_count, " expected_roster=", starter_count + substitute_count)
 
 
 func _render_pre_match_lineup(preview: Dictionary, career_team_id: int) -> void:
