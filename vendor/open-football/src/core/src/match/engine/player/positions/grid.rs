@@ -176,34 +176,45 @@ impl SpatialGrid {
     /// Keep the cell order, prefix counts, id index and visibility masks
     /// until a player changes cells or the roster changes.
     pub fn update(&mut self, field: &MatchField) {
-        let n = field.players.len().min(MAX_GRID_PLAYERS);
-        let players = &field.players[..n];
-        if n != self.num_players {
-            return self.rebuild(players);
+        // Keep the index in field.players (rather than compacting into a
+        // temporary Vec) so the steady-state refresh remains allocation-free.
+        let mut active_indices = [0u8; MAX_GRID_PLAYERS];
+        let mut n = 0;
+        for (field_index, player) in field.players.iter().enumerate() {
+            if !player.off_pitch && n < MAX_GRID_PLAYERS {
+                active_indices[n] = field_index as u8;
+                n += 1;
+            }
         }
-        for (i, player) in players.iter().enumerate() {
+        if n != self.num_players {
+            return self.rebuild(field, &active_indices[..n]);
+        }
+        for &field_index in &active_indices[..n] {
+            let i = field_index as usize;
+            let player = &field.players[i];
             let (key, slot) = self.field_slots[i];
             let stored = &self.all_players[slot as usize];
             if key != Self::cell_key_of(player.position)
                 || stored.id != player.id
                 || stored.team_id != player.team_id
             {
-                return self.rebuild(players);
+                return self.rebuild(field, &active_indices[..n]);
             }
             self.refresh_slot(slot as usize, player);
         }
     }
 
-    fn rebuild(&mut self, players: &[MatchPlayer]) {
-        let n = players.len();
+    fn rebuild(&mut self, field: &MatchField, active_indices: &[u8]) {
+        let n = active_indices.len();
         self.num_players = n;
         // (cell key, field index) pairs, insertion-sorted. Stable for
         // equal keys because field index strictly increases — matching
         // the old per-cell insertion order.
         let mut order = [(0u16, 0u8); MAX_GRID_PLAYERS];
-        for (i, p) in players.iter().enumerate() {
+        for (i, &field_index) in active_indices.iter().enumerate() {
+            let p = &field.players[field_index as usize];
             let key = Self::cell_key_of(p.position);
-            let item = (key, i as u8);
+            let item = (key, field_index);
             let mut j = i;
             while j > 0 && order[j - 1].0 > key {
                 order[j] = order[j - 1];
@@ -223,7 +234,7 @@ impl SpatialGrid {
         let mut run_key = u16::MAX;
         let mut run_len = 0usize;
         for (slot, &(key, field_idx)) in order[..n].iter().enumerate() {
-            let p = &players[field_idx as usize];
+            let p = &field.players[field_idx as usize];
             self.field_slots[field_idx as usize] = (key, slot as u8);
             self.all_players[slot].id = p.id;
             self.all_players[slot].team_id = p.team_id;
