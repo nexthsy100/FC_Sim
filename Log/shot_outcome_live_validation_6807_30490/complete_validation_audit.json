@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "status": "FAIL",
+  "fixtures_expected": 10,
+  "fixtures_completed": 10,
+  "shots": 40,
+  "outcome_counts": {
+    "BLOCK": 5,
+    "GOAL": 8,
+    "OFF_TARGET": 18,
+    "OUT_OF_PLAY": 1,
+    "SAVE": 7,
+    "UNRESOLVED": 1
+  },
+  "replay_status_counts": {
+    "CALCULATED": 9,
+    "OBSERVED_ONLY": 31
+  },
+  "actual_save_count": 7,
+  "actual_saves_with_save_model_calculation": 7,
+  "actual_saves_with_keeper_body_contact": 1,
+  "actual_saves_with_deflection_credit": 0,
+  "actual_saves_observed_only_keeper_body": 0,
+  "handling_events_checked": 6,
+  "official_player_stats_audit": {
+    "status": "PASS",
+    "fixtures_checked": 10,
+    "stat_values_compared": 623,
+    "mismatch_count": 0,
+    "keeper_identity_mismatch_count": 0,
+    "keeper_action_mismatch_count": 0
+  },
+  "tolerance": 0.0001,
+  "imputation": "none",
+  "error_count": 2,
+  "errors": [
+    "shot has unresolved/unsupported actual result 'UNRESOLVED': ('Log\\\\shot_outcome_live_validation_6807_30490\\\\match_10.log', '2027:K1:R01:SUWON_FC:DAEGU_FC', '1823937053:29931')",
+    "shot has unresolved/unsupported actual result 'OUT_OF_PLAY': ('Log\\\\shot_outcome_live_validation_6807_30490\\\\match_10.log', '2027:K1:R01:ULSAN_HD:BUCHEON_FC', '1482895217:7357')"
+  ]
+}
