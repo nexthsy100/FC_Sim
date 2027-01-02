@@ -1,6 +1,6 @@
 extends SceneTree
 
-const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20270102_SHOT_URGE_AUDIT_01"
+const EXPECTED_BUILD := "FC_SIM_SEASON1_NATIVE_20270102_SHOT_URGE_BOUNDED_01"
 const DEFAULT_FIXTURE_COUNT := 30
 var fixture_count: int = DEFAULT_FIXTURE_COUNT
 const SCHEDULE_PATH := "res://data/k_league_2027/season_schedule_2027.json"
