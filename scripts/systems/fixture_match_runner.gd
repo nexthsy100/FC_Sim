@@ -1215,6 +1215,8 @@ func begin_live_fixture(fixture_id: String, state_payload_override_json: String 
 		"fixture_id": fixture_id,
 		"session_id": session_id,
 		"player_states": {},
+		"roster_exits": {},
+		"roster_entries": {},
 		"snapshots_audited": 0,
 		"events_audited": 0
 	}
@@ -1277,6 +1279,28 @@ func _audit_live_match_snapshot(snapshot: Dictionary, source: String) -> void:
 						" player_id=", player_id, " team_id=", int(player.get("team_id", 0)),
 						" old_state=", previous_state, " new_state=", state,
 						" old_on_pitch=", previous_on_pitch, " new_on_pitch=", on_pitch)
+	var previous_players: Dictionary = _last_match_diagnostics.get("player_states", {})
+	if source != "BEGIN":
+		for previous_id in previous_players:
+			if not current_players.has(previous_id):
+				var previous_player: Dictionary = previous_players[previous_id]
+				var roster_exits: Dictionary = _last_match_diagnostics.get("roster_exits", {})
+				roster_exits[str(previous_id)] = true
+				_last_match_diagnostics["roster_exits"] = roster_exits
+				print("[LIVE_PLAYER_AUDIT] type=PLAYER_LEFT_ACTIVE_SNAPSHOT fixture_id=", fixture_id,
+					" source=", source, " match_clock_ms=", match_clock_ms,
+					" player_id=", str(previous_id), " team_id=", int(previous_player.get("team_id", 0)),
+					" last_state=", str(previous_player.get("state", "")))
+		for current_id in current_players:
+			if not previous_players.has(current_id):
+				var current_player: Dictionary = current_players[current_id]
+				var roster_entries: Dictionary = _last_match_diagnostics.get("roster_entries", {})
+				roster_entries[str(current_id)] = true
+				_last_match_diagnostics["roster_entries"] = roster_entries
+				print("[LIVE_PLAYER_AUDIT] type=PLAYER_ENTERED_ACTIVE_SNAPSHOT fixture_id=", fixture_id,
+					" source=", source, " match_clock_ms=", match_clock_ms,
+					" player_id=", str(current_id), " team_id=", int(current_player.get("team_id", 0)),
+					" state=", str(current_player.get("state", "")))
 	_last_match_diagnostics["player_states"] = current_players
 	_last_match_diagnostics["snapshots_audited"] = int(_last_match_diagnostics.get("snapshots_audited", 0)) + 1
 	_last_match_diagnostics["events_audited"] = int(_last_match_diagnostics.get("events_audited", 0)) + event_count
@@ -1500,10 +1524,25 @@ func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 	_last_match_diagnostics["final_substitution_count"] = substitution_count
 	_last_match_diagnostics["final_player_stat_count"] = (parsed.get("player_match_stats", []).size()
 		if parsed.get("player_match_stats", []) is Array else 0)
+	var roster_exits: Dictionary = _last_match_diagnostics.get("roster_exits", {})
+	var roster_entries: Dictionary = _last_match_diagnostics.get("roster_entries", {})
+	var matched_substitution_exits := 0
+	var matched_substitution_entries := 0
+	for substitution in substitutions:
+		if substitution is Dictionary:
+			var outgoing_id := str(int(substitution.get("player_out_native_id", 0)))
+			var incoming_id := str(int(substitution.get("player_in_native_id", 0)))
+			if roster_exits.has(outgoing_id):
+				matched_substitution_exits += 1
+			if roster_entries.has(incoming_id):
+				matched_substitution_entries += 1
 	print("[LIVE_PLAYER_AUDIT] type=FINAL_RECONCILIATION fixture_id=", fixture_id,
 		" session_id=", session_id, " snapshots_audited=", int(_last_match_diagnostics.get("snapshots_audited", 0)),
-		" events_audited=", int(_last_match_diagnostics.get("events_audited", 0)),
+		" match_events_observed=", int(_last_match_diagnostics.get("events_audited", 0)),
 		" final_substitutions=", substitution_count,
+		" observed_roster_exits=", roster_exits.size(), " observed_roster_entries=", roster_entries.size(),
+		" matched_substitution_exits=", matched_substitution_exits,
+		" matched_substitution_entries=", matched_substitution_entries,
 		" final_player_stats=", _last_match_diagnostics["final_player_stat_count"])
 	for substitution in substitutions:
 		if substitution is Dictionary:
