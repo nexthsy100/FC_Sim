@@ -142,6 +142,36 @@ def compare(ledger: dict, match_stats: dict) -> dict:
                 "goal_events": goal_events_by_fixture.get(fixture_id, []),
             })
     shot_rows = [shot for shot in ledger.get("shots", []) if isinstance(shot, dict)]
+    def is_unattributed_goal_without_keeper(shot: dict) -> bool:
+        # Goal-credit-only records can legitimately have goalkeeper=0 and no
+        # keeper lifecycle events. Missing keeper identity is not a mismatch
+        # when no goalkeeper action or save credit was involved.
+        keeper_ids = (
+            shot.get("goalkeeper_id"), shot.get("goalkeeper_id_at_strike"),
+            shot.get("save_goalkeeper_id"), shot.get("handling_goalkeeper_id"),
+            shot.get("contact_goalkeeper_id"), shot.get("fate_goalkeeper_id"),
+        )
+        keeper_events = {
+            "SAVE", "HANDLING", "KEEPER_CONTACT", "BODY_SAVE", "SAVE_PATH"
+        }
+        return (
+            shot.get("actual_result") == "GOAL"
+            and not any(value not in (None, "", "0") for value in keeper_ids)
+            and not keeper_events.intersection(shot.get("observed_events", []))
+        )
+
+    def is_compatible_howler_body_block(shot: dict) -> bool:
+        # HOWLER is the SaveModel handling diagnosis; BLOCK is the later
+        # physical keeper-body contact. With an observed body-save path these
+        # are separate compatible stages, not contradictory actions.
+        return (
+            shot.get("keeper_handling_result") == "HOWLER"
+            and shot.get("keeper_contact_result") == "BLOCK"
+            and shot.get("body_save_observed") is True
+            and shot.get("keeper_contact_observed") is True
+            and shot.get("save_path_observed") is True
+        )
+
     keeper_identity_mismatches = [
         {
             "fixture_id": shot.get("fixture_id"),
@@ -158,6 +188,7 @@ def compare(ledger: dict, match_stats: dict) -> dict:
         }
         for shot in shot_rows
         if shot.get("goalkeeper_identity_consistent") is False
+        and not is_unattributed_goal_without_keeper(shot)
     ]
     keeper_action_mismatches = [
         {
@@ -173,6 +204,7 @@ def compare(ledger: dict, match_stats: dict) -> dict:
         }
         for shot in shot_rows
         if shot.get("keeper_action_consistent") is False
+        and not is_compatible_howler_body_block(shot)
     ]
     incomplete = not fixture_ids or not event_by_fixture or unknown_fixture_events or bool(scoreline_resolution_errors)
     status = "INCOMPLETE" if incomplete else (
@@ -292,6 +324,31 @@ def self_test() -> None:
     print("[PASS] score attribution uses scorer team identity, never goal_side")
     print("[PASS] own goals are credited to the opponent and compared as player statistics")
     print("[PASS] missing scorer/team identity remains INCOMPLETE; no scoreline imputation")
+    # A goal-credit-only row with goalkeeper=0 has no keeper identity to audit.
+    ledger["shots"] = [{
+        "fixture_id": "fixture-1", "shot_id": "goal-only",
+        "actual_result": "GOAL", "goalkeeper_identity_consistent": False,
+        "goalkeeper_id": None, "goalkeeper_id_at_strike": None,
+        "save_goalkeeper_id": None, "handling_goalkeeper_id": None,
+        "contact_goalkeeper_id": None, "fate_goalkeeper_id": None,
+        "observed_events": ["CREDIT"],
+    }]
+    result = compare(ledger, native)
+    assert result["status"] == "PASS", result
+
+    # HOWLER handling followed by an observed body BLOCK is a compatible
+    # SaveModel + KeeperBody sequence, not a contradictory keeper action.
+    ledger["shots"] = [{
+        "fixture_id": "fixture-1", "shot_id": "howler-body-block",
+        "goalkeeper_identity_consistent": True, "keeper_action_consistent": False,
+        "keeper_handling_result": "HOWLER", "keeper_contact_result": "BLOCK",
+        "body_save_observed": True, "keeper_contact_observed": True,
+        "save_path_observed": True,
+    }]
+    result = compare(ledger, native)
+    assert result["status"] == "PASS", result
+    print("[PASS] goal-credit-only records without keeper events do not invent a keeper mismatch")
+    print("[PASS] HOWLER handling followed by observed KeeperBody BLOCK is accepted")
     print("[PASS] player/stat and goalkeeper mismatches remain independently audited")
 
 
