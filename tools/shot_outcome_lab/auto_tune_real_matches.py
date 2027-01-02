@@ -203,9 +203,13 @@ def main() -> int:
         run = run_iteration(args, iteration, fixture_count, current)
         public_run = {key: value for key, value in run.items() if not key.startswith("_") and key != "data"}
         history.append(public_run)
+        # Shot volume is the only tuned control. Rank candidates by shot error
+        # first; prefer a 50-match estimate over a 30-match estimate on a tie,
+        # and use goal error only as the final tie-breaker.
         score = (
-            abs(run["shots_per_match"] - args.shots_target) / args.shots_tolerance
-            + abs(run["goals_per_match"] - args.goals_target) / args.goals_tolerance
+            abs(run["shots_per_match"] - args.shots_target) / args.shots_tolerance,
+            -fixture_count,
+            abs(run["goals_per_match"] - args.goals_target) / args.goals_tolerance,
         )
         if best is None or score < best["_score"]:
             best = {**run, "_score": score}
@@ -213,6 +217,20 @@ def main() -> int:
         shots_ok = within(run["shots_per_match"], args.shots_target, args.shots_tolerance)
         goals_ok = within(run["goals_per_match"], args.goals_target, args.goals_tolerance)
         if shots_ok and goals_ok:
+            if fixture_count == args.base_fixtures:
+                shots_low, shots_high = run["shots_ci95"]
+                goals_low, goals_high = run["goals_ci95"]
+                shots_band = (args.shots_target - args.shots_tolerance, args.shots_target + args.shots_tolerance)
+                goals_band = (args.goals_target - args.goals_tolerance, args.goals_target + args.goals_tolerance)
+                ci_stable = (
+                    shots_low >= shots_band[0] and shots_high <= shots_band[1]
+                    and goals_low >= goals_band[0] and goals_high <= goals_band[1]
+                )
+                if not ci_stable:
+                    print("[WARN] 30_MATCH_CONFIDENCE_INTERVAL_CROSSES_TARGET_BAND; expanding to 50 matches.", flush=True)
+                    force_expanded = True
+                    previous = run
+                    continue
             status = "TARGET_TOLERANCE_REACHED"
             break
 
@@ -275,7 +293,7 @@ def main() -> int:
         "selected_total_goals": selected["total_goals"],
         "selected_shots_ci95": selected["shots_ci95"],
         "selected_goals_ci95": selected["goals_ci95"],
-        "selection_score": selected["_score"],
+        "selection_score": list(selected["_score"]),
         "history": history,
         "safety_policy": {
             "actual_shots_source": "OpenFootball player_match_stats.shots_total",
