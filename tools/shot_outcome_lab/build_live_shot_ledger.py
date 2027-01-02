@@ -284,6 +284,7 @@ def build_ledger(paths: list[Path]) -> dict:
     unkeyed_save_path_diagnostics = []
     unkeyed_credit_diagnostics = []
     unkeyed_fate_diagnostics = []
+    non_shot_keeper_faced_diagnostics = []
     match_end_ticks: dict[tuple[str, str], int] = {}
     for path in paths:
         if not path.is_file():
@@ -332,11 +333,13 @@ def build_ledger(paths: list[Path]) -> dict:
         tuple(int(part) if part.isdigit() else part for part in item[2].split(":")),
     )):
         events = by_shot[(source_file, fixture_id, shot_id)]
-        # FATE is a lifecycle observation, not proof that a shot occurred.
-        # Do not create shot-ledger rows from FATE-only groups (including
-        # idle-ball 0:0 records). Keep FATE attached when a real shot event
-        # such as INPUT, SAVE, MISS, BLOCK or a stat credit establishes it.
-        if not any(event["event"] != "FATE" for event in events):
+        # FATE and KEEPER_FACED are lifecycle/stat observations, not proof
+        # that a shot occurred. In particular, the idle-ball 0:0 keeper-faced
+        # marker with shooter=0 is diagnostic noise, not a real shot.
+        if not any(event["event"] not in {"FATE", "KEEPER_FACED"} for event in events):
+            non_shot_keeper_faced_diagnostics.extend(
+                event for event in events if event["event"] == "KEEPER_FACED"
+            )
             continue
         inputs = next((e for e in events if e["event"] == "INPUT"), {})
         saves = [e for e in events if e["event"] == "SAVE"]
@@ -427,12 +430,26 @@ def build_ledger(paths: list[Path]) -> dict:
         block = blocks[-1] if blocks else {}
         miss = misses[-1] if misses else {}
 
+        shooter_identity_observations = [
+            ("INPUT", inputs.get("shooter")),
+            ("SAVE", save.get("shooter")),
+            ("BODY_SAVE", body_save.get("shooter")),
+            ("FATE", fate.get("shooter")),
+            ("CREDIT", next((event.get("shooter") for event in credits
+                             if event.get("shooter") not in (None, "", "0")), None)),
+        ]
+        shooter_identity_source, shooter_id = next(
+            ((source, value) for source, value in shooter_identity_observations
+             if value not in (None, "", "0")),
+            (None, None),
+        )
         shots.append({
             "match_key": f"{source_file}::{fixture_id or 'UNKNOWN_FIXTURE'}",
             "source_file": source_file,
             "fixture_id": fixture_id or None,
             "shot_id": shot_id,
-            "shooter_id": inputs.get("shooter") or save.get("shooter") or body_save.get("shooter") or fate.get("shooter"),
+            "shooter_id": shooter_id,
+            "shooter_identity_source": shooter_identity_source,
             "goalkeeper_id": goalkeeper_id,
             "goalkeeper_id_at_strike": strike_goalkeeper_id,
             "save_goalkeeper_id": save_goalkeeper_id,
@@ -510,6 +527,7 @@ def build_ledger(paths: list[Path]) -> dict:
         "unkeyed_save_path_diagnostics": unkeyed_save_path_diagnostics,
         "unkeyed_credit_diagnostics": unkeyed_credit_diagnostics,
         "unkeyed_fate_diagnostics": unkeyed_fate_diagnostics,
+        "non_shot_keeper_faced_diagnostics": non_shot_keeper_faced_diagnostics,
         "player_outcome_statistics": player_stats_all,
         "player_outcome_statistics_by_fixture": player_stats_by_fixture,
         "player_block_credit_counts_by_fixture": {
@@ -737,6 +755,31 @@ def self_test() -> None:
         assert fate_filtered["shot_count"] == 0
         assert len(fate_filtered["unkeyed_fate_diagnostics"]) == 1
         assert fate_filtered["unkeyed_fate_diagnostics"][0]["shot_id"] == "0:0"
+
+        # Regression: the idle-ball KEEPER_FACED marker with shooter=0 is
+        # diagnostic-only; a CREDIT-only goal still supplies its explicit
+        # scorer identity without fabricating missing strike context.
+        identity_edges = Path(directory) / "identity_edges.txt"
+        identity_edges.write_text(
+            "[FC_Sim][MatchSetup] fixture_id=fixture-identity\n"
+            "SHOT_OUTCOME_KEEPER_FACED shot_id=0:0 shooter=0 goalkeeper=3930944424 outcome=GOAL_CONCEDED\n"
+            "SHOT_OUTCOME_CREDIT shot_id=1823937053:0 shooter=1823937053 goalkeeper=0 outcome=GOAL source=GOAL_STAT_CREDIT\n",
+            encoding="utf-8",
+        )
+        identity_ledger = build_ledger([identity_edges])
+        assert identity_ledger["shot_count"] == 1
+        assert len(identity_ledger["non_shot_keeper_faced_diagnostics"]) == 1
+        credit_only = identity_ledger["shots"][0]
+        assert credit_only["shot_id"] == "1823937053:0"
+        assert credit_only["shooter_id"] == "1823937053"
+        assert credit_only["shooter_identity_source"] == "CREDIT"
+        assert credit_only["actual_result"] == "GOAL"
+        assert "INPUT" not in credit_only["observed_events"]
+        assert credit_only["minute"] is None
+        assert credit_only["shot_type"] is None
+        assert identity_ledger["player_outcome_statistics"]["1823937053"]["goals"] == 1
+        assert identity_ledger["player_outcome_statistics"]["1823937053"]["shots_total"] == 0
+
         match_end = Path(directory) / "match_end_in_flight.txt"
         match_end.write_text(
             "[FC_Sim][MatchSetup] fixture_id=fixture-end\n"
