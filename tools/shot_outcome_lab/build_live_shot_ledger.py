@@ -506,7 +506,24 @@ def build_ledger(paths: list[Path]) -> dict:
         for player_id, count in block_counts.items():
             player_stats = fixture_stats.setdefault(player_id, {})
             player_stats["blocks"] = count
+    # Unkeyed KEEPER_FACED records are not shot rows because they have no
+    # trustworthy shot/shooter identity. They are nevertheless explicit
+    # goalkeeper-facing stat credits and must remain in the keeper audit.
+    for event in non_shot_keeper_faced_diagnostics:
+        fixture_id = str(event.get("fixture_id") or "UNKNOWN_FIXTURE")
+        keeper_id = event.get("goalkeeper")
+        if keeper_id not in (None, "", "0"):
+            fixture_stats = player_stats_by_fixture.setdefault(fixture_id, {})
+            keeper_stats = fixture_stats.setdefault(str(keeper_id), {})
+            keeper_stats["shots_faced"] = keeper_stats.get("shots_faced", 0) + 1
+
     player_stats_all = build_player_outcome_statistics(shots)
+    for event in non_shot_keeper_faced_diagnostics:
+        keeper_id = event.get("goalkeeper")
+        if keeper_id not in (None, "", "0"):
+            keeper_stats = player_stats_all.setdefault(str(keeper_id), {})
+            keeper_stats["shots_faced"] = keeper_stats.get("shots_faced", 0) + 1
+
     all_block_counts: Counter = Counter()
     for block_counts in player_blocks_by_fixture.values():
         all_block_counts.update(block_counts)
@@ -769,6 +786,8 @@ def self_test() -> None:
         identity_ledger = build_ledger([identity_edges])
         assert identity_ledger["shot_count"] == 1
         assert len(identity_ledger["non_shot_keeper_faced_diagnostics"]) == 1
+        assert identity_ledger["player_outcome_statistics"]["3930944424"]["shots_faced"] == 1
+        assert identity_ledger["player_outcome_statistics_by_fixture"]["fixture-identity"]["3930944424"]["shots_faced"] == 1
         credit_only = identity_ledger["shots"][0]
         assert credit_only["shot_id"] == "1823937053:0"
         assert credit_only["shooter_id"] == "1823937053"
