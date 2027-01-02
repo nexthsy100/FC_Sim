@@ -1,4 +1,4 @@
-name: FC_Sim 30 Real Match Outcome Lab
+name: FC_Sim Iterative Real Match Outcome Lab
 
 on:
   push:
@@ -99,21 +99,35 @@ jobs:
           [[ "$VERSION" == 4.7.2.stable.official.* ]]
           echo "GODOT_EXE=$GODOT" >> "$GITHUB_ENV"
 
-      - name: Run 30 actual Open Football fixtures through the latest Native Release
+      - name: Iteratively tune with 30 real matches and expand unstable runs to 50
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p Log
-          "$GODOT_EXE" --headless --path . --script res://tools/run_outcome_simulation_10.gd --verbose -- --output res://Log/shot_outcome_simulation_30_results.json 2>&1 | tee Log/shot_outcome_simulation_30_godot.log
+          python tools/shot_outcome_lab/auto_tune_real_matches.py --self-test
+          python tools/shot_outcome_lab/auto_tune_real_matches.py \
+            --godot "$GODOT_EXE" \
+            --project-dir . \
+            --output-dir Log/shot_outcome_auto_tune \
+            --initial-shot-bar 0.855 \
+            --max-iterations 5 \
+            --base-fixtures 30 \
+            --expanded-fixtures 50 \
+            --shots-target 25.01 \
+            --goals-target 2.75 \
+            --shots-tolerance 1.25 \
+            --goals-tolerance 0.30
+          test -s Log/shot_outcome_auto_tune/auto_tune_summary.json
           test -s Log/shot_outcome_simulation_30_results.json
-          grep -F "[FC_SIM_30_MATCH_SIM] PASS offset=0 matches=30" Log/shot_outcome_simulation_30_godot.log
+          MATCH_COUNT="$(python -c 'import json; print(json.load(open("Log/shot_outcome_simulation_30_results.json"))["fixture_count"])')"
+          grep -F "[FC_SIM_30_MATCH_SIM] PASS offset=0 matches=$MATCH_COUNT" Log/shot_outcome_simulation_30_godot.log
           HALFTIME_COUNT="$(grep -c "stage=HALFTIME_MOVEMENT_COMPLETE" Log/shot_outcome_simulation_30_godot.log || true)"
           SECOND_HALF_COUNT="$(grep -c "stage=SECOND_HALF_STARTED" Log/shot_outcome_simulation_30_godot.log || true)"
           FINISHED_COUNT="$(grep -c "stage=ENGINE_PLAY_RETURN" Log/shot_outcome_simulation_30_godot.log || true)"
-          echo "[INFO] HALFTIME_COMPLETE=$HALFTIME_COUNT SECOND_HALF_STARTED=$SECOND_HALF_COUNT MATCH_ENGINE_RETURN=$FINISHED_COUNT"
-          test "$HALFTIME_COUNT" -eq 30
-          test "$SECOND_HALF_COUNT" -eq 30
-          test "$FINISHED_COUNT" -eq 30
+          echo "[INFO] MATCHES=$MATCH_COUNT HALFTIME_COMPLETE=$HALFTIME_COUNT SECOND_HALF_STARTED=$SECOND_HALF_COUNT MATCH_ENGINE_RETURN=$FINISHED_COUNT"
+          test "$HALFTIME_COUNT" -eq "$MATCH_COUNT"
+          test "$SECOND_HALF_COUNT" -eq "$MATCH_COUNT"
+          test "$FINISHED_COUNT" -eq "$MATCH_COUNT"
 
       - name: Validate real match result bundle
         shell: bash
@@ -124,10 +138,11 @@ jobs:
           data = json.loads(Path("Log/shot_outcome_simulation_30_results.json").read_text())
           assert data["status"] == "PASS", data
           assert data["simulation_mode"] == "REAL_OPEN_FOOTBALL_ENGINE_NO_MATCH_STUB", data
-          assert data["fixture_count"] == 30 and data["successful_matches"] == 30, data
-          assert len(data["fixtures"]) == 30, data
+          count = data["fixture_count"]
+          assert count in (30, 50) and data["successful_matches"] == count, data
+          assert len(data["fixtures"]) == count, data
           assert all(row["player_count"] >= 22 for row in data["fixtures"]), data["fixtures"]
-          print("[PASS] THIRTY_REAL_MATCH_RESULTS")
+          print("[PASS] REAL_MATCH_RESULTS fixture_count=", count)
           print("[INFO] GOALS", data["total_goals"])
           print("[INFO] PLAYER_STAT_SHOTS", data["player_stat_shots"])
           print("[INFO] PLAYER_STAT_SAVES", data["player_stat_saves"])
@@ -215,4 +230,5 @@ jobs:
             Log/shot_outcome_simulation_30_calculations_repeat_*.jsonl
             Log/shot_outcome_simulation_30_reproducibility.txt
             Log/shot_outcome_stage3_statistical_report.md
+            Log/shot_outcome_auto_tune/**
           if-no-files-found: warn
