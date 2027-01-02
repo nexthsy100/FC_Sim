@@ -6,7 +6,7 @@ rem Existing baseline logs/results are never overwritten. A unique run folder is
 
 set "ROOT=D:\FC\FC_Sim"
 set "GODOT=D:\godot\Godot_v472.exe"
-set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20270102_SHOT_URGE_AUDIT_01"
+set "EXPECTED_BUILD=FC_SIM_SEASON1_NATIVE_20270102_SHOT_URGE_BOUNDED_01"
 set "FIXTURE_OFFSET=0"
 set "FIXTURE_COUNT=10"
 if not "%~1"=="" set "FIXTURE_OFFSET=%~1"
