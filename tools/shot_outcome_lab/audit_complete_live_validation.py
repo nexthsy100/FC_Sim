@@ -12,7 +12,13 @@ import json
 from collections import Counter
 from pathlib import Path
 
-OUTCOMES = {"GOAL", "SAVE", "OFF_TARGET", "BLOCK", "GOALKEEPER_ERROR", "OUT_OF_PLAY"}
+OUTCOMES = {
+    "GOAL", "SAVE", "OFF_TARGET", "BLOCK", "GOALKEEPER_ERROR", "OUT_OF_PLAY",
+    # Explicit terminal possession/flight states are observed outcomes, not
+    # missing data. They do not imply a goal, save, or shot-on-target credit.
+    "ATTACK_CLAIM", "DEFENCE_CLAIM", "GOALKEEPER_CONTROL",
+    "SHOT_STOPPED", "SHOT_TIMEOUT", "SHOT_SUPERSEDED",
+}
 SAVE_NUMERIC_FIELDS = (
     "reach_ratio", "speed_penalty", "settle", "goalkeeper_skill",
     "shooter_threat", "environment_handling_delta",
@@ -284,7 +290,12 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
         if has_save_event and status != "CALCULATED":
             errors.append(f"SaveModel event was not replayed as CALCULATED ({status}): {k}")
         if status == "CALCULATED":
-            if replay_row.get("save_physics_category_match") is not True:
+            # A calculated SaveModel snapshot can be followed by a later
+            # outfield BLOCK (or another terminal fate). In that case the
+            # SaveModel category is an intermediate physics result, not the
+            # final shot category. Only credited SAVE rows require category
+            # equivalence; all calculated rows still require numeric replay.
+            if result == "SAVE" and replay_row.get("save_physics_category_match") is not True:
                 errors.append(f"calculated save physics category mismatch: {k}")
             delta = replay_row.get("save_probability_delta")
             if delta is not None and abs(float(delta)) > TOLERANCE:
@@ -355,15 +366,26 @@ def self_test() -> None:
     for i, fixture in enumerate(fixtures):
         source = f"match-{i}.log"
         shot_id = f"{100+i}:{1000+i}"
-        result = "SAVE" if i == 0 else ("OUT_OF_PLAY" if i == 1 else "OFF_TARGET")
+        result = (
+            "SAVE" if i == 0 else
+            "OUT_OF_PLAY" if i == 1 else
+            "ATTACK_CLAIM" if i == 2 else
+            "SHOT_TIMEOUT" if i == 3 else
+            "OFF_TARGET"
+        )
         events = [{"event": "INPUT", "shot_id": shot_id}]
-        if result == "OUT_OF_PLAY":
-            events.append({"event": "FATE", "shot_id": shot_id, "outcome": "out_of_play"})
+        fate_by_result = {
+            "OUT_OF_PLAY": "out_of_play",
+            "ATTACK_CLAIM": "claimed_attack",
+            "SHOT_TIMEOUT": "timed_out",
+        }
+        if result in fate_by_result:
+            events.append({"event": "FATE", "shot_id": shot_id, "outcome": fate_by_result[result]})
         readiness = {"has_save_model_event": i == 0, "has_handling_event": i == 0}
         row = {
             "source_file": source, "fixture_id": fixture, "shot_id": shot_id,
             "actual_result": result,
-            "observed_events": ["INPUT", "FATE"] if result == "OUT_OF_PLAY" else ["INPUT"],
+            "observed_events": ["INPUT", "FATE"] if result in fate_by_result else ["INPUT"],
             "raw_events": events,
         }
         inp = {
@@ -496,6 +518,32 @@ def self_test() -> None:
         "save_physics_category_match": True, "save_probability_delta": 0.000001, "xg_delta": 0.000001,
         "deflection_probability": 0.2,
     })
+    # A SaveModel BEATEN snapshot followed by a committed outfield block is
+    # replayable, but it is not a credited SAVE and must not be compared as
+    # though BLOCK were the SaveModel's terminal category.
+    block_source, block_fixture, block_shot_id = "match-8.log", fixtures[8], "888:889"
+    shots.append({
+        "source_file": block_source, "fixture_id": block_fixture, "shot_id": block_shot_id,
+        "shooter_id": "888", "actual_result": "BLOCK",
+        "observed_events": ["INPUT", "SAVE", "KEEPER_CONTACT", "BLOCK", "FATE"],
+        "raw_events": [
+            {"event": "INPUT", "shot_id": block_shot_id},
+            {"event": "SAVE", "shot_id": block_shot_id, "result": "BEATEN"},
+            {"event": "KEEPER_CONTACT", "shot_id": block_shot_id, "result": "MISS"},
+            {"event": "BLOCK", "shot_id": block_shot_id, "result": "BLOCK"},
+            {"event": "FATE", "shot_id": block_shot_id, "outcome": "claimed_attack"},
+        ],
+    })
+    inputs.append({
+        "source_file": block_source, "fixture_id": block_fixture, "shot_id": block_shot_id,
+        "imputation": "none", "readiness": {"has_save_model_event": True},
+    })
+    replay.append({
+        "match_key": f"{block_source}::{block_fixture}", "fixture_id": block_fixture,
+        "shot_id": block_shot_id, "status": "CALCULATED",
+        "save_physics_category_match": False,
+        "save_probability_delta": 0.000001, "xg_delta": 0.000001,
+    })
     stats_audit = {
         "status": "PASS", "fixtures_checked": 10, "stat_values_compared": 60,
         "mismatch_count": 0, "keeper_identity_mismatch_count": 0,
@@ -503,6 +551,8 @@ def self_test() -> None:
     }
     result = validate(match, {"shots": shots}, inputs, replay, stats_audit)
     assert result["status"] == "PASS", result["errors"]
+    assert result["outcome_counts"]["ATTACK_CLAIM"] == 1
+    assert result["outcome_counts"]["SHOT_TIMEOUT"] == 1
     unknown_fixture_shots = shots + [{
         **shots[0], "fixture_id": "not-in-match-results", "shot_id": "unknown:fixture",
     }]
