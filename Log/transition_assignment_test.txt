@@ -1,9 +1,9 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
 
 running 1 test
 
-thread 'r#match::engine::player::transition::tests::no_raw_player_state_assignment_outside_transition_api' (14780) panicked at src\core\src\match\engine\player\transition.rs:509:9:
+thread 'r#match::engine::player::transition::tests::no_raw_player_state_assignment_outside_transition_api' (2724) panicked at src\core\src\match\engine\player\transition.rs:509:9:
 assertion `left == right` failed: unexpected raw `.state =` assignment(s) found: [("D:\\FC\\FC_Sim\\vendor\\open-football\\src\\core\\src\\match\\engine\\player\\player.rs", 3), ("D:\\FC\\FC_Sim\\vendor\\open-football\\src\\core\\src\\match\\engine\\player\\strategies\\processor.rs", 2)]
   left: [("player.rs", 3), ("processor.rs", 2)]
  right: [("player.rs", 3), ("processor.rs", 1)]
@@ -15,6 +15,6 @@ failures:
 failures:
     r#match::engine::player::transition::tests::no_raw_player_state_assignment_outside_transition_api
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7460 filtered out; finished in 0.28s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7460 filtered out; finished in 0.25s
 
 error: test failed, to rerun pass `-p core --lib`
