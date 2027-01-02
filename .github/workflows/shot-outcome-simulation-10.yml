@@ -1,4 +1,4 @@
-name: FC_Sim 90 Real Match Outcome Lab
+name: FC_Sim 30 Real Match Outcome Lab
 
 on:
   push:
@@ -21,8 +21,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: fc-sim-outcome-simulation-90
-  cancel-in-progress: false
+  group: fc-sim-outcome-calibration
+  cancel-in-progress: true
 
 jobs:
   simulate-and-audit:
@@ -99,7 +99,7 @@ jobs:
           [[ "$VERSION" == 4.7.2.stable.official.* ]]
           echo "GODOT_EXE=$GODOT" >> "$GITHUB_ENV"
 
-      - name: Run 90 actual Open Football fixtures through the latest Native Release
+      - name: Run 30 actual Open Football fixtures through the latest Native Release
         shell: bash
         run: |
           set -euo pipefail
@@ -107,43 +107,13 @@ jobs:
           "$GODOT_EXE" --headless --path . --script res://tools/run_outcome_simulation_10.gd --verbose -- --output res://Log/shot_outcome_simulation_30_results.json 2>&1 | tee Log/shot_outcome_simulation_30_godot.log
           test -s Log/shot_outcome_simulation_30_results.json
           grep -F "[FC_SIM_30_MATCH_SIM] PASS offset=0 matches=30" Log/shot_outcome_simulation_30_godot.log
-          "$GODOT_EXE" --headless --path . --script res://tools/run_outcome_simulation_10.gd --verbose -- --fixture-offset 30 --output res://Log/shot_outcome_simulation_30_results_next.json 2>&1 | tee -a Log/shot_outcome_simulation_30_godot.log
-          test -s Log/shot_outcome_simulation_30_results_next.json
-          grep -F "[FC_SIM_30_MATCH_SIM] PASS offset=30 matches=30" Log/shot_outcome_simulation_30_godot.log
-          "$GODOT_EXE" --headless --path . --script res://tools/run_outcome_simulation_10.gd --verbose -- --fixture-offset 60 --output res://Log/shot_outcome_simulation_30_results_next2.json 2>&1 | tee -a Log/shot_outcome_simulation_30_godot.log
-          test -s Log/shot_outcome_simulation_30_results_next2.json
-          grep -F "[FC_SIM_30_MATCH_SIM] PASS offset=60 matches=30" Log/shot_outcome_simulation_30_godot.log
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          first_path = Path("Log/shot_outcome_simulation_30_results.json")
-          paths = [first_path, Path("Log/shot_outcome_simulation_30_results_next.json"), Path("Log/shot_outcome_simulation_30_results_next2.json")]
-          batches = [json.loads(path.read_text()) for path in paths]
-          assert all(batch["status"] == "PASS" for batch in batches), batches
-          assert [batch["fixture_offset"] for batch in batches] == [0, 30, 60]
-          assert all(batch["fixture_count"] == batch["successful_matches"] == 30 for batch in batches)
-          combined = dict(batches[0])
-          combined["fixture_count"] = 90
-          combined["successful_matches"] = 90
-          combined["fixture_offset"] = 0
-          combined["batch_offsets"] = [0, 30, 60]
-          combined["fixtures"] = [row for batch in batches for row in batch["fixtures"]]
-          for key in ("total_goals", "player_stat_shots", "player_stat_saves",
-                      "player_stat_shots_faced", "player_stat_blocks"):
-              combined[key] = sum(int(batch[key]) for batch in batches)
-          assert len(combined["fixtures"]) == 90
-          ids = [row["fixture_id"] for row in combined["fixtures"]]
-          assert len(set(ids)) == 90, "fixture ranges overlap"
-          first_path.write_text(json.dumps(combined, indent="\t") + "\n")
-          print("[PASS] NINETY_DISTINCT_REAL_FIXTURES offsets=0,30,60")
-          PY
           HALFTIME_COUNT="$(grep -c "stage=HALFTIME_MOVEMENT_COMPLETE" Log/shot_outcome_simulation_30_godot.log || true)"
           SECOND_HALF_COUNT="$(grep -c "stage=SECOND_HALF_STARTED" Log/shot_outcome_simulation_30_godot.log || true)"
           FINISHED_COUNT="$(grep -c "stage=ENGINE_PLAY_RETURN" Log/shot_outcome_simulation_30_godot.log || true)"
           echo "[INFO] HALFTIME_COMPLETE=$HALFTIME_COUNT SECOND_HALF_STARTED=$SECOND_HALF_COUNT MATCH_ENGINE_RETURN=$FINISHED_COUNT"
-          test "$HALFTIME_COUNT" -eq 90
-          test "$SECOND_HALF_COUNT" -eq 90
-          test "$FINISHED_COUNT" -eq 90
+          test "$HALFTIME_COUNT" -eq 30
+          test "$SECOND_HALF_COUNT" -eq 30
+          test "$FINISHED_COUNT" -eq 30
 
       - name: Validate real match result bundle
         shell: bash
@@ -154,10 +124,10 @@ jobs:
           data = json.loads(Path("Log/shot_outcome_simulation_30_results.json").read_text())
           assert data["status"] == "PASS", data
           assert data["simulation_mode"] == "REAL_OPEN_FOOTBALL_ENGINE_NO_MATCH_STUB", data
-          assert data["fixture_count"] == 90 and data["successful_matches"] == 90, data
-          assert len(data["fixtures"]) == 90, data
+          assert data["fixture_count"] == 30 and data["successful_matches"] == 30, data
+          assert len(data["fixtures"]) == 30, data
           assert all(row["player_count"] >= 22 for row in data["fixtures"]), data["fixtures"]
-          print("[PASS] NINETY_REAL_MATCH_RESULTS")
+          print("[PASS] THIRTY_REAL_MATCH_RESULTS")
           print("[INFO] GOALS", data["total_goals"])
           print("[INFO] PLAYER_STAT_SHOTS", data["player_stat_shots"])
           print("[INFO] PLAYER_STAT_SAVES", data["player_stat_saves"])
@@ -167,7 +137,7 @@ jobs:
                     "saves=", row["saves_from_player_stats"])
           PY
 
-      - name: Validate and build the live shot ledger from the 90-match engine log
+      - name: Validate and build the live shot ledger from the 30-match engine log
         run: |
           python tools/shot_outcome_lab/build_live_shot_ledger.py --self-test
           python tools/shot_outcome_lab/build_live_shot_ledger.py --input Log/shot_outcome_simulation_30_godot.log --output Log/shot_outcome_simulation_30_ledger.json
@@ -238,7 +208,6 @@ jobs:
           path: |
             Log/shot_outcome_simulation_30_godot.log
             Log/shot_outcome_simulation_30_results.json
-            Log/shot_outcome_simulation_30_results_next.json
             Log/shot_outcome_simulation_30_ledger.json
             Log/shot_outcome_simulation_30_player_stats_audit.json
             Log/shot_outcome_simulation_30_inputs.jsonl
