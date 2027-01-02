@@ -1496,7 +1496,7 @@ func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 	if not parsed is Dictionary or str(parsed.get("status", "")) != "MATCH_DATA_OK":
 		return _live_failure("native_finish_failed: " + raw.left(1200))
 	var substitutions: Variant = parsed.get("substitutions", [])
-	var substitution_count := substitutions.size() if substitutions is Array else 0
+	var substitution_count: int = substitutions.size() if substitutions is Array else 0
 	_last_match_diagnostics["final_substitution_count"] = substitution_count
 	_last_match_diagnostics["final_player_stat_count"] = (parsed.get("player_match_stats", []).size()
 		if parsed.get("player_match_stats", []) is Array else 0)
