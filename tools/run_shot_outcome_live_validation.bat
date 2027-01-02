@@ -115,15 +115,17 @@ if errorlevel 1 (
   goto :failed
 )
 cargo run --locked --manifest-path vendor\open-football\src\core\Cargo.toml --bin shot_outcome_live_replay -- --self-test >> "%SELF_TEST_LOG%" 2>&1
-cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --features match-logs fc_sim_ -- --nocapture >> "%SELF_TEST_LOG%" 2>&1
-if errorlevel 1 (
-  set "FAIL_STAGE=RUN_SHOT_DECISION_CALIBRATION_TESTS"
-  set "CAUSE=FC_Sim shot-decision calibration regression tests failed. See %SELF_TEST_LOG%"
-  goto :fail
-)
-if errorlevel 1 (
-  set "EXIT_CODE=!ERRORLEVEL!"
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "STAGE=RUN_SHOT_OUTCOME_REPLAY_SELF_TEST"
   set "CAUSE=Rust production ShotOutcomeMath replay self-test failed. See %SELF_TEST_LOG%"
+  goto :failed
+)
+cargo test --locked --manifest-path vendor\open-football\Cargo.toml -p core --features match-logs fc_sim_ -- --nocapture >> "%SELF_TEST_LOG%" 2>&1
+set "EXIT_CODE=!ERRORLEVEL!"
+if not "!EXIT_CODE!"=="0" (
+  set "STAGE=RUN_SHOT_DECISION_CALIBRATION_TESTS"
+  set "CAUSE=FC_Sim shot-decision calibration regression tests failed. See %SELF_TEST_LOG%"
   goto :failed
 )
 
