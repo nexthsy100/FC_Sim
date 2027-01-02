@@ -72,18 +72,6 @@ jobs:
           EOF
           echo "[PASS] Linux Release GDExtension ready"
 
-      - name: Run focused shot lifecycle, save-credit and KeeperBody production tests
-        run: |
-          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs shot_census_keeps_the_original_strike_key_after_live_metadata_is_cleared
-          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs physics_save_credit_falls_back_to_strike_time_shooter_identity
-          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs captured_body_contact_replays_the_exact_production_rebound
-          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs keeper_body_tests
-          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs keeper_save_contact_tests
-          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs keeper_tip_over_tests
-          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs keeper_motion_tests
-          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs bounded_advance_preserves_period_state_across_calls
-          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs period_end_drains_a_shot_without_advancing_match_clock
-
       - name: Download and verify official Godot 4.7.2 Linux
         shell: bash
         run: |
@@ -214,6 +202,18 @@ jobs:
       - name: Build Stage 3 statistical report
         run: |
           python tools/shot_outcome_lab/build_stage3_statistical_report.py --results Log/shot_outcome_simulation_30_results.json --ledger Log/shot_outcome_simulation_30_ledger.json --inputs Log/shot_outcome_simulation_30_inputs.jsonl --calculations Log/shot_outcome_simulation_30_calculations.jsonl --reproducibility Log/shot_outcome_simulation_30_reproducibility.txt --output Log/shot_outcome_stage3_statistical_report.md
+
+      - name: Run focused shot lifecycle, save-credit and KeeperBody production tests
+        run: |
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs shot_census_keeps_the_original_strike_key_after_live_metadata_is_cleared
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs physics_save_credit_falls_back_to_strike_time_shooter_identity
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs captured_body_contact_replays_the_exact_production_rebound
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs keeper_body_tests
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs keeper_save_contact_tests
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs keeper_tip_over_tests
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs keeper_motion_tests
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs bounded_advance_preserves_period_state_across_calls
+          cargo test --locked --manifest-path vendor/open-football/src/core/Cargo.toml --lib --features match-logs period_end_drains_a_shot_without_advancing_match_clock
 
       - name: Upload all 30-match logs and Outcome Lab outputs
         if: always()
