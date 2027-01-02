@@ -98,7 +98,7 @@ impl ShotDecisionMath {
     const POINT_BLANK_SPAN: f32 = 100.0;
     /// Slightly softens the appetite penalty from imperfect opportunities without
     /// changing the shot threshold or the relative ranking of players.
-    const URGE_RESPONSE_EXPONENT: f32 = 0.93;
+    const URGE_RESPONSE_EXPONENT: f32 = 0.70;
 
     #[inline]
     pub fn poise(stretched: f32, physical_balance: f32, first_time: f32) -> f32 {

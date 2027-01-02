@@ -12,7 +12,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-OUTCOMES = {"GOAL", "SAVE", "OFF_TARGET", "BLOCK", "GOALKEEPER_ERROR"}
+OUTCOMES = {"GOAL", "SAVE", "OFF_TARGET", "BLOCK", "GOALKEEPER_ERROR", "OUT_OF_PLAY"}
 SAVE_NUMERIC_FIELDS = (
     "reach_ratio", "speed_penalty", "settle", "goalkeeper_skill",
     "shooter_threat", "environment_handling_delta",
