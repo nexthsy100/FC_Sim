@@ -1,0 +1,10 @@
+[PASS] keyed save paths are joined; unkeyed diagnostics are retained separately
+[PASS] KeeperBody saves and missing-snapshot diagnostics are parsed by original shot key
+[PASS] shot events and goal stat credits join on source_file+fixture_id+shot_id
+[PASS] goalkeeper identity falls back to strike snapshot without overriding actual contact identity
+[PASS] SAFE_PARRY and committed TIP are treated as compatible keeper actions
+[PASS] FATE-only lifecycle records are excluded from the shot ledger
+[PASS] goal/save/off-target/block classified only from explicit events
+[PASS] unkeyed FATE events are retained as diagnostics, never attached to arbitrary shots
+[PASS] final-whistle in-flight shots are identified without inventing a shot result
+[PASS] missing outcomes remain UNRESOLVED; no imputation
