@@ -96,6 +96,9 @@ impl ShotDecisionMath {
     const DESIRE_NEAR: f32 = 0.08;
     const DESIRE_FAR: f32 = 0.70;
     const POINT_BLANK_SPAN: f32 = 100.0;
+    /// Slightly softens the appetite penalty from imperfect opportunities without
+    /// changing the shot threshold or the relative ranking of players.
+    const URGE_RESPONSE_EXPONENT: f32 = 0.93;
 
     #[inline]
     pub fn poise(stretched: f32, physical_balance: f32, first_time: f32) -> f32 {
@@ -195,7 +198,8 @@ impl ShotDecisionMath {
         shot_history: f32,
     ) -> f32 {
         let discernment = (1.0 + (selection - 0.5) * 0.9).clamp(0.55, 1.45);
-        urge.powf(discernment) * boldness * situational * desire * shot_history
+        urge.powf(discernment * Self::URGE_RESPONSE_EXPONENT)
+            * boldness * situational * desire * shot_history
     }
 
     #[inline]
@@ -474,6 +478,22 @@ mod fc_sim_shot_volume_calibration_tests {
         assert!((parameters.long_range_relief - 0.140).abs() < 0.0001);
         assert!((ShotDecisionMath::TARGET_SIZE_WEIGHT - 0.33).abs() < 0.0001);
         assert!((ShotDecisionMath::CORRIDOR_FLOOR_FAR - 0.15).abs() < 0.0001);
+    }
+
+    #[test]
+    fn fc_sim_urge_response_boosts_low_appetite_more_than_high_appetite() {
+        let low = ShotDecisionMath::appetite(0.30, 0.5, 1.0, 1.0, 1.0, 1.0);
+        let medium = ShotDecisionMath::appetite(0.60, 0.5, 1.0, 1.0, 1.0, 1.0);
+        let high = ShotDecisionMath::appetite(0.90, 0.5, 1.0, 1.0, 1.0, 1.0);
+
+        assert!(low > 0.30 && medium > 0.60 && high > 0.90);
+        assert!(low < medium && medium < high);
+        let low_lift = low / 0.30;
+        let high_lift = high / 0.90;
+        assert!(low_lift > high_lift,
+            "the change should help hesitant opportunities more than already-clear chances");
+        assert!(high_lift < 1.04,
+            "strong chances should receive only a small adjustment");
     }
 
     #[test]
