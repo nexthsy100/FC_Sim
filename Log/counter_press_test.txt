@@ -1,5 +1,5 @@
    Compiling core v2.0.0 (D:\FC\FC_Sim\vendor\open-football\src\core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 45s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 05s
      Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
 
 running 1 test
@@ -29,19 +29,19 @@ running 1 test
 [FC_Sim][HomeAdvantageSkillRefreshPriced] player_id=107 team_id=1 minute=60 live_crowd=1.00000 bands_crowd=1.00000 condition=9000 cache_current_before=false
 [FC_Sim][HomeAdvantageSkillRefreshDone] player_id=107 team_id=1 minute=60 current_crowd=1.00000 cache_key_match_after=true
 [FC_Sim][RunningPathDiag] player_id=305 t_ms=3600000 state=Midfielder(Running) requested_state=None state_ticks=0 handler_velocity_present=true handler_velocity=(-0.033,-0.172) applied_velocity=(0.000,0.000) player_pos=(426.00,272.00) ball_pos=(426.00,272.00) ball_owner=Some(305) waypoint_index=0 waypoint_count=4 trace_index=1
+test r#match::engine::tests::counter_press_tests::a_tackled_carrier_presses_the_new_owner_and_the_pressure_counts ... ok
 
-thread 'r#match::engine::tests::counter_press_tests::a_tackled_carrier_presses_the_new_owner_and_the_pressure_counts' (14672) panicked at src\core\src\match\engine\tests\counter_press_tests.rs:121:5:
-assertion `left == right` failed
-  left: 0
- right: 1
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-test r#match::engine::tests::counter_press_tests::a_tackled_carrier_presses_the_new_owner_and_the_pressure_counts ... FAILED
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7460 filtered out; finished in 0.01s
 
-failures:
+     Running unittests src\bin\shot_outcome_live_replay.rs (vendor\open-football\target\debug\build\core/fbb17fd73f25ff82\out\shot_outcome_live_replay-fbb17fd73f25ff82.exe)
 
-failures:
-    r#match::engine::tests::counter_press_tests::a_tackled_carrier_presses_the_new_owner_and_the_pressure_counts
+running 0 tests
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7460 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-error: test failed, to rerun pass `-p core --lib`
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/5d8ffdaebe129df9\out\function_structure-5d8ffdaebe129df9.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
