@@ -2441,7 +2441,7 @@ impl MatchPlayer {
     /// from an injury or a challenge he missed.
     #[inline]
     pub fn can_play_ball(&self) -> bool {
-        !matches!(self.state, PlayerState::Injured | PlayerState::Recovering)
+        !self.off_pitch && !matches!(self.state, PlayerState::Injured | PlayerState::Recovering)
     }
 
     /// The save model has settled a shot on him. In the air or on the floor
