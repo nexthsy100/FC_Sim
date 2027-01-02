@@ -2,7 +2,7 @@ name: FC_Sim 90 Real Match Outcome Lab
 
 on:
   push:
-    branches: [upgrade/open-football-2.0.0]
+    branches: [main]
     paths:
       - "tools/run_outcome_simulation_10.gd"
       - "native/src/lib.rs"
