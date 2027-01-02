@@ -3,7 +3,7 @@ extends Node
 ## Values are snapshotted into the live fixture payload at kickoff.
 
 const CONFIG_PATH := "user://match_balance.cfg"
-const PROFILE_VERSION := 4
+const PROFILE_VERSION := 5
 const VALUE_EPSILON := 0.00001
 # Completed 2025-26 English Premier League season, 380 matches.
 # Whole-match totals include both teams; conversion is goals / all shots.
@@ -17,10 +17,9 @@ const LEAGUE_REFERENCE_TARGETS := {
 	"goals_per_team_per_match": 1.375,
 	"goals_per_shot": 0.109956
 }
-# FC_Sim-specific first correction from the 30-match opportunity sample; this is not
-# a claim that the EPL reference shot-volume target has already been reached.
+# Keep the requested Open Football shooting threshold as the default.
 const DEFAULTS := {
-	"shot_bar_base": 0.650,
+	"shot_bar_base": 0.855,
 	"shot_settle_ms": 900000.0,
 	"box_approach": 0.480,
 	"box_strike": 0.650,
@@ -138,13 +137,13 @@ func _load_settings() -> void:
 	elif error != ERR_FILE_NOT_FOUND:
 		push_warning("[MatchBalanceSettings] LOAD_FAILED error=%s fallback=CODE_DEFAULTS" % error_string(error))
 	if saved_profile_version < PROFILE_VERSION:
-		# Migrate only the previous code default. Preserve custom values.
-		# Bump the profile version so installs already saved as v3 also migrate.
-		var saved_shot_bar := float(config.get_value("balance", "shot_bar_base", 0.855))
-		var migrated_default := is_equal_approx(saved_shot_bar, 0.855)
+		# v4 shipped 0.650 as its code default. Migrate that exact prior default
+		# to the requested Open Football baseline, while preserving other custom values.
+		var saved_shot_bar := float(config.get_value("balance", "shot_bar_base", 0.650))
+		var migrated_default := saved_profile_version == 4 and is_equal_approx(saved_shot_bar, 0.650)
 		if migrated_default:
 			_values["shot_bar_base"] = DEFAULTS["shot_bar_base"]
 		if _save_settings():
-			print("[MatchBalanceSettings] SHOT_BAR_PROFILE_MIGRATED version=%s previous=%.3f shot_bar_base=%.3f migrated_default=%s" % [PROFILE_VERSION, saved_shot_bar, _values["shot_bar_base"], migrated_default])
+			print("[MatchBalanceSettings] SHOT_BAR_PROFILE_MIGRATED version=%s previous=%.3f shot_bar_base=%.3f migrated_v4_default=%s" % [PROFILE_VERSION, saved_shot_bar, _values["shot_bar_base"], migrated_default])
 	print("[MatchBalanceSettings] READY values=", JSON.stringify(_values),
 		" source=", "USER_CONFIG" if error == OK else "CODE_DEFAULT")
