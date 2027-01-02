@@ -439,6 +439,25 @@ def self_test() -> None:
     }
     row = prepare_shot(shot)
     assert row["readiness"]["ready_for_save_model_audit"]
+
+    # A scorer explicitly named by a CREDIT event is a valid identity, but
+    # it does not manufacture an INPUT event or any missing shot profile.
+    credit_only_row = prepare_shot({
+        "shot_id": "1823937053:0",
+        "shooter_id": "1823937053",
+        "shooter_identity_source": "CREDIT",
+        "actual_result": "GOAL",
+        "raw_events": [{
+            "event": "CREDIT", "shot_id": "1823937053:0",
+            "shooter": "1823937053", "goalkeeper": "0", "outcome": "GOAL",
+        }],
+    })
+    assert credit_only_row["shooter_id"] == "1823937053"
+    assert not credit_only_row["readiness"]["has_strike_event"]
+    assert not credit_only_row["readiness"]["ready_for_save_model_audit"]
+    assert "distance" in credit_only_row["readiness"]["missing_shot_context_fields"]
+    assert credit_only_row["live_shot_context"]["distance"] is None
+    assert credit_only_row["observed_outcome"]["actual_result"] == "GOAL"
     assert row["readiness"]["ready_for_handling_audit"]
     assert row["shot_profile"]["composure_skill"] == 0.5
     assert row["live_shot_context"]["gk_distance"] == 90.0
