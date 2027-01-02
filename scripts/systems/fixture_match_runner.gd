@@ -1211,6 +1211,16 @@ func begin_live_fixture(fixture_id: String, state_payload_override_json: String 
 		" team_id=", expected_team_id, " starters=11 preview_match=true")
 	print("[FixtureMatchRunner] CAREER_PLAYER_LIVE_SNAPSHOT_CONFIRMED fixture=", fixture_id,
 		" native_id=", career_native_id, " team_id=", expected_team_id, " on_pitch=true")
+	_last_match_diagnostics = {
+		"fixture_id": fixture_id,
+		"session_id": session_id,
+		"player_states": {},
+		"snapshots_audited": 0,
+		"events_audited": 0
+	}
+	_audit_live_match_snapshot(parsed, "BEGIN")
+	print("[FixtureMatchRunner] LIVE_PLAYER_AUDIT_STARTED fixture_id=", fixture_id,
+		" session_id=", session_id, " initial_players=", snapshot_players.size())
 	print("[FixtureMatchRunner] LIVE_FIXTURE_BEGAN id=", fixture_id,
 		" session=", session_id, " seed=", str(int(parsed.get("seed", live_seed))))
 	return {"success": true, "fixture": fixture.duplicate(true), "snapshot": parsed,
@@ -1225,6 +1235,53 @@ func _cancel_live_session(session_id: int) -> void:
 		push_error("[FixtureMatchRunner] Native cancel API unavailable; rejected session may remain allocated.")
 
 
+func _audit_live_match_snapshot(snapshot: Dictionary, source: String) -> void:
+	var fixture_id := str(snapshot.get("fixture_id", _last_match_diagnostics.get("fixture_id", "")))
+	var match_clock_ms := int(snapshot.get("match_clock_ms", 0))
+	var events: Variant = snapshot.get("events", [])
+	var event_count := 0
+	if events is Array:
+		for event in events:
+			if not event is Dictionary:
+				continue
+			event_count += 1
+			var category := str(event.get("category", "")).to_lower()
+			var description := str(event.get("description", ""))
+			var searchable := (category + " " + description).to_lower()
+			if searchable.contains("injur") or searchable.contains("substitut") \
+					or searchable.contains("red card") or searchable.contains("sent off") \
+					or searchable.contains("dismiss"):
+				print("[LIVE_PLAYER_AUDIT] type=EVENT fixture_id=", fixture_id,
+					" source=", source, " match_clock_ms=", int(event.get("timestamp", match_clock_ms)),
+					" category=", category, " description=", description)
+	var current_players: Dictionary = {}
+	var players: Variant = snapshot.get("players", [])
+	if players is Array:
+		for player in players:
+			if not player is Dictionary:
+				continue
+			var player_id := int(player.get("player_id", 0))
+			if player_id <= 0:
+				continue
+			var state := str(player.get("state", ""))
+			var on_pitch := bool(player.get("on_pitch", false))
+			current_players[str(player_id)] = {"state": state, "on_pitch": on_pitch,
+				"team_id": int(player.get("team_id", 0))}
+			var previous: Variant = _last_match_diagnostics.get("player_states", {}).get(str(player_id))
+			if previous is Dictionary:
+				var previous_state := str(previous.get("state", ""))
+				var previous_on_pitch := bool(previous.get("on_pitch", false))
+				if previous_state != state or previous_on_pitch != on_pitch:
+					print("[LIVE_PLAYER_AUDIT] type=PLAYER_STATE_CHANGE fixture_id=", fixture_id,
+						" source=", source, " match_clock_ms=", match_clock_ms,
+						" player_id=", player_id, " team_id=", int(player.get("team_id", 0)),
+						" old_state=", previous_state, " new_state=", state,
+						" old_on_pitch=", previous_on_pitch, " new_on_pitch=", on_pitch)
+	_last_match_diagnostics["player_states"] = current_players
+	_last_match_diagnostics["snapshots_audited"] = int(_last_match_diagnostics.get("snapshots_audited", 0)) + 1
+	_last_match_diagnostics["events_audited"] = int(_last_match_diagnostics.get("events_audited", 0)) + event_count
+
+
 func advance_live_fixture(session_id: int, tick_budget: int = 120) -> Dictionary:
 	if _runtime == null or not _runtime.has_method("advance_live_fixture"):
 		return _live_failure("native_advance_live_fixture_api_missing")
@@ -1237,6 +1294,7 @@ func advance_live_fixture(session_id: int, tick_budget: int = 120) -> Dictionary
 	if not parsed is Dictionary or str(parsed.get("status", "")) == "LIVE_MATCH_FAILED":
 		_remove_last_live_recovery_command()
 		return _live_failure("native_advance_failed: " + raw.left(1200))
+	_audit_live_match_snapshot(parsed, "ADVANCE")
 	if not _record_live_recovery_snapshot(parsed):
 		push_error("[FixtureMatchRunner] LIVE_RECOVERY_ADVANCE_CHECKPOINT_FAILED fixture_id=" + str(_live_recovery.get("fixture_id", "")))
 	return {"success": true, "snapshot": parsed}
@@ -1437,6 +1495,24 @@ func finish_live_fixture(fixture_id: String, session_id: int) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw)
 	if not parsed is Dictionary or str(parsed.get("status", "")) != "MATCH_DATA_OK":
 		return _live_failure("native_finish_failed: " + raw.left(1200))
+	var substitutions: Variant = parsed.get("substitutions", [])
+	var substitution_count := substitutions.size() if substitutions is Array else 0
+	_last_match_diagnostics["final_substitution_count"] = substitution_count
+	_last_match_diagnostics["final_player_stat_count"] = (parsed.get("player_match_stats", []).size()
+		if parsed.get("player_match_stats", []) is Array else 0)
+	print("[LIVE_PLAYER_AUDIT] type=FINAL_RECONCILIATION fixture_id=", fixture_id,
+		" session_id=", session_id, " snapshots_audited=", int(_last_match_diagnostics.get("snapshots_audited", 0)),
+		" events_audited=", int(_last_match_diagnostics.get("events_audited", 0)),
+		" final_substitutions=", substitution_count,
+		" final_player_stats=", _last_match_diagnostics["final_player_stat_count"])
+	for substitution in substitutions:
+		if substitution is Dictionary:
+			print("[LIVE_PLAYER_AUDIT] type=FINAL_SUBSTITUTION fixture_id=", fixture_id,
+				" team_id=", substitution.get("team_id", 0),
+				" player_out_id=", substitution.get("player_out_native_id", 0),
+				" player_in_id=", substitution.get("player_in_native_id", 0),
+				" match_time_ms=", substitution.get("match_time_ms", 0),
+				" reason=", substitution.get("reason", ""))
 	var commit_result := commit_fixture_result(fixture_id, parsed)
 	if not bool(commit_result.get("success", false)):
 		return commit_result
