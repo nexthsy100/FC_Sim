@@ -43,6 +43,8 @@ BODY_SAVE_NUMERIC_FIELDS = (
     "goalkeeper_jadedness",
 )
 TOLERANCE = 1e-4
+EPL_REFERENCE_SHOTS_PER_MATCH = 25.01
+EPL_REFERENCE_GOALS_PER_MATCH = 2.75
 
 
 def key(row: dict) -> tuple[str, str, str]:
@@ -327,9 +329,35 @@ def validate(match: dict, ledger: dict, inputs: list[dict],
     if stats_audit.get("fixtures_checked") != 10:
         errors.append(f"official player-stat audit checked {stats_audit.get('fixtures_checked')} fixtures, expected 10")
 
+    completed_matches = len(expected_ids)
+    total_shots = sum(
+        int(row.get("home_shots_total") or 0) + int(row.get("away_shots_total") or 0)
+        for row in fixtures
+    )
+    total_goals = sum(
+        int(round(float(row.get("home_score") or 0) + float(row.get("away_score") or 0)))
+        for row in fixtures
+    )
+    shots_per_match = total_shots / completed_matches if completed_matches else 0.0
+    goals_per_match = total_goals / completed_matches if completed_matches else 0.0
+
     return {
         "schema_version": 1,
         "status": "PASS" if not errors else "FAIL",
+        "match_output_calibration": {
+            "matches": completed_matches,
+            "total_shots": total_shots,
+            "shots_per_match": round(shots_per_match, 3),
+            "epl_2025_26_reference_shots_per_match": EPL_REFERENCE_SHOTS_PER_MATCH,
+            "shots_gap_per_match": round(shots_per_match - EPL_REFERENCE_SHOTS_PER_MATCH, 3),
+            "shots_target_attainment_pct": round(shots_per_match / EPL_REFERENCE_SHOTS_PER_MATCH * 100, 1),
+            "total_goals": total_goals,
+            "goals_per_match": round(goals_per_match, 3),
+            "epl_2025_26_reference_goals_per_match": EPL_REFERENCE_GOALS_PER_MATCH,
+            "goals_gap_per_match": round(goals_per_match - EPL_REFERENCE_GOALS_PER_MATCH, 3),
+            "goals_target_attainment_pct": round(goals_per_match / EPL_REFERENCE_GOALS_PER_MATCH * 100, 1),
+            "imputation": "none",
+        },
         "fixtures_expected": 10,
         "fixtures_completed": len(expected_ids),
         "shots": len(shots),
@@ -360,7 +388,16 @@ def self_test() -> None:
     fixtures = [f"fixture-{i}" for i in range(10)]
     match = {
         "status": "PASS", "fixture_count": 10, "successful_matches": 10,
-        "fixtures": [{"fixture_id": fixture} for fixture in fixtures],
+        "fixtures": [
+            {
+                "fixture_id": fixture,
+                "home_shots_total": 2 if i < 9 else 0,
+                "away_shots_total": 1 if i < 9 else 0,
+                "home_score": 1 if i < 9 else 0,
+                "away_score": 0,
+            }
+            for i, fixture in enumerate(fixtures)
+        ],
     }
     shots, inputs, replay = [], [], []
     for i, fixture in enumerate(fixtures):
@@ -553,6 +590,10 @@ def self_test() -> None:
     assert result["status"] == "PASS", result["errors"]
     assert result["outcome_counts"]["ATTACK_CLAIM"] == 1
     assert result["outcome_counts"]["SHOT_TIMEOUT"] == 1
+    assert result["match_output_calibration"]["total_shots"] == 27
+    assert result["match_output_calibration"]["total_goals"] == 9
+    assert result["match_output_calibration"]["shots_per_match"] == 2.7
+    assert result["match_output_calibration"]["goals_per_match"] == 0.9
     unknown_fixture_shots = shots + [{
         **shots[0], "fixture_id": "not-in-match-results", "shot_id": "unknown:fixture",
     }]
