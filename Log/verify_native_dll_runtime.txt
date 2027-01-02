@@ -35,11 +35,10 @@ Loaded system CA certificates
 [FC_SIM_NATIVE_LOAD] status=LOADED build=FC_SIM_SEASON1_NATIVE_20270102_HOLD_OUTLET_RELEASE_01 integration=GDExtension loaded; Open Football core linked
 [CareerProfile] PROFILE_LOADED name=koko club=SUWON_BLUEWINGS native_id=4294110591 attributes_frozen=true
 [PlayerCareerState] loaded players=662 condition_scale=0..10000 fitness_scale=0..10000
-[PlayerCareerStats] loaded matches=132 schema=1
+[PlayerCareerStats] loaded matches=174 schema=1
 [PlayerCareerGrowth] loaded career_players=1 frozen_source_attributes=true
 [AudioSettings] AUDIO_PREFERENCES_APPLIED volume=1.00 muted=false
-[MatchBalanceSettings] SHOT_BAR_PROFILE_MIGRATED version=5 previous=0.650 shot_bar_base=0.855 migrated_v4_default=true
-[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.855,"shot_settle_ms":900000.0} source=USER_CONFIG
+[MatchBalanceSettings] READY values={"box_approach":0.479999989271164,"box_strike":0.649999985471368,"evasion_edge":0.849999981001019,"evasion_offset":64.0,"marking_read_span":24.0,"shot_bar_base":0.854999980889261,"shot_settle_ms":900000.0} source=USER_CONFIG
 [SeasonSchedule] SOURCE_LOADED path=user://season_schedule.json
 [SeasonSchedule] loaded fixtures=546 schema=1
 [FixtureMatchRunner] FIXTURE_MATCH_RUNNER_READY
