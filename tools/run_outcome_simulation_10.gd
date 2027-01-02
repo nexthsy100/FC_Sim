@@ -11,6 +11,7 @@ var run_log_path := RUN_LOG_PATH
 var run_log: FileAccess
 var fixture_offset := 0
 var parse_only := false
+var shot_bar_override := -1.0
 
 func _initialize() -> void:
 	var user_args := OS.get_cmdline_user_args()
@@ -24,6 +25,8 @@ func _initialize() -> void:
 			fixture_count = clampi(int(user_args[index + 1]), 1, 90)
 		elif user_args[index] == "--run-log":
 			run_log_path = str(user_args[index + 1])
+		elif user_args[index] == "--shot-bar-base":
+			shot_bar_override = float(user_args[index + 1])
 	call_deferred("_run")
 
 func _log_line(message: String) -> void:
@@ -71,6 +74,16 @@ func _run() -> void:
 		_write_failure("match_balance_settings_autoload_missing", 12)
 		return
 	var match_balance: Dictionary = match_balance_settings.call("get_native_payload")
+	if shot_bar_override >= 0.0:
+		if not is_finite(shot_bar_override) or shot_bar_override < 0.500 or shot_bar_override > 1.200:
+			_write_failure("shot_bar_override_out_of_range value=" + str(shot_bar_override), 16)
+			return
+		var snapped_shot_bar := snappedf(shot_bar_override, 0.005)
+		if abs(snapped_shot_bar - shot_bar_override) > 0.0001:
+			_write_failure("shot_bar_override_not_on_0.005_step value=" + str(shot_bar_override), 16)
+			return
+		match_balance["shot_bar_base"] = snapped_shot_bar
+		_log_line("[FC_SIM_30_MATCH_SIM] SHOT_BAR_OVERRIDE value=%.3f source=ITERATION_ARGUMENT persistent_config=UNCHANGED" % snapped_shot_bar)
 	if parse_only:
 		var required_balance_keys := [
 			"shot_bar_base", "shot_settle_ms", "box_approach", "box_strike",
