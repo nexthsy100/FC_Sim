@@ -99,9 +99,10 @@ pub mod onball_diag {
         NoDecision = 19,
         FlankRelease = 20,
         ThroughBall = 21,
+        CarryOutletRelease = 22,
     }
 
-    pub const EXITS: usize = 22;
+    pub const EXITS: usize = 23;
     pub const NAMES: [&str; EXITS] = [
         "snapshot-shot",
         "emergency-clear",
@@ -125,6 +126,7 @@ pub mod onball_diag {
         "no-decision (hold)",
         "pass:flank-release",
         "pass:THROUGH-BALL",
+        "pass:carry-outlet-release",
     ];
 
     pub static EXIT_TICKS: [AtomicU64; EXITS] = [const { AtomicU64::new(0) }; EXITS];
@@ -210,6 +212,7 @@ pub mod onball_diag {
         NoDecision,
         FlankRelease,
         ThroughBall,
+        CarryOutletRelease,
     }
 
     impl OnBallDiag {

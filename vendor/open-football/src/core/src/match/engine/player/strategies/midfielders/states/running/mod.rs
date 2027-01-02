@@ -451,10 +451,20 @@ impl StateProcessingHandler for MidfielderRunningState {
             return Some(result);
         }
         let carry = self.carry_with_ball(ctx, goal_dist, field_width, &lane, role, &mid_profile);
+        // A carry decision with a clear progressive outlet must release the
+        // ball before the intentional carry stop. Previously this early
+        // return made head_up_release unreachable whenever carry.stop was
+        // true, so the better-placed teammate was ignored and the carrier
+        // remained in Running with no state transition.
         if carry.stop {
+            if let Some(result) = self.head_up_release(ctx, carry.outlet, &mid_profile) {
+                OnBallDiag::record(Exit::CarryOutletRelease);
+                return Some(result);
+            }
             return None;
         }
         if let Some(result) = self.head_up_release(ctx, carry.outlet, &mid_profile) {
+            OnBallDiag::record(Exit::ShouldPass);
             return Some(result);
         }
         if let Some(result) = self.switch(ctx, settled, goal_dist, &mid_profile) {
@@ -1554,7 +1564,6 @@ impl MidfielderRunningState {
         {
             return None;
         }
-        OnBallDiag::record(Exit::ShouldPass);
         Some(StateChangeResult::with_midfielder_state_and_event(
             MidfielderRead::released(ctx),
             Event::PlayerEvent(PlayerEvent::PassTo(
