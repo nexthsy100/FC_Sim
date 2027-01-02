@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.65s
+     Running unittests src\lib.rs (vendor\open-football\target\debug\build\core/60535712f9cd085a\out\core-60535712f9cd085a.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7461 filtered out; finished in 0.00s
+
+     Running unittests src\bin\shot_outcome_live_replay.rs (vendor\open-football\target\debug\build\core/fbb17fd73f25ff82\out\shot_outcome_live_replay-fbb17fd73f25ff82.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\function_structure.rs (vendor\open-football\target\debug\build\core/5d8ffdaebe129df9\out\function_structure-5d8ffdaebe129df9.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+

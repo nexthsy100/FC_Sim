@@ -5670,3 +5670,4 @@ test r#match::engine::tests::fixture_seed_tests::club_match_carries_its_official
 test r#match::engine::tests::friendly_recording_tests::a_friendly_is_recorded_on_the_same_flag_as_a_league_match has been running for over 60 seconds
 test r#match::engine::tests::goal_clip_recording_tests::a_clipped_recording_holds_the_goals_and_nothing_else has been running for over 60 seconds
 test r#match::engine::tests::international_recording_tests::an_international_is_recorded_on_the_same_flag_as_a_club_match has been running for over 60 seconds
+^C
