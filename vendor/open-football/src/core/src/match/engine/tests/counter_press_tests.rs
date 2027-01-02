@@ -106,6 +106,13 @@ fn a_tackled_carrier_presses_the_new_owner_and_the_pressure_counts() {
     // The new owner plays it on with him still at his shoulder. Isolate this
     // pass from any pressure cooldown armed by the two decision ticks above:
     // this assertion measures the pass-time pressure producer itself.
+    // Kickoff starts near tick zero, so saturating_sub() alone cannot
+    // place the previous pressure far enough in the past: it would clamp
+    // to zero and the cooldown would still be active. Advance the clock
+    // without running another decision tick, then seed an expired cooldown.
+    for _ in 0..=PlayerEventDispatcher::PRESSURE_COOLDOWN_TICKS {
+        context.increment_time();
+    }
     let now = context.current_tick();
     field.get_player_mut(carrier).unwrap().last_pressure_tick =
         now.saturating_sub(PlayerEventDispatcher::PRESSURE_COOLDOWN_TICKS);
