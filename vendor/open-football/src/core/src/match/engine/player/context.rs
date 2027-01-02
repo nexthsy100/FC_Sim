@@ -766,16 +766,28 @@ impl RosterJoin {
 
     pub fn update(&mut self, players: &MatchPlayerCollection, positions: &MatchObjectsPositions) {
         self.back_lines.iter().for_each(|line| line.set(None));
-        let n = players.entries.len();
+        // The collection keeps sent-off and withdrawn players for statistics,
+        // but tactical joins contain only players still on the pitch.
+        // Read the live field snapshot: MatchContext's player copy can lag
+        // the red-card/substitution event by the current tick.
+        let n = players
+            .entries
+            .iter()
+            .filter(|entry| positions.players.get(entry.id).is_some_and(|p| !p.off_pitch))
+            .count();
         let mut changed = self.entries.len() != n;
         self.entries.truncate(n);
-        for (i, entry) in players.entries.iter().enumerate() {
-            // Field and roster start in the same order. A substitution
-            // can separate them, so verify the id before using that slot.
-            let (position, velocity) = match positions.players.on_pitch().get(i) {
-                Some(p) if p.player_id == entry.id => (p.position, p.velocity),
-                _ => positions.players.pos_vel(entry.id),
-            };
+        let mut active_index = 0;
+        for entry in players
+            .entries
+            .iter()
+            .filter(|entry| positions.players.get(entry.id).is_some_and(|p| !p.off_pitch))
+        {
+            // Use the id-keyed position lookup because filtering the live
+            // roster means its compact index no longer matches field order.
+            let (position, velocity) = positions.players.pos_vel(entry.id);
+            let i = active_index;
+            active_index += 1;
             let live = RosterEntryLive {
                 id: entry.id,
                 team_id: entry.team_id,
