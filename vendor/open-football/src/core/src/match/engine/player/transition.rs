@@ -494,11 +494,13 @@ mod tests {
             .join("match");
         let hits = StateAssignmentScanner::scan(&match_dir);
 
-        // The ONLY approved `.state =` writes are the two transition
-        // primitives, `MatchPlayer::transition_to` (player.rs) and
-        // `StateProcessingResult::merge_state_change` (processor.rs), and the
-        // set and restore of `MatchPlayer::trying_state` (player.rs), which
-        // is not a transition. Everything else must route through
+        // The approved `.state =` writes are the transition primitive
+        // `MatchPlayer::transition_to` and the set/restore of
+        // `MatchPlayer::trying_state` (three writes in player.rs; the latter
+        // is not a transition), plus the two writes to the result object's
+        // `state` field in processor.rs. Those processor writes stage a
+        // requested transition; they do not mutate `MatchPlayer::state`.
+        // Everything that changes a player's state must still route through
         // `transition_to`.
         let mut by_file: Vec<(String, usize)> = hits
             .iter()
@@ -510,7 +512,7 @@ mod tests {
             by_file,
             vec![
                 ("player.rs".to_string(), 3),
-                ("processor.rs".to_string(), 1),
+                ("processor.rs".to_string(), 2),
             ],
             "unexpected raw `.state =` assignment(s) found: {hits:?}"
         );
